@@ -1,0 +1,38 @@
+@model ExpenseRow
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Expense details","تفاصيل المصروف");}
+<div class="page-heading"><h1>@ViewData["Title"] — @Model.Number</h1><a class="button secondary" asp-action="Index">@UiText.Pick("History","السجل")</a></div>
+<section class="form-panel">
+<div class="responsive-grid">
+<div><strong>@UiText.Get("Date")</strong><p>@Model.ExpenseDate.ToString("dd-MM-yyyy")</p></div>
+<div><strong>@UiText.Pick("Category","الفئة")</strong><p>@Model.Category</p></div>
+<div><strong>@UiText.Pick("Payment type","نوع الدفع")</strong><p>@Model.PaymentType</p></div>
+<div><strong>@UiText.Pick("Amount (KD)","المبلغ (د.ك)")</strong><p>@Model.Amount.ToString("N3")</p></div>
+<div><strong>@UiText.Pick("Posted by","المرحل")</strong><p>@Model.UserName</p></div>
+<div><strong>@UiText.Get("Status")</strong><p>@(Model.OriginalNumber!=null?UiText.Pick("Reversal of","عكس")+" "+Model.OriginalNumber:Model.Reversed?UiText.Pick("Reversed","معكوس"):UiText.Pick("Posted","مرحل"))</p></div>
+</div>
+<p>@Model.Note</p>
+@if(await Access.CanAsync("Expenses","Print")){<a target="_blank" rel="noopener" class="button secondary" asp-action="Details" asp-route-id="@Model.Id" asp-route-pdf="true">@UiText.Pick("Download PDF","تنزيل PDF")</a>}
+</section>
+
+@if(ViewData["CanAttribute"] is true)
+{
+ var a=ViewData["Attribution"] as WorkshopExpenseAttributionRow;
+ <section class="form-panel"><h2>@UiText.Pick("Garage expense classification","تصنيف مصروف الورشة")</h2>
+ <p class="muted">@UiText.Pick("Only allocate the amount actually attributable to the garage. Do not count salaries or labour already included in job costs again. Unallocated remainder is non-garage. A linked expense reversal offsets the classification automatically. No new payment is posted.","خصص فقط المبلغ الخاص بالورشة فعلياً. لا تكرر الرواتب أو العمل المحتسب في تكلفة العمل. الباقي خارج الورشة. يعوض عكس المصروف التصنيف تلقائياً دون دفع جديد.")</p>
+ @if(TempData["AttributionError"] is string error){<p class="validation">@error</p>}
+ @if(a!=null){<p>@WorkshopExpenseAttributionRow.Label(a.Scope) — @a.InvoiceNumber — @a.GarageAmount.ToString("N3") KD — @a.Note</p>}
+ @if(await Access.CanAsync("Expenses","Post") && ((a==null&&!Model.Reversed&&await Access.CanAsync("Expenses","Add"))||(a!=null&&await Access.CanAsync("Expenses","Reverse"))))
+ {
+ <form asp-action="Attribute" method="post" class="form-grid" data-enter-next><input type="hidden" name="id" value="@Model.Id">
+ @if(a!=null){<input type="hidden" name="revokeId" value="@a.Id">}
+ else{
+ <div class="field"><label>@UiText.Pick("Classification","التصنيف")<select name="scope" required>@for(var n=1;n<=4;n++){<option value="@n">@WorkshopExpenseAttributionRow.Label(n)</option>}</select></label></div>
+ <div class="field"><label>@UiText.Pick("Workshop invoice (specific job only)","فاتورة الورشة (لعمل محدد فقط)")<input name="invoiceNumber" maxlength="32"></label></div>
+ <div class="field"><label>@UiText.Pick("Garage amount (zero if excluded)","مبلغ الورشة (صفر عند الاستبعاد)")<input name="garageAmount" type="number" min="0" max="@Model.Amount.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture)" step="0.001" value="0" required></label></div>}
+ <div class="field"><label>@UiText.Pick("Reason","السبب")<input name="note" maxlength="250" required></label></div>
+ <label class="check-field"><input type="checkbox" name="confirmed" value="true" required>@UiText.Pick("Confirm actual expense attribution, not an additional payment","تأكيد تخصيص المصروف الفعلي وليس دفعة إضافية")</label>
+ <button type="submit" class="button primary">@(a==null?UiText.Pick("Save classification","حفظ التصنيف"):UiText.Pick("Revoke classification","إلغاء التصنيف"))</button></form>
+ }
+ </section>
+}

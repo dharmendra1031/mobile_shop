@@ -1,0 +1,47 @@
+@model Product
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ ViewData["Title"] = Model.Id == 0 ? UiText.Get("New product") : UiText.Get("Edit product"); }
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index">@UiText.Get("Back to list")</a></div>
+@if(Model.Id>0 && await Access.IsAdminAsync() && (await Access.SettingsAsync())?.Warranty==true){<div class="form-actions"><a class="button secondary" asp-controller="PartWarranty" asp-action="Terms" asp-route-id="@Model.Id">@UiText.Pick("Warranty terms","شروط الضمان")</a></div>}
+@if(Model.Id>0 && await Access.IsAdminAsync() && await Access.CanAsync("Products","Edit")){<div class="form-actions"><a class="button secondary" asp-controller="BatteryCores" asp-action="RetailProduct" asp-route-id="@Model.Id">@UiText.Pick("Battery core eligibility","أهلية البطارية القديمة")</a></div>}
+<form asp-action="Edit" method="post" class="form-panel" data-enter-next data-master-keyboard>
+    <div asp-validation-summary="All" class="validation"></div>
+    <input asp-for="Id" type="hidden">
+    <input type="hidden" name="RowVersion" value="@(Model.RowVersion == null ? "" : Convert.ToBase64String(Model.RowVersion))">
+    <div class="form-grid">
+        <div class="field"><label asp-for="Code">@UiText.Get("SKU / item code")</label>@await Component.InvokeAsync("MasterCodePreview", new { scope = "Products", creating = Model.Id == 0, code = Model.Code, kind = (LookupKind?)null })<span asp-validation-for="Code"></span></div>
+        <div class="field"><label asp-for="Name">@UiText.Get("Product name")</label><input asp-for="Name" type="text" maxlength="150" required><span asp-validation-for="Name"></span></div>
+        <div class="field"><label asp-for="ArabicName">@UiText.Get("Arabic name")</label><input asp-for="ArabicName" type="text" maxlength="150"><span asp-validation-for="ArabicName"></span></div>
+        <div class="field"><label asp-for="Barcode">@UiText.Get("Barcode (blank = generate)")</label><input asp-for="Barcode" type="text" maxlength="64"><span asp-validation-for="Barcode"></span></div>
+        <div class="field"><label asp-for="BarcodeFormat">@UiText.Get("Barcode type")</label><select asp-for="BarcodeFormat" asp-items="Html.GetEnumSelectList<BarcodeFormat>()" required></select><span asp-validation-for="BarcodeFormat"></span></div>
+        <div class="field"><label asp-for="OemNumber">@UiText.Get("OEM number")</label><input asp-for="OemNumber" type="text" maxlength="64"><span asp-validation-for="OemNumber"></span></div>
+        <div class="field"><label asp-for="AlternateNumber">@UiText.Get("Alternate part number")</label><input asp-for="AlternateNumber" type="text" maxlength="64"><span asp-validation-for="AlternateNumber"></span></div>
+        <partial name="_ReferenceField" model='new ReferenceField("CategoryId", "Category", "ProductCategory", Model.CategoryId, true)' />
+        <partial name="_ReferenceField" model='new ReferenceField("SubcategoryId", "Subcategory", "ProductSubcategory", Model.SubcategoryId, true, "CategoryId")' />
+        <partial name="_ReferenceField" model='new ReferenceField("BrandId", "Brand", "Brand", Model.BrandId, false)' />
+        <partial name="_ReferenceField" model='new ReferenceField("UnitId", "Unit", "Unit", Model.UnitId, true)' />
+        <partial name="_ReferenceField" model='new ReferenceField("SupplierId", "Supplier", "Supplier", Model.SupplierId, false)' />
+         <div class="field"><label asp-for="PurchasePrice">@UiText.Get("Purchase price (KD)")</label><input asp-for="PurchasePrice" required type="number" step="0.001" min="0" max="999999999999999.999"><span asp-validation-for="PurchasePrice"></span></div>
+        <div class="field"><label asp-for="SellingPrice">@UiText.Get("Selling price (KD)")</label><input asp-for="SellingPrice" required type="number" step="0.001" min="0" max="999999999999999.999"><span asp-validation-for="SellingPrice"></span></div>
+        <div class="field"><label asp-for="MinimumStock">@UiText.Get("Minimum stock")</label><input asp-for="MinimumStock" required type="number" step="0.001" min="0" max="999999999999999.999"><span asp-validation-for="MinimumStock"></span></div>
+        <div class="field"><label asp-for="MaximumStock">@UiText.Get("Maximum stock")</label><input asp-for="MaximumStock" type="number" step="0.001" min="0" max="999999999999999.999"><span asp-validation-for="MaximumStock"></span></div>
+        <div class="field wide"><label asp-for="VehicleCompatibility">@UiText.Get("Vehicle compatibility")</label><textarea asp-for="VehicleCompatibility" rows="2" maxlength="500"></textarea><span asp-validation-for="VehicleCompatibility"></span></div>
+        @if(Model.Id==0 || !PermissionCatalog.Valid("Products"+".Delete") || await Access.CanAsync("Products","Delete"))
+        {
+            <label class="check-field"><input asp-for="Active"> @UiText.Get("Active")</label>
+        }
+        else
+        {
+            <input asp-for="Active" type="hidden">
+            <p class="muted" title="@UiText.Pick("Delete / restore permission required to change status.","صلاحية التعطيل والاستعادة مطلوبة لتغيير الحالة.")">@UiText.Get("Status"): @(Model.Active?UiText.Pick("Active","نشط"):UiText.Pick("Inactive","غير نشط"))</p>
+        }
+    </div>
+
+    <div class="form-actions"><button type="submit" class="button primary">@UiText.Get("Save")</button>@if(await Access.CanAsync("Products","Print"))
+        {
+            <button type="submit" name="printBarcode" value="true" class="button secondary">@UiText.Pick("Save & print barcode","حفظ وطباعة الباركود")</button>
+            @if(Model.Id>0 && !string.IsNullOrEmpty(Model.Barcode)){<a class="button secondary" asp-action="Barcode" asp-route-id="@Model.Id">@UiText.Pick("Print barcode","طباعة الباركود")</a>}
+        }<a class="button secondary" asp-action="Index">@UiText.Get("Cancel")</a></div>
+</form>
+
+@section Scripts { <script src="~/js/references.js" asp-append-version="true" defer></script> }

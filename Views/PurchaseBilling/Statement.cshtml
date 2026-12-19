@@ -1,0 +1,37 @@
+@model SupplierStatementPage
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=Model.Title;}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Ledger" asp-route-supplierId="@Model.SupplierId">@UiText.Pick("Supplier ledger","كشف حساب المورد")</a></div>
+<section class="form-panel">
+<form method="get" asp-action="Statement" data-enter-next>
+<div class="form-grid">
+<partial name="_ReferenceField" model='new ReferenceField("supplierId","Supplier","AccountSupplier",Model.SupplierId,true)' />
+<div class="field"><label for="from">@UiText.Pick("From date","من تاريخ")</label><input id="from" name="from" type="date" value="@Model.From.ToString("yyyy-MM-dd")" required></div>
+<div class="field"><label for="to">@UiText.Pick("To date","إلى تاريخ")</label><input id="to" name="to" type="date" value="@Model.To.ToString("yyyy-MM-dd")" required></div>
+</div>
+<label class="check-field"><input type="checkbox" name="paymentsOnly" value="true" checked="@Model.PaymentsOnly"> @UiText.Pick("Payment history only","سجل الدفعات فقط")</label>
+<div class="form-actions"><button type="submit" class="button primary">@UiText.Get("Search")</button></div>
+</form>
+@if(Model.TooMany){<p class="validation" role="alert">@UiText.Pick("More than 1,000 entries. Choose a shorter period; totals are not shown for truncated data.","أكثر من ١٠٠٠ قيد. اختر فترة أقصر؛ لا تعرض إجماليات البيانات المقتطعة.")</p>}
+else if(Model.Supplier is not null){
+<h2>@Model.Supplier</h2>
+<details class="muted"><summary>@UiText.Pick("Report scope","نطاق التقرير")</summary><p>@Model.Scope</p></details>
+<div class="responsive-grid">
+@if(Model.PaymentsOnly){
+<div><strong>@UiText.Pick("Paid (KD)","المدفوع (د.ك)")</strong><p>@Model.Credit.ToString("N3")</p></div>
+<div><strong>@UiText.Pick("Reversed (KD)","المعكوس (د.ك)")</strong><p>@Model.Debit.ToString("N3")</p></div>
+<div><strong>@UiText.Pick("Net paid (KD)","صافي المدفوع (د.ك)")</strong><p>@Model.NetPaid.ToString("N3")</p></div>
+}else{
+<div><strong>@UiText.Pick("Opening posted balance (KD)","رصيد القيود قبل الفترة (د.ك)")</strong><p>@Model.Opening.ToString("N3")</p></div>
+<div><strong>@UiText.Pick("Debit (KD)","مدين (د.ك)")</strong><p>@Model.Debit.ToString("N3")</p></div>
+<div><strong>@UiText.Pick("Credit (KD)","دائن (د.ك)")</strong><p>@Model.Credit.ToString("N3")</p></div>
+<div><strong>@UiText.Pick("Closing posted balance (KD)","رصيد القيود آخر الفترة (د.ك)")</strong><p>@Model.Closing.ToString("N3")</p></div>
+}
+</div>
+@if(await Access.CanAsync("Reports","Print")){<a class="button secondary" asp-action="Statement" asp-route-supplierId="@Model.SupplierId" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-pdf="true" asp-route-paymentsOnly="@Model.PaymentsOnly" target="_blank" rel="noopener">@UiText.Pick("A4 PDF / Print","طباعة A4 / PDF")</a>}
+<div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Pick("Posted date / time","تاريخ ووقت الترحيل")</th><th>@UiText.Pick("Document / type","المستند / النوع")</th><th>@UiText.Pick("Invoice / reference","الفاتورة / المرجع")</th><th>@(Model.PaymentsOnly?UiText.Pick("Reversed (KD)","المعكوس (د.ك)"):UiText.Pick("Debit (KD)","مدين (د.ك)"))</th><th>@(Model.PaymentsOnly?UiText.Pick("Paid (KD)","المدفوع (د.ك)"):UiText.Pick("Credit (KD)","دائن (د.ك)"))</th><th>@UiText.Pick("Running balance (KD)","الرصيد الجاري (د.ك)")</th></tr></thead><tbody>
+@foreach(var r in Model.Rows){<tr><td>@r.PostedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")</td><td>@r.Number — @SupplierStatementPage.Entry(r)</td><td>@r.InvoiceNumber @r.Reference</td><td>@r.Debit.ToString("N3")</td><td>@r.Credit.ToString("N3")</td><td>@r.Balance.ToString("N3")</td></tr>}
+@if(Model.Rows.Count==0){<tr><td colspan="6">@UiText.Get("No records found.")</td></tr>}
+</tbody></table></div>
+}
+</section>

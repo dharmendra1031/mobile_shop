@@ -1,0 +1,26 @@
+@model JobCardRow
+@inject Garage_spare_parts.Data.AccessControl Access
+@{var plan=ViewData["MaintenancePlan"] as MaintenancePlanRow;var edit=await Access.CanAsync("JobCards","Edit");var approve=await Access.CanAsync("JobCards","Approve");}
+<section class="form-panel">
+<h2>@UiText.Pick("Next periodic service","الصيانة الدورية القادمة")</h2>
+@if(TempData["MaintenanceError"] is string error){<p class="validation" role="alert">@error</p>}
+@if(plan is not null){<p>@UiText.Pick("Status","الحالة"): @(plan.Open?(plan.IsDue?UiText.Pick("Due","مستحق"):UiText.Pick("Upcoming","قادم")):plan.CompletedJobId.HasValue?UiText.Pick("Completed","مكتمل"):UiText.Pick("Cancelled","ملغى"))</p><p>@plan.Note</p>
+@if(plan.CompletedJobId.HasValue){<a asp-action="Details" asp-route-id="@plan.CompletedJobId">@UiText.Pick("Follow-up delivered job","العمل اللاحق المسلم")</a>}
+@if(plan.CancelledUtc.HasValue){<p>@plan.CancellationReason</p>}}
+@if(edit && (plan is null||plan.Open)){
+<form asp-action="RecordMaintenance" method="post" class="form-grid" data-enter-next>
+<input type="hidden" name="Id" value="@Model.Id"><input type="hidden" name="Action" value="1"><input type="hidden" name="Version" value="@(plan is null?"":Convert.ToBase64String(plan.RowVersion))">
+<div class="field"><label>@UiText.Pick("Next service date","تاريخ الصيانة القادمة")<input type="date" name="DueDate" value="@plan?.DueDate?.ToString("yyyy-MM-dd")"></label></div>
+<div class="field"><label>@UiText.Pick("Next service KM","عداد الصيانة القادمة")<input type="number" name="DueKm" min="@Model.Km" value="@plan?.DueKm"></label></div>
+<div class="field"><label>@UiText.Pick("Maintenance notes","ملاحظات الصيانة")<textarea name="Note" maxlength="500" required>@plan?.Note</textarea></label></div>
+<p class="muted">@UiText.Pick("At least one date or KM is required. Either reaching the date or the recorded vehicle KM makes the reminder due.","يلزم تاريخ أو عداد واحد على الأقل. يحل التذكير عند بلوغ التاريخ أو قراءة العداد المسجلة.")</p>
+<div class="form-actions"><button class="button primary" type="submit">@UiText.Get("Save")</button></div></form>}
+@if(plan?.Open==true){
+@if(await Access.CanAsync("JobCards","Add")){<a class="button secondary" asp-action="BookingEdit" asp-route-maintenanceJobId="@Model.Id">@UiText.Pick("Book next service","احجز الصيانة القادمة")</a>}
+@if(approve){
+<form asp-action="RecordMaintenance" method="post" class="form-grid" data-enter-next><input type="hidden" name="Id" value="@Model.Id"><input type="hidden" name="Action" value="2"><input type="hidden" name="Version" value="@Convert.ToBase64String(plan.RowVersion)">
+<div class="field"><label>@UiText.Pick("Later delivered job number","رقم العمل اللاحق المسلم")<input name="FollowupNumber" maxlength="32" required></label></div><div><button class="button primary" type="submit">@UiText.Pick("Mark completed","تسجيل الاكتمال")</button></div></form>
+<form asp-action="RecordMaintenance" method="post" class="form-grid" data-enter-next><input type="hidden" name="Id" value="@Model.Id"><input type="hidden" name="Action" value="3"><input type="hidden" name="Version" value="@Convert.ToBase64String(plan.RowVersion)">
+<div class="field"><label>@UiText.Pick("Cancellation reason","سبب الإلغاء")<input name="Reason" maxlength="250" required></label></div><div><button class="button secondary" type="submit">@UiText.Get("Cancel")</button></div></form>}}
+<a class="button secondary" asp-action="Maintenance">@UiText.Pick("Service reminders","تذكيرات الصيانة")</a>
+</section>

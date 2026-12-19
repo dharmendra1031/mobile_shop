@@ -1,0 +1,12 @@
+@model PurchaseLineEditor
+@{var i=Model.Index;var line=Model.Line;var vat=Model.Vat;var culture=System.Globalization.CultureInfo.InvariantCulture;}
+<div class="transaction-item-row" data-purchase-line>
+    <input type="hidden" name="Lines.Index" value="@i">
+    <partial name="_TransactionProductCell" model='new ReferenceField($"Lines[{i}].ProductId","Product","PurchaseProduct",line.ProductId,true)' />
+    <div class="field"><label for="purchase-qty-@i">@UiText.Pick("Quantity","الكمية")</label><input id="purchase-qty-@i" type="number" name="Lines[@i].Quantity" min="0.001" max="999999999" step="0.001" value="@(line.Quantity>0?line.Quantity.ToString(culture):"")" required></div>
+    <div class="field"><label for="purchase-rate-@i">@UiText.Pick("Rate (KD)","السعر (د.ك)")</label><input id="purchase-rate-@i" type="number" name="Lines[@i].Rate" min="0" max="999999999" step="0.001" value="@line.Rate.ToString(culture)" required></div>
+    <div class="field"><label for="purchase-discount-@i">@UiText.Pick("Discount (KD)","الخصم (د.ك)")</label><input id="purchase-discount-@i" type="number" name="Lines[@i].Discount" min="0" max="999999999999" step="0.001" value="@line.Discount.ToString(culture)" required></div>
+    <div class="item-tax-cell">@if(vat){<partial name="_ReferenceField" model='new ReferenceField($"Lines[{i}].TaxId","Tax / VAT","PurchaseTax",line.TaxId,false)' />}</div>
+    <span class="item-line-total" data-purchase-net>—</span>
+    <button type="button" class="button secondary item-remove" data-purchase-remove aria-label="@UiText.Pick("Remove row","إزالة السطر")" title="@UiText.Pick("Remove row","إزالة السطر")">×</button>
+</div>

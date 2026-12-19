@@ -1,0 +1,29 @@
+@model CashBookPage
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Daily cash book","دفتر النقد اليومي");var latest=Model.Latest;var culture=System.Globalization.CultureInfo.InvariantCulture;}
+<div class="page-heading"><h1>@ViewData["Title"]</h1></div>
+@if(TempData["CashError"] is string error){<p class="validation">@error</p>}
+<section class="form-panel">
+<form method="get" asp-action="Index" data-enter-next><div class="form-grid"><div class="field"><label for="date">@UiText.Get("Date")</label><input type="date" id="date" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" max="@Model.Today.ToString("yyyy-MM-dd")" required></div></div><button class="button secondary" type="submit">@UiText.Get("Search")</button></form>
+<small class="muted">@UiText.Pick("Branch cash only (Kuwait posting day); KNET, card and bank excluded. Not a drawer lock.","نقد الفرع فقط حسب يوم الترحيل في الكويت؛ لا يشمل كي نت أو البطاقة أو البنك. ليس قفلاً لصندوق فردي.")</small>
+<div class="master-grid">
+<div class="master-tile"><span>@UiText.Pick("Opening (KD)","افتتاحي (د.ك)")</span><strong>@(Model.Day?.OpeningAmount.ToString("N3")??"—")</strong></div>
+<div class="master-tile"><span>@UiText.Pick("Cash in (KD)","وارد نقدي (د.ك)")</span><strong>@Model.Activity.InAmount.ToString("N3")</strong></div>
+<div class="master-tile"><span>@UiText.Pick("Cash out (KD)","صادر نقدي (د.ك)")</span><strong>@Model.Activity.OutAmount.ToString("N3")</strong></div>
+<div class="master-tile"><span>@UiText.Pick("Expected cash (KD)","النقد المتوقع (د.ك)")</span><strong>@(Model.Expected?.ToString("N3")??"—")</strong></div>
+</div>
+@if(Model.Changed){<p class="validation">@UiText.Pick("Cash activity changed after the last closing. Review and post a revised closing.","تغيرت حركة النقد بعد الإغلاق الأخير. راجع ورحل إغلاقاً مراجعاً.")</p>}
+@if(Model.Day is null && await Access.CanAsync("CashBook","Add")){
+<form asp-action="Post" method="post" data-enter-next><input type="hidden" name="Date" value="@Model.Date.ToString("yyyy-MM-dd")"><input type="hidden" name="Action" value="1"><div class="form-grid"><div class="field"><label for="opening">@UiText.Pick("Actual opening cash (KD)","النقد الافتتاحي الفعلي (د.ك)")</label><input type="number" id="opening" name="Amount" min="0" step="0.001" required></div><div class="field"><label for="open-note">@UiText.Get("Notes")</label><input id="open-note" name="Note" maxlength="250" required></div></div><label><input type="checkbox" name="Confirmed" value="true" required> @UiText.Pick("Confirm actual opening cash","تأكيد النقد الافتتاحي الفعلي")</label><button class="button primary" type="submit">@UiText.Pick("Post opening","ترحيل الافتتاح")</button></form>
+}
+else if(Model.Day is not null && await Access.CanAsync("CashBook","Post") && (latest is null || await Access.CanAsync("CashBook","Approve"))){
+<form asp-action="Post" method="post" data-enter-next><input type="hidden" name="Date" value="@Model.Date.ToString("yyyy-MM-dd")"><input type="hidden" name="Action" value="2"><input type="hidden" name="PriorCloseId" value="@latest?.Id"><input type="hidden" name="ConfirmedExpected" value="@Model.Expected?.ToString(culture)"><input type="hidden" name="ConfirmedCount" value="@Model.Activity.ActivityCount">
+<div class="form-grid"><div class="field"><label for="counted">@UiText.Pick("Actual counted cash (KD)","النقد المعدود فعلياً (د.ك)")</label><input type="number" id="counted" name="Amount" min="0" step="0.001" required></div><div class="field"><label for="close-note">@UiText.Pick("Closing / revision reason","سبب الإغلاق أو المراجعة")</label><input id="close-note" name="Note" maxlength="250" required></div></div><label><input type="checkbox" name="Confirmed" value="true" required> @UiText.Pick("Confirm actual cash count","تأكيد العد الفعلي للنقد")</label>
+<button class="button primary" type="submit">@(latest is null?UiText.Pick("Post closing","ترحيل الإغلاق"):UiText.Pick("Post revised closing","ترحيل إغلاق مراجع"))</button></form>
+}
+@if(Model.Closures.Count>0){
+<h2>@UiText.Pick("Closing history","سجل الإغلاق")</h2>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Get("Date")</th><th>@UiText.Pick("Posted by","المرحل")</th><th>@UiText.Pick("Expected (KD)","متوقع (د.ك)")</th><th>@UiText.Pick("Counted (KD)","معدود (د.ك)")</th><th>@UiText.Pick("Difference (KD)","الفرق (د.ك)")</th><th>@UiText.Get("Notes")</th><th>@UiText.Get("Action")</th></tr></thead><tbody>
+@foreach(var c in Model.Closures){<tr><td>@c.ClosedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")</td><td>@c.ClosedByName</td><td>@c.ExpectedAmount.ToString("N3")</td><td>@c.CountedAmount.ToString("N3")</td><td>@c.Difference.ToString("N3")</td><td>@c.Note</td><td>@if(await Access.CanAsync("CashBook","Print")){<a target="_blank" rel="noopener" asp-action="Print" asp-route-id="@c.Id">PDF</a>}</td></tr>}
+</tbody></table></div>}
+</section>

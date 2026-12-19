@@ -1,0 +1,33 @@
+@model SalesQuotationDetail
+@inject Garage_spare_parts.Data.AccessControl Access
+@{var h=Model.Header;var status=h.EffectiveStatus;var approval=(await Access.SettingsAsync())?.CustomerApproval==true;var version=Convert.ToBase64String(h.RowVersion);ViewData["Title"]=UiText.Pick("Quotation","عرض السعر")+" "+h.Number;}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index">@UiText.Pick("History","السجل")</a></div>
+@if(TempData["QuotationError"] is string error){<p class="validation">@error</p>}
+<section class="form-panel">
+<div class="form-grid"><div><strong>@UiText.Get("Customer"):</strong> @h.CustomerName (@h.CustomerCode)</div><div><strong>@UiText.Get("Date"):</strong> @h.DocumentDate.ToString("dd-MM-yyyy")</div><div><strong>@UiText.Pick("Valid until","صالح حتى"):</strong> @h.ValidUntil.ToString("dd-MM-yyyy")</div><div><strong>@UiText.Get("Status"):</strong> @SalesQuotationText.Status(status)</div>@if(!string.IsNullOrWhiteSpace(h.VehicleNumber)){<div>@UiText.Pick("Vehicle","المركبة"): @h.VehicleNumber</div>}</div>
+<div class="form-grid"><div>@UiText.Get("Mobile"): @h.Mobile</div><div>@UiText.Get("Email"): @h.Email</div><div>@UiText.Get("Address"): @h.Address</div></div>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Get("Product")</th><th>@UiText.Pick("Quantity","الكمية")</th><th>@UiText.Pick("Unit price (KD)","سعر الوحدة (د.ك)")</th><th>@UiText.Pick("Discount (KD)","الخصم (د.ك)")</th><th>@UiText.Pick("Quote discount (KD)","خصم العرض (د.ك)")</th><th>@UiText.Pick("VAT (KD)","الضريبة (د.ك)")</th><th>@UiText.Pick("Total (KD)","الإجمالي (د.ك)")</th></tr></thead><tbody>
+@foreach(var l in Model.Lines){<tr><td>@l.ProductCode @if(!string.IsNullOrEmpty(l.Barcode)){<small> · @l.Barcode</small>} — @(UiText.Arabic&&!string.IsNullOrWhiteSpace(l.ArabicName)?l.ArabicName:l.ProductName)</td><td>@l.Quantity.ToString("0.000")</td><td>@l.Rate.ToString("0.000")</td><td>@l.Discount.ToString("0.000")</td><td>@l.QuoteDiscount.ToString("0.000")</td><td>@l.TaxAmount.ToString("0.000")</td><td>@l.Total.ToString("0.000")</td></tr>}
+</tbody><tfoot><tr><th colspan="6">@UiText.Pick("Grand total (KD)","الإجمالي النهائي (د.ك)")</th><th>@Model.Lines.Sum(x=>x.Total).ToString("0.000")</th></tr></tfoot></table></div>
+@if(h.RevisionOfId.HasValue){<p>@UiText.Pick("Revision of","مراجعة للعرض"): <a asp-action="Details" asp-route-id="@h.RevisionOfId">@h.RevisionOfNumber</a></p>}
+@if(h.SuccessorId.HasValue){<p><a asp-action="Details" asp-route-id="@h.SuccessorId">@UiText.Pick("View revised quotation","عرض المراجعة")</a></p>}
+<p>@h.Note</p><p>@h.Terms</p><p>@h.ApprovalNote</p><div class="form-actions">
+@if(h.Status==0 && !h.SuccessorId.HasValue && await Access.CanAsync("SalesQuotations","Edit")) {<a asp-action="Edit" asp-route-id="@h.Id" class="button secondary">@UiText.Get("Edit")</a>}
+@if(status==QuotationStatus.Draft && await Access.CanAsync("SalesQuotations","Edit")){<form asp-action="Send" method="post"><input type="hidden" name="id" value="@h.Id"><input type="hidden" name="version" value="@version"><button class="button primary" type="submit">@UiText.Pick("Mark sent","تم الإرسال")</button></form>}
+@if(await Access.CanAsync("SalesQuotations","Print")){<form asp-action="Print" method="post" target="_blank" rel="noopener" data-document-preview><input type="hidden" name="id" value="@h.Id"><button class="button secondary" type="submit">@UiText.Pick("Print A4","طباعة A4")</button></form>}
+</div>
+@if(approval && (status==QuotationStatus.Sent || (status==QuotationStatus.Approved && !h.CustomerApproved)) && await Access.CanAsync("SalesQuotations","Approve")){<form asp-action="Approve" method="post" data-enter-next><input type="hidden" name="id" value="@h.Id"><input type="hidden" name="version" value="@version"><div class="field"><label for="note">@UiText.Pick("Customer decision / reference","قرار العميل / المرجع")</label><textarea id="note" name="note" required maxlength="500"></textarea></div><div class="form-actions"><button class="button primary" type="submit">@UiText.Pick("Approve","اعتماد")</button>@if(status==QuotationStatus.Sent){<button class="button secondary" type="submit" asp-action="Reject">@UiText.Pick("Reject","رفض")</button>}</div></form>}
+@if(!approval && (status is QuotationStatus.Draft or QuotationStatus.Sent) && await Access.CanAsync("SalesQuotations","Approve")){
+<form asp-action="Approve" method="post"><input type="hidden" name="id" value="@h.Id"><input type="hidden" name="version" value="@version"><p class="muted">@UiText.Pick("Customer approval is disabled. Internal authorization is still required.","موافقة العميل معطلة. يبقى الاعتماد الداخلي مطلوباً.")</p><button class="button primary" type="submit">@UiText.Pick("Authorize quotation","اعتماد داخلي للعرض")</button></form>
+}
+@if(status==QuotationStatus.Approved && (!approval || h.CustomerApproved) && await Access.CanAsync("Sales","Add") && await Access.CanAsync("Sales","Post")){
+<a class="button primary" asp-action="ConvertToInvoice" asp-route-id="@h.Id">@UiText.Pick("Convert to invoice","تحويل إلى فاتورة")</a>
+}
+@if(h.InvoiceId.HasValue){
+<p>@UiText.Pick("Converted invoice","الفاتورة المحولة"): @if(await Access.CanAsync("Sales","View")){<a asp-controller="Sales" asp-action="Details" asp-route-id="@h.InvoiceId">@h.InvoiceNumber</a>}else{@h.InvoiceNumber}
+ · @(h.ConvertedUtc?.AddHours(3).ToString("dd-MM-yyyy HH:mm"))</p>
+}
+@if(!h.SuccessorId.HasValue && !h.InvoiceId.HasValue && (h.Status is 0 or 1 or 2) && await Access.CanAsync("SalesQuotations","Approve")){
+<form asp-action="Cancel" method="post" data-enter-next><input type="hidden" name="id" value="@h.Id"><input type="hidden" name="version" value="@version"><div class="field"><label for="cancel-note">@UiText.Pick("Cancellation reason","سبب الإلغاء")</label><textarea id="cancel-note" name="note" maxlength="500" required></textarea></div><button class="button secondary" type="submit">@UiText.Pick("Cancel quotation","إلغاء العرض")</button></form>}
+@if(!h.SuccessorId.HasValue && (status is QuotationStatus.Rejected or QuotationStatus.Expired or QuotationStatus.Cancelled) && await Access.CanAsync("SalesQuotations","Add")){<a class="button secondary" asp-action="Revise" asp-route-id="@h.Id">@UiText.Pick("Create revision","إنشاء مراجعة")</a>}
+</section>

@@ -1,0 +1,10 @@
+@model PurchaseReturnDocument
+@inject Garage_spare_parts.Data.AccessControl Access
+@{var r=Model.Return;ViewData["Title"]=UiText.Pick("Purchase return","مرتجع شراء");}
+<div class="page-heading"><h1>@ViewData["Title"] — @r.Number</h1><a class="button secondary" asp-action="Details" asp-route-id="@r.InvoiceId">@Model.Invoice.Number</a></div>
+<section class="form-panel"><p>@Model.Invoice.SupplierName · @r.PostedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")</p>
+<partial name="_Lines" model="Model.Lines" />
+<p>@UiText.Pick("Refund received (KD)","المبلغ المسترد (د.ك)"): @r.RefundAmount.ToString("N3") — @r.RefundMethod @r.RefundReference</p><p>@r.Note</p>
+@if(r.StockVoucherId is int stock && await Access.CanAsync("Inventory","View")){<a class="button secondary" asp-controller="Inventory" asp-action="Details" asp-route-id="@stock">@UiText.Pick("Stock voucher","سند المخزون")</a>}
+@if(await Access.CanAsync("Purchase","Print")){<a target="_blank" rel="noopener" class="button secondary" asp-action="ReturnDocument" asp-route-id="@r.Id" asp-route-pdf="true">@UiText.Pick("Download PDF","تنزيل PDF")</a>}
+</section>

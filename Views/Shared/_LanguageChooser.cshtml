@@ -1,0 +1,5 @@
+<form asp-controller="Account" asp-action="Language" method="post" class="language-chooser" aria-label="Language / اللغة">
+    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)">
+    <button class="button secondary" type="submit" name="culture" value="en-KW" lang="en" aria-pressed="@(!UiText.Arabic ? "true" : "false")">ENG</button>
+    <button class="button secondary" type="submit" name="culture" value="ar-KW" lang="ar" aria-pressed="@(UiText.Arabic ? "true" : "false")">عربي</button>
+</form>

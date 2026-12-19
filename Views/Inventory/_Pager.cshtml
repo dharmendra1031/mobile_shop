@@ -1,0 +1,7 @@
+@model StockPager
+@{var action=ViewContext.RouteData.Values["action"]?.ToString();}
+<div class="pager">
+    @if(Model.Page>1){<a class="button secondary" asp-action="@action" asp-route-page="@(Model.Page-1)" asp-route-q="@Model.Search" asp-route-branch="@Model.Filter?.Branch" asp-route-product="@Model.Filter?.Product" asp-route-status="@Model.Filter?.Status" asp-route-kind="@Model.Filter?.Kind" asp-route-from="@Model.Filter?.From?.ToString("yyyy-MM-dd")" asp-route-to="@Model.Filter?.To?.ToString("yyyy-MM-dd")">@UiText.Get("Previous")</a>}
+    <span>@UiText.Get("Page") @Model.Page</span>
+    @if(Model.HasNext){<a class="button secondary" asp-action="@action" asp-route-page="@(Model.Page+1)" asp-route-q="@Model.Search" asp-route-branch="@Model.Filter?.Branch" asp-route-product="@Model.Filter?.Product" asp-route-status="@Model.Filter?.Status" asp-route-kind="@Model.Filter?.Kind" asp-route-from="@Model.Filter?.From?.ToString("yyyy-MM-dd")" asp-route-to="@Model.Filter?.To?.ToString("yyyy-MM-dd")">@UiText.Get("Next")</a>}
+</div>

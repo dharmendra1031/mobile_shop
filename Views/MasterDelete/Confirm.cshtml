@@ -1,0 +1,15 @@
+@model MasterDeletePage
+@{ ViewData["Title"]=UiText.Pick("Delete master record","حذف سجل أساسي"); }
+<div class="page-heading"><h1>@ViewData["Title"]</h1></div>
+<div class="form-panel">
+    <p><strong>@Model.Row.Code — @Model.Row.Name</strong></p>
+    <p>@UiText.Pick("This permanently removes the selected record. If it is linked to any other record, deletion is blocked; use deactivation instead.","يحذف هذا السجل نهائياً. إذا كان مرتبطاً بأي سجل آخر فلن يسمح بحذفه؛ استخدم التعطيل بدلاً من ذلك.")</p>
+    <form asp-controller="MasterDelete" asp-action="Delete" method="post">
+        <input type="hidden" name="module" value="@Model.Target.Module">
+        <input type="hidden" name="id" value="@Model.Row.Id">
+        <input type="hidden" name="version" value="@Convert.ToBase64String(Model.Row.RowVersion)">
+        <label class="check-field"><input type="checkbox" name="confirmed" value="true" required> @UiText.Pick("Confirm permanent deletion","تأكيد الحذف النهائي")</label>
+        <div class="form-actions"><button type="submit" class="button secondary">@UiText.Pick("Delete permanently","حذف نهائي")</button>
+            <a class="button secondary" asp-controller="@Model.Target.Controller" asp-action="Index" asp-route-kind="@Model.Target.Kind">@UiText.Get("Cancel")</a></div>
+    </form>
+</div>

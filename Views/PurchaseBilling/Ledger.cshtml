@@ -1,0 +1,24 @@
+@model SupplierLedgerPage
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Supplier ledger","كشف حساب المورد");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Payables">@UiText.Pick("Outstanding invoices","الفواتير المستحقة")</a></div>
+@if(TempData["BillingError"] is string error){<p class="validation" role="alert">@error</p>}
+<section class="form-panel">
+<a class="button secondary" asp-controller="PartyAccounts" asp-action="Index" asp-route-supplier="true" asp-route-partyId="@Model.SupplierId">@UiText.Pick("Opening / adjustment / advance","افتتاحي / تسوية / دفعة مقدمة")</a>
+<form method="get" asp-action="Ledger"><div class="form-grid"><partial name="_ReferenceField" model='new ReferenceField("supplierId","Supplier","AccountSupplier",Model.SupplierId,true)' /></div>
+<div class="form-actions"><button type="submit" class="button secondary">@UiText.Get("Search")</button></div></form>
+@if(await Access.CanAsync("Reports","View")){<a class="button secondary" asp-action="Statement" asp-route-supplierId="@Model.SupplierId">@UiText.Pick("Supplier statement","كشف حساب المورد للفترة")</a>}
+<p class="muted">@UiText.Pick("Posted invoices, full and partial returns, refunds and allocated payments/reversals. Includes posted opening balances, advances and adjustments.","يشمل الفواتير المرحلة والمرتجعات الكاملة والدفعات المخصصة وعكسها. يشمل الأرصدة الافتتاحية والسلف والتسويات المسجلة.")</p>
+<div class="table-scroll"><table class="data-table">
+<thead><tr><th>@UiText.Pick("Posted date / time","تاريخ ووقت الترحيل")</th><th>@UiText.Pick("Document","المستند")</th><th>@UiText.Pick("Invoice no.","رقم الفاتورة")</th><th>@UiText.Pick("Reference","المرجع")</th><th>@UiText.Pick("Debit (KD)","مدين (د.ك)")</th><th>@UiText.Pick("Credit (KD)","دائن (د.ك)")</th><th>@UiText.Pick("Running balance (KD)","الرصيد الجاري (د.ك)")</th>@if(Model.CanReverse){<th>@UiText.Get("Actions")</th>}</tr></thead>
+<tbody>@foreach(var r in Model.Rows){
+var label=r.EntryKind switch {1=>UiText.Pick("Invoice","فاتورة"),2=>r.PaymentType,3=>UiText.Pick("Payment reversal","عكس دفعة"),4=>UiText.Pick("Purchase return","مرتجع شراء"),5=>UiText.Pick("Supplier refund received","مبلغ مسترد من المورد"),6=>UiText.Pick("Opening balance","رصيد افتتاحي"),7=>UiText.Pick("Adjustment","تسوية"),8=>UiText.Pick("Advance","دفعة مقدمة"),9=>UiText.Pick("Advance reversal","عكس دفعة مقدمة"),_=>""};
+<tr><td>@r.PostedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")</td><td>@r.Number — @label @if((r.EntryKind is 2 or 3) && await Access.CanAsync("SupplierAccounts","Print")){<a target="_blank" rel="noopener" class="table-link" asp-action="PrintPayment" asp-route-id="@r.Id" asp-route-supplierId="@r.SupplierId">PDF</a>}</td><td>@r.InvoiceNumber</td><td>@r.Reference</td><td>@r.Debit.ToString("N3")</td><td>@r.Credit.ToString("N3")</td><td>@r.Balance.ToString("N3")</td>
+@if(Model.CanReverse){<td>@if(r.Reversible){<details><summary>@UiText.Pick("Reverse","عكس")</summary><form asp-action="ReversePayment" method="post"><input type="hidden" name="id" value="@r.Id"><input type="hidden" name="token" value="@Guid.NewGuid()"><div class="field"><label for="reverse-@r.Id">@UiText.Pick("Actual payment correction reason","سبب تصحيح الدفعة الفعلية")</label><input id="reverse-@r.Id" name="note" required maxlength="100"></div><label><input type="checkbox" name="confirmed" value="true" required> @UiText.Pick("Payment actually voided/refunded","تم إلغاء أو رد الدفعة فعلياً")</label><button type="submit" class="button secondary">@UiText.Pick("Post reversal","ترحيل العكس")</button></form></details>}</td>}
+</tr>}
+@if(Model.Rows.Count==0){<tr><td colspan="@(Model.CanReverse?8:7)">@UiText.Get("No records found.")</td></tr>}</tbody></table></div>
+<div class="pager">
+@if(Model.Page>1){<a class="button secondary" asp-action="Ledger" asp-route-supplierId="@Model.SupplierId" asp-route-page="@(Model.Page-1)">@UiText.Get("Previous")</a>}
+<span>@UiText.Get("Page") @Model.Page</span>
+@if(Model.HasNext){<a class="button secondary" asp-action="Ledger" asp-route-supplierId="@Model.SupplierId" asp-route-page="@(Model.Page+1)">@UiText.Get("Next")</a>}
+</div></section>

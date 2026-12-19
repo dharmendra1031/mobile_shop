@@ -1,0 +1,33 @@
+@model LookupItem
+@inject Garage_spare_parts.Data.AccessControl Access
+<div class="page-heading"><h1>@UiText.Get(ViewData["Title"]?.ToString() ?? "") — @(Model.Id == 0 ? UiText.Get("New") : UiText.Get("Edit"))</h1><a class="button secondary" asp-action="Index" asp-route-kind="@Model.Kind">@UiText.Get("Back to list")</a></div>
+<form asp-action="Edit" asp-route-kind="@Model.Kind" method="post" class="form-panel" data-enter-next data-master-keyboard>
+    <div asp-validation-summary="All" class="validation"></div>
+    <input asp-for="Id" type="hidden"><input asp-for="Kind" type="hidden">
+    <input type="hidden" name="RowVersion" value="@(Model.RowVersion == null ? "" : Convert.ToBase64String(Model.RowVersion))">
+    <div class="form-grid">
+        <div class="field"><label asp-for="Code">@UiText.Get("Code")</label>@if(Garage_spare_parts.Data.MasterCodes.Automatic(Model.Kind)){@await Component.InvokeAsync("MasterCodePreview", new { scope = "Lookups", creating = Model.Id == 0, code = Model.Code, kind = (LookupKind?)Model.Kind })}else{<input asp-for="Code" type="text" maxlength="30" required>}<span asp-validation-for="Code"></span></div>
+        <div class="field"><label asp-for="Name">@UiText.Get("Name")</label><input asp-for="Name" type="text" maxlength="150" required><span asp-validation-for="Name"></span></div>
+        <div class="field"><label asp-for="ArabicName">@UiText.Get("Arabic name")</label><input asp-for="ArabicName" type="text" maxlength="150"><span asp-validation-for="ArabicName"></span></div>
+        @if (Model.Kind is LookupKind.ProductSubcategory or LookupKind.VehicleModel)
+        {
+            <partial name="_ReferenceField" model='new ReferenceField("ParentId", "Parent", Model.Kind == LookupKind.VehicleModel ? "VehicleMake" : "ProductCategory", Model.ParentId, true)' />
+        }
+        @if (Model.Kind is LookupKind.Tax or LookupKind.Discount)
+        {
+            <div class="field"><label asp-for="Rate">@UiText.Get("Rate (%)")</label><input asp-for="Rate" type="number" min="0" max="100" step="0.001" required><span asp-validation-for="Rate"></span></div>
+        }
+        @if(Model.Id==0 || !PermissionCatalog.Valid(PermissionCatalog.Lookup(Model.Kind)+".Delete") || await Access.CanAsync(PermissionCatalog.Lookup(Model.Kind),"Delete"))
+        {
+            <label class="check-field"><input asp-for="Active"> @UiText.Get("Active")</label>
+        }
+        else
+        {
+            <input asp-for="Active" type="hidden">
+            <p class="muted" title="@UiText.Pick("Delete / restore permission required to change status.","صلاحية التعطيل والاستعادة مطلوبة لتغيير الحالة.")">@UiText.Get("Status"): @(Model.Active?UiText.Pick("Active","نشط"):UiText.Pick("Inactive","غير نشط"))</p>
+        }
+    </div>
+    <div class="form-actions"><button class="button primary" type="submit">@UiText.Get("Save")</button><a class="button secondary" asp-action="Index" asp-route-kind="@Model.Kind">@UiText.Get("Cancel")</a></div>
+</form>
+
+@section Scripts { <script src="~/js/references.js" asp-append-version="true" defer></script> }

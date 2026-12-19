@@ -1,0 +1,10 @@
+> **Historical implementation and test specification only.** The earlier isolated database creation/reset workflow and all `Test-FreshSetup.ps1` commands are retired. Do not execute these fixture tests on the sole business database. Follow root `DATABASE_SETUP.md` for the existing database upgrade and read-only verification. Earlier runtime statements describe their original checkpoint, not current acceptance.
+
+# Goods receipt — source candidate
+SRS 8.2, 14, 17, 31.4. Approved branch PO → one or more partial physical receipts. SQL validates order line membership, unit, active masters, cumulative quantities, request token, branch, permissions and module. Receipt numbering kind 3. Inventory ON: shared stock core inserts stock voucher and ledger in the same serializable transaction as receipt. Inventory OFF: receipt is recorded with explicit InventoryEnabled=0 and no stock effect (SRS 14); no retroactive posting. The existing manual procedure retains its signature, owns transaction and calls the same core. Lock order stock then purchase; existing lock serialization retained. A linked receipt stock voucher cannot be manually reversed. Receipt return/cancellation must be implemented through linked purchase reversal rules; no payable or cost recognized here. Existing stock data preserved. No existing database reset. Rollback refuses receipt history. Runtime regression tests required.
+
+Local isolated acceptance:
+
+    powershell -ExecutionPolicy Bypass -File ".\Database\Test-FreshSetup.ps1" -Server "(local)" -SqlAuthentication -SqlUser "sa" -TestInventory -TestPurchase -TestReceipt
+
+TestReceipt depends on TestPurchase. All three test suites retain fixtures only in the isolated database. No original DB reset. Do not run receipt tests on the business database. Test UI through Purchase orders → approved order → Receive goods → receipt details/history. Return and invoice posting not implemented.

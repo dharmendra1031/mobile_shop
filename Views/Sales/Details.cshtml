@@ -1,0 +1,70 @@
+@model SaleDetail
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=Model.Invoice.Number;}
+<div class="page-heading"><h1>@(Model.Invoice.JobCardId.HasValue?UiText.Pick("Workshop invoice","فاتورة الورشة"):UiText.Pick("Sales invoice","فاتورة مبيعات")) @Model.Invoice.Number</h1><div class="form-actions"><a class="button secondary" asp-action="Index">@UiText.Pick("History","السجل")</a>@if((await Access.SettingsAsync())!.SpareParts && await Access.CanAsync("Sales","Add") && await Access.CanAsync("Sales","Post")){<a class="button primary" asp-action="Create">@UiText.Pick("New invoice","فاتورة جديدة")</a>}</div></div>
+@if(TempData["SalesError"] is string error){<p class="validation" role="alert">@error</p>}
+@if(Model.Invoice.JobCardId.HasValue && await Access.CanAsync("JobCards","View"))
+{
+<div class="form-actions"><a class="button secondary" asp-controller="JobCards" asp-action="Details" asp-route-id="@Model.Invoice.JobCardId">@UiText.Pick("Job card","بطاقة العمل")</a><a class="button secondary" asp-controller="Delivery" asp-action="Details" asp-route-id="@Model.Invoice.Id">@UiText.Pick("Vehicle delivery","تسليم المركبة")</a></div>
+}
+else if(!Model.Invoice.JobCardId.HasValue && (await Access.SettingsAsync())!.SpareParts)
+{
+<div class="form-actions"><a class="button secondary" asp-controller="Delivery" asp-action="Details" asp-route-id="@Model.Invoice.Id">@UiText.Pick("Delivery confirmation / history","تأكيد / سجل التسليم")</a></div>
+}
+@if(!Model.Invoice.JobCardId.HasValue && (await Access.SettingsAsync()) is {SpareParts:true,Sales:true}){<div class="form-actions"><a class="button secondary" asp-controller="BatteryCores" asp-action="Retail" asp-route-invoiceId="@Model.Invoice.Id">@UiText.Pick("Old battery receipt / custody","استلام وحيازة البطارية القديمة")</a></div>}
+@if((await Access.SettingsAsync()) is {SpareParts:true,Warranty:true}){<div class="form-actions"><a class="button secondary" asp-controller="PartWarranty" asp-action="Index" asp-route-invoiceId="@Model.Invoice.Id">@UiText.Pick("Part warranty","ضمان القطع")</a></div>}
+<section class="form-panel">
+<div class="responsive-grid"><div><strong>@UiText.Get("Date")</strong><p>@Model.Invoice.PostedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")</p></div><div><strong>@UiText.Get("Customer")</strong><p>@Model.Invoice.CustomerName @Model.Invoice.CustomerMobile</p></div><div><strong>@UiText.Pick("Cashier / terminal","أمين الصندوق / الجهاز")</strong><p>@Model.Invoice.Cashier / @Model.Invoice.Terminal</p></div></div>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Pick("SKU / item code","رمز الصنف")</th><th>@UiText.Get("Product")</th><th>@UiText.Get("Unit")</th><th>@UiText.Pick("Qty","الكمية")</th><th>@UiText.Pick("Unit price (KD)","سعر الوحدة (د.ك)")</th><th>@UiText.Pick("Discount (KD)","الخصم (د.ك)")</th><th>@UiText.Pick("VAT (KD)","الضريبة (د.ك)")</th><th>@UiText.Pick("Total (KD)","الإجمالي (د.ك)")</th></tr></thead><tbody>
+@foreach(var l in Model.Lines){<tr><td>@l.ProductCode</td><td>@l.ProductName</td><td>@l.UnitCode</td><td>@l.Quantity.ToString("N3")</td><td>@l.Rate.ToString("N3")</td><td>@l.Discount.ToString("N3")</td><td>@l.TaxAmount.ToString("N3")</td><td>@l.Total.ToString("N3")</td></tr>}
+</tbody></table></div>
+<div class="responsive-grid"><div><strong>@UiText.Pick("Total (KD)","الإجمالي (د.ك)")</strong><p>@Model.Invoice.Total.ToString("N3")</p></div><div><strong>@UiText.Pick("Paid","المدفوع")</strong><p>@Model.Invoice.Paid.ToString("N3")</p></div><div><strong>@UiText.Pick("Due","المتبقي")</strong><p>@Model.Invoice.Due.ToString("N3")</p></div></div>
+@if(Model.Invoice.AdvanceAllocated>0){<p>@UiText.Pick("Advance allocated (included in paid); reverse allocation before returning","الدفعة المقدمة ضمن المدفوع؛ اعكس التخصيص قبل الإرجاع"): @Model.Invoice.AdvanceAllocated.ToString("N3") KD</p>}
+@if(Model.Invoice.CustomerId.HasValue && await Access.CanAsync("CustomerAccounts","View")){<a class="button secondary" asp-controller="Advance" asp-action="Index" asp-route-supplier="false" asp-route-partyId="@Model.Invoice.CustomerId">@UiText.Pick("Advance allocation","تخصيص الدفعة المقدمة")</a>}
+@if(Model.Invoice.ReturnNumber!=null){<p>@UiText.Pick("Returned value (KD)","قيمة المرتجع (د.ك)") @Model.Invoice.ReturnedAmount.ToString("N3") · @UiText.Pick("Net invoice (KD)","صافي الفاتورة (د.ك)") @Model.Invoice.NetTotal.ToString("N3")</p>}
+@if(Model.Invoice.Cancelled){<p class="notice">@UiText.Pick("Cancelled — original invoice retained","ملغاة — الفاتورة الأصلية محفوظة")</p>}
+@if(Model.Invoice.Returned){<p class="notice">@UiText.Pick("Fully returned","مرتجع بالكامل") — @Model.Invoice.ReturnNumber</p>}
+@foreach(var p in Model.Payments){<p>@p.Number — @SaleText.Entry(p.EntryKind) @p.PaymentCode: @p.Amount.ToString("N3") KD</p>@if(p.CashReceived.HasValue && p.ChangeAmount.HasValue){<div class="responsive-grid"><div><strong>@UiText.Pick("Cash received (KD)","النقد المستلم (د.ك)")</strong><p>@p.CashReceived.Value.ToString("N3")</p></div><div><strong>@UiText.Pick("Change return (KD)","الباقي للعميل (د.ك)")</strong><p>@p.ChangeAmount.Value.ToString("N3")</p></div></div>}}
+@if(Model.Invoice.CustomerId!=null && !Model.Invoice.Cancelled && !Model.Invoice.Returned && Model.Invoice.Due>0 && await Access.CanAsync("CustomerAccounts","Post")){<a class="button secondary" asp-action="Receipt" asp-route-id="@Model.Invoice.Id">@UiText.Pick("Receive payment","قبض دفعة")</a>}
+</section>
+
+@if(ViewData["InvoiceProfiles"] is IReadOnlyList<PrintProfile> profiles)
+{
+    var defaultId=ViewData["DefaultProfileId"] is int id?id:0;
+    var primary=profiles.FirstOrDefault(p=>p.Id==defaultId);
+    var a4=ViewData["A4PrintProfile"] as PrintProfile;
+    var receipt=ViewData["ReceiptPrintProfile"] as PrintProfile;
+    var choices=new[]{primary,a4,receipt}.OfType<PrintProfile>().DistinctBy(p=>p.Id).ToList();
+    <section class="form-panel">
+        <div class="form-actions">
+        @foreach(var profile in choices)
+        {
+            var isDefault=profile.Id==defaultId;
+            <form data-document-preview target="_blank" rel="noopener" asp-action="Print" method="post" data-invoice-print
+                  data-auto-prepare="@(isDefault && ViewData["AutoPrepare"] is true?"true":"false")">
+                <input type="hidden" name="id" value="@Model.Invoice.Id">
+                <input type="hidden" name="profileId" value="@profile.Id">
+                <input type="hidden" name="landscape" value="@(profile.Kind==PrintKind.A4 && ViewData["DefaultLandscape"] is true?"true":"false")">
+                <button class="button @(isDefault?"primary":"secondary")" type="submit">
+                    @(profile.Kind==PrintKind.A4?UiText.Pick("Print A4 / PDF","طباعة A4 / PDF"):UiText.Pick("Print receipt / PDF","طباعة الإيصال / PDF"))
+                </button>
+            </form>
+        }
+        </div>
+        @if(choices.Count==0){<p class="validation" role="alert">@UiText.Pick("No print profile. Ask the administrator.","لا يوجد ملف طباعة. راجع المدير.")</p>}
+        <p id="invoice-print-status" role="status" hidden data-requested="@UiText.Pick("PDF requested. Click Print / PDF again if it did not open.","تم طلب PDF. أعد الضغط على الطباعة إذا لم يفتح.")"></p>
+    </section>
+}
+
+@if(!Model.Invoice.Cancelled && !Model.Invoice.Returned && Model.Invoice.AdvanceAllocated==0 && await Access.CanAsync("Sales","Post") && await Access.CanAsync("Sales","Reverse") && (Model.Invoice.JobCardId.HasValue?await Access.CanAsync("JobCards","View"):(await Access.SettingsAsync())!.SpareParts))
+{
+    <a class="button secondary" asp-action="PartialReturn" asp-route-id="@Model.Invoice.Id">@UiText.Pick("Full / partial sales return","مرتجع مبيعات كامل / جزئي")</a>
+}
+@if(ViewData["Returns"] is IReadOnlyList<PostedReturn> returns && returns.Count>0)
+{
+<section class="form-panel"><h2>@UiText.Pick("Return documents","مستندات المرتجع")</h2>
+@foreach(var r in returns){<p><a asp-action="ReturnDocument" asp-route-id="@r.Id">@r.Number</a> — @r.PostedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")</p>}
+</section>
+}
+
+@section Scripts { <script src="~/js/invoice-print.js" asp-append-version="true" defer></script> }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema id="FinancialSummaryDataSet" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+  <xs:element name="FinancialSummaryDataSet" msdata:IsDataSet="true">
+    <xs:complexType><xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="SummaryRows"><xs:complexType><xs:sequence>
+        <xs:element name="Code" type="xs:string" />
+        <xs:element name="Name" type="xs:string" />
+        <xs:element name="DocumentCount" type="xs:long" />
+        <xs:element name="GrossAmount" type="xs:decimal" />
+        <xs:element name="ReversalAmount" type="xs:decimal" />
+        <xs:element name="NetAmount" type="xs:decimal" />
+      </xs:sequence></xs:complexType></xs:element>
+    </xs:choice></xs:complexType>
+  </xs:element>
+</xs:schema>

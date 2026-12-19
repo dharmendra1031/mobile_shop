@@ -1,0 +1,576 @@
+(() => {
+    const form=document.getElementById("sales-form");
+    if(!form) return;
+    const lines=document.getElementById("sale-lines"),template=document.getElementById("sale-template");
+    const add=document.getElementById("sale-add"),error=document.getElementById("sale-error");
+    const tenders=[...form.querySelectorAll("[data-tender]")];
+    const totalField=document.getElementById("sale-total");
+    const status=document.getElementById("sale-status");
+    const paymentOptions=document.getElementById("sale-payment-options"),paymentDetails=document.getElementById("sale-payment-details");
+    const paymentDialog=document.getElementById("sale-payment-dialog");
+    const splitChoice=document.getElementById("sale-split-choice"),partialChoice=document.getElementById("sale-partial-choice");
+    let fullTender=null;
+    const cashFields=tenders.map((_,i)=>document.getElementById("cash-received-"+i));
+    function clearCash(){cashFields.forEach(field=>{if(field)field.value="";});}
+    function cashSummary(received,change){
+        for(const [key,value] of [["received",received],["change",change]]){
+            const panel=document.getElementById("sale-"+key+"-summary"),label=document.getElementById("sale-"+key+"-value");
+            if(panel)panel.hidden=value===null;
+            if(label)label.textContent=value===null?"":format(value);
+        }
+    }
+    let index=lines.children.length,pending=0,total=0n,paid=0n;
+    // Integer thousandths: midpoint rounding matches SQL ROUND for nonnegative amounts.
+    const milli=value=>{
+        const match=/^(\d+)(?:\.(\d{0,3}))?$/.exec(String(value).replace(/^\./,"0."));
+        if(!match) throw Error("amount");
+        return BigInt(match[1])*1000n+BigInt((match[2]||"").padEnd(3,"0"));
+    };
+    const format=value=>{const negative=value<0n;const n=negative?-value:value;return (negative?"-":"")+(n/1000n)+"."+String(n%1000n).padStart(3,"0");};
+    const round=(a,b)=>(a+b/2n)/b;
+    const product=row=>row.querySelector('[name$=".ProductId"]');
+    const wholeQty=row=>row.dataset.wholeQty==="true";
+    const stockCheck=form.dataset.stockCheck==="true";
+    const stockTracked=form.dataset.stockTracked==="true" || stockCheck;
+    const barcodeMode=form.dataset.posMode==="barcode",customerMode=form.dataset.posMode==="customer";
+    const available=row=>row.dataset.available==null||row.dataset.available===""?null:milli(row.dataset.available);
+    function stockError(){return Error("stock");}
+    function checkStock(qty,balance){
+        if(stockCheck&&(balance===null||qty>balance))throw stockError();
+    }
+    function itemBalance(found){
+        if(found.available==null)return null;
+        try{return milli(found.available);}catch{return 0n;}
+    }
+    const stockMessage=e=>e?.message==="stock"?form.dataset.stockError:e?.message==="price"?form.dataset.priceError:undefined;
+    const qtyText=(row,n)=>wholeQty(row)?String(n/1000n):format(n).replace(/0+$/,"").replace(/\.$/,"");
+    function applyItem(row,found){
+        const qty=row.querySelector("[data-qty]");
+        row.dataset.wholeQty=String(String(found.unit||"").trim().toUpperCase()==="PCS");
+        row.dataset.available=found.available??"";
+        qty.step=wholeQty(row)?"1":"0.001";
+        qty.min=wholeQty(row)?"1":"0.001";
+        const label=row.querySelector("[data-product-name]");
+        if(label){label.textContent=found.text;label.title=found.text;}
+        const barcode=row.querySelector("[data-line-barcode]");
+        if(barcode){barcode.textContent=found.barcode??"";barcode.hidden=!barcodeMode || !barcode.textContent;}
+        row.querySelector("[data-rate]").value=found.rate;
+        // Never round an invalid submitted quantity on reload.
+        try{const n=milli(qty.value);if(!wholeQty(row)||n%1000n===0n)qty.value=qtyText(row,n);}catch{}
+        row.dataset.loading="false";
+    }
+    function changeQty(row,delta){
+        const qty=row.querySelector("[data-qty]");
+        const next=milli(qty.value)+delta*1000n;
+        if(next<=0n||next>999999999000n||(wholeQty(row)&&next%1000n!==0n))throw Error("quantity");
+        checkStock(next,available(row));
+        qty.value=qtyText(row,next);
+    }
+    function sync(){
+        if(form.dataset.historyBound==="true")return;
+        let ok=true,validLines=false,calculated=false,duplicate=false,invalidWholeQty=false,insufficient=false,missingPrice=false;
+        total=0n;paid=0n;
+        let subtotal=0n,discountTotal=0n,taxable=0n,vat=0n;
+        const ids=new Set();
+        try{
+            for(const row of lines.children){
+                const id=product(row).value;
+                row.hidden=!id||id==="0";
+                const qty=milli(row.querySelector("[data-qty]").value);
+                const rate=milli(row.querySelector("[data-rate]").value);
+                if(id&&id!=="0"&&rate<=0n)missingPrice=true;
+                const discount=milli(row.querySelector("[data-discount]")?.value??"0");
+                const tax=milli(row.querySelector("[data-tax]")?.selectedOptions[0]?.dataset.rate||"0");
+                const gross=round(qty*rate,1000n);
+                const net=gross-discount;
+                if(id&&ids.has(id)) duplicate=true;
+                if(wholeQty(row)&&qty%1000n!==0n)invalidWholeQty=true;
+                if(id&&id!=="0"&&stockCheck&&row.dataset.loading!=="true"&&(available(row)===null||qty>available(row)))insufficient=true;
+                if(!id||id==="0"||duplicate||qty<=0n||qty>999999999000n||invalidWholeQty||insufficient||missingPrice||net<0n||row.dataset.loading==="true") ok=false;
+                ids.add(id);
+                const lineTax=net<0n?0n:round(net*tax,100000n);
+                const amount=net<0n?0n:net+lineTax;
+                subtotal+=gross;discountTotal+=discount;taxable+=net;vat+=lineTax;
+                row.querySelector("[data-line-total]").textContent=format(amount);
+                total+=amount;
+            }
+            validLines=ok && total>0n && pending===0;
+            // A deliberate full-payment selection follows the current valid cart total.
+            // Manual amounts and split payments never get silently rewritten.
+            if(paymentOptions && fullTender!==null && validLines){
+                tenders.forEach((t,i)=>t.value=i===fullTender?format(total):"0.000");
+            }
+            // An explicitly confirmed cash payment belongs to this exact cart total.
+            // Changing the total invalidates that confirmation instead of inventing change.
+            if(validLines){
+                cashFields.forEach((field,i)=>{
+                    if(!field||field.value==="")return;
+                    if(milli(tenders[i].value)!==total || milli(field.value)<total || tenders.some((t,n)=>n!==i&&milli(t.value)>0n)){
+                        field.value="";tenders[i].value="0.000";fullTender=null;
+                    }
+                });
+            }
+            let used=0;
+            for(const tender of tenders){const value=milli(tender.value);paid+=value;if(value>0n)used++;}
+            calculated=true;
+            const due=total-paid;
+            const customer=form.querySelector('[name="CustomerId"]')?.value;
+            ok=ok && total>0n && due>=0n && (due===0n || (form.dataset.credit==="true"&&!!customer))
+                && (form.dataset.requireCustomer!=="true" || !!customer) && used<=10 && (used<=1 || form.dataset.split==="true");
+        }catch{ok=false;}
+        let received=null,change=null;
+        if(validLines){try{const i=cashFields.findIndex(field=>field&&field.value!=="");if(i>=0){received=milli(cashFields[i].value);change=received-milli(tenders[i].value);}}catch{received=null;change=null;}}
+        cashSummary(received,change);
+        totalField.value=format(total);
+        // Never show partial aggregates as valid if a line is incomplete or a lookup is in flight.
+        for(const [id,value] of [["sale-subtotal",subtotal],["sale-discount-total",discountTotal],["sale-taxable",taxable],["sale-vat",vat]]){
+            const field=document.getElementById(id);
+            if(field)field.textContent=validLines?format(value):"—";
+        }
+        document.getElementById("sale-paid").textContent=format(paid);
+        document.getElementById("sale-due").textContent=format(total-paid);
+        const customerId=form.querySelector('[name="CustomerId"]')?.value;
+        const usedTenders=tenders.filter(t=>{try{return milli(t.value)>0n;}catch{return false;}}).length;
+        let issue="";
+        if(insufficient)issue=form.dataset.stockError||form.dataset.invalid;
+        else if(missingPrice)issue=form.dataset.priceError||form.dataset.invalid;
+        else if(invalidWholeQty)issue=form.dataset.wholeQty||form.dataset.invalid;
+        else if(duplicate)issue=form.dataset.duplicate||form.dataset.invalid;
+        else if(validLines && calculated){
+            if(paid>total)issue=form.dataset.overpaid||form.dataset.invalid;
+            else if(usedTenders>1 && form.dataset.split!=="true")issue=form.dataset.splitRequired||form.dataset.invalid;
+            else if((form.dataset.requireCustomer==="true" || (paid<total && form.dataset.credit==="true" && paid>0n))&&!customerId)issue=form.dataset.customerRequired||form.dataset.invalid;
+            else if(paid>0n&&paid<total&&form.dataset.credit!=="true")issue=form.dataset.payRequired||form.dataset.invalid;
+        }
+        status.textContent=ok?"":issue;
+        const count=document.getElementById("sale-count");
+        if(count)count.textContent=[...lines.children].filter(r=>!!product(r).value&&product(r).value!=="0").length;
+        form.querySelectorAll("[data-fill-tender]").forEach(b=>{
+            const tender=document.getElementById("pay-"+b.dataset?.fillTender);
+            if(!tender||!b.classList)return;
+            let active=false;try{active=milli(tender.value)>0n;}catch{}
+            b.classList.toggle("is-paid",active);
+        });
+        if(splitChoice && splitChoice.setAttribute)splitChoice.setAttribute("aria-pressed",String(usedTenders>1));
+        if(partialChoice && partialChoice.setAttribute)partialChoice.setAttribute("aria-pressed",String(usedTenders===1 && paid>0n && paid<total));
+        if(paymentOptions){
+            paymentOptions.querySelectorAll("[data-pay-method]").forEach(b=>{
+                const i=Number(b.dataset.payMethod);
+                const active=usedTenders===1 && paid===total && total>0n && (()=>{try{return milli(tenders[i].value)>0n;}catch{return false;}})();
+                b.setAttribute("aria-pressed",String(active));
+            });
+        }
+        form.querySelectorAll("[data-sale-submit]").forEach(b=>b.disabled=!ok||pending>0);
+        if(add)add.disabled=lines.children.length>=100;
+        for(const row of lines.children){
+            const minus=row.querySelector('[data-qty-change="-1"]');
+            if(minus){try{minus.disabled=milli(row.querySelector("[data-qty]").value)<=1000n;}catch{minus.disabled=true;}}
+        }
+        lines.querySelectorAll("[data-sale-remove]").forEach(b=>b.disabled=lines.children.length<=1&&!product(lines.children[0]).value);
+        return {validLines,calculated};
+    }
+    function newRow(){
+        if(lines.children.length>=100)return null;
+        lines.insertAdjacentHTML("beforeend",template.innerHTML.replaceAll("__index__",String(index++)));
+        const row=lines.lastElementChild;
+        window.initializeSearchSelects?.(row);
+        sync();return row;
+    }
+    function showError(message){error.textContent=message||form.dataset.error;error.hidden=false;}
+    // Popup amounts are drafts only. The original tender fields change on explicit confirmation.
+    let modalMode="",cashIndex=-1;
+    let modal;
+    if(paymentDialog){
+        const el=id=>document.getElementById(id);
+        const drafts=[...paymentDialog.querySelectorAll("[data-split-draft]")];
+        modal={drafts,title:el("sale-payment-dialog-title"),cashPanel:el("sale-cash-panel"),splitPanel:el("sale-split-panel"),
+            received:el("sale-cash-received"),change:el("sale-cash-change"),total:el("sale-modal-total"),
+            paid:el("sale-modal-paid"),due:el("sale-modal-due"),message:el("sale-payment-message"),apply:el("sale-payment-apply")};
+        function amount(value){const n=milli(value===""?"0":value);if(n>999999999999999999n)throw Error("amount");return n;}
+        function refreshModal(){
+            let issue="",values=[],draftPaid=0n;
+            const valid=sync().validLines;
+            modal.total.textContent=format(total);
+            if(!valid)issue=form.dataset.invalid||form.dataset.error;
+            try{
+                if(modalMode==="cash"){
+                    const received=amount(modal.received.value);
+                    modal.change.textContent=format(received>=total?received-total:0n);
+                    if(received<total)issue=issue||paymentDialog.dataset.cashShort;
+                    values=tenders.map((_,i)=>i===cashIndex?total:0n);
+                }else{
+                    values=drafts.map(d=>amount(d.value));draftPaid=values.reduce((sum,n)=>sum+n,0n);
+                    const used=values.filter(n=>n>0n).length;
+                    const customer=form.querySelector('[name="CustomerId"]')?.value;
+                    modal.paid.textContent=format(draftPaid);modal.due.textContent=format(total-draftPaid);
+                    if(draftPaid>total)issue=issue||form.dataset.overpaid;
+                    else if(used>10 || used>1&&form.dataset.split!=="true")issue=issue||form.dataset.splitRequired||form.dataset.invalid;
+                    else if(modalMode==="split"){
+                        if(form.dataset.split!=="true")issue=issue||form.dataset.splitRequired||form.dataset.invalid;
+                        else if(used<2)issue=issue||paymentDialog.dataset.splitMin;
+                        else if(draftPaid!==total)issue=issue||paymentDialog.dataset.splitTotal;
+                    }else{
+                        if(form.dataset.credit!=="true" || !customer)issue=issue||form.dataset.customerRequired||form.dataset.invalid;
+                        else if(used!==1 || draftPaid<=0n || draftPaid>=total)issue=issue||paymentDialog.dataset.partialValid;
+                    }
+                }
+            }catch{
+                issue=paymentDialog.dataset.invalid||form.dataset.invalid;
+                if(modalMode==="cash")modal.change.textContent="—";
+                else {modal.paid.textContent="—";modal.due.textContent="—";}
+            }
+            modal.message.textContent=issue||"";modal.message.hidden=!issue;
+            modal.apply.disabled=!!issue||!valid;
+            return modal.apply.disabled?null:values;
+        }
+        modal.refresh=refreshModal;
+        paymentDialog.addEventListener("input",refreshModal);
+        paymentDialog.addEventListener("click",event=>{
+            const b=event.target.closest("[data-draft-fill]");
+            if(!b || modalMode!=="split")return;
+            const i=Number(b.dataset.draftFill);
+            if(!drafts[i])return;
+            try{
+                let other=0n;
+                if(form.dataset.split==="true")drafts.forEach((d,n)=>{if(i!==n)other+=amount(d.value);});
+                else drafts.forEach((d,n)=>{if(i!==n)d.value="0.000";});
+                if(other<=total)drafts[i].value=format(total-other);
+            }catch{}
+            refreshModal();
+        });
+        el("sale-payment-close").addEventListener("click",()=>paymentDialog.close());
+        el("sale-cash-exact").addEventListener("click",()=>{modal.received.value=format(total);refreshModal();});
+        modal.apply.addEventListener("click",()=>{
+            const values=refreshModal();
+            if(!values)return;
+            fullTender=null;clearCash();
+            tenders.forEach((t,i)=>t.value=format(values[i]));
+            if(modalMode==="cash"&&cashFields[cashIndex])cashFields[cashIndex].value=format(amount(modal.received.value));
+            error.hidden=true;paymentDialog.close();sync();
+        });
+        paymentDialog.addEventListener("keydown",e=>{
+            if(e.key==="Enter" && e.target.tagName==="INPUT"){
+                e.preventDefault();if(modalMode==="cash"&&!modal.apply.disabled)modal.apply.click();
+            }
+        });
+        splitChoice?.addEventListener("click",()=>openPayment("split"));
+        partialChoice?.addEventListener("click",()=>openPayment("partial"));
+    }
+    function openPayment(mode,i=-1){
+        if(!paymentDialog||!modal||paymentDialog.open||form.dataset.submitting)return;
+        if(!sync().validLines){showError();return;}
+        modalMode=mode;cashIndex=i;
+        if(mode==="split" && (form.dataset.split!=="true" || tenders.length<2))return;
+        if(mode==="partial" && (form.dataset.credit!=="true" || !form.querySelector('[name="CustomerId"]')?.value)){showError(form.dataset.customerRequired);return;}
+        modal.title.textContent=mode==="cash"?paymentDialog.dataset.cashTitle:mode==="partial"?paymentDialog.dataset.partialTitle:paymentDialog.dataset.splitTitle;
+        paymentDialog.querySelectorAll("[data-draft-fill]").forEach(b=>b.hidden=mode==="partial");
+        modal.cashPanel.hidden=mode!=="cash";modal.splitPanel.hidden=mode==="cash";
+        if(mode==="cash")modal.received.value=format(total);
+        else {
+            // Start a real split with empty amounts, unless reopening an existing split.
+            const used=tenders.filter(t=>{try{return milli(t.value)>0n;}catch{return false;}}).length;
+            const reuse=mode==="split"?used>=2:used===1&&paid<total;
+            modal.drafts.forEach((d,n)=>d.value=reuse?tenders[n]?.value||"0.000":"0.000");
+        }
+        paymentDialog.showModal();modal.refresh();
+        if(mode==="cash"){modal.received.focus();modal.received.select();}
+        else modal.drafts[0]?.focus();
+    }
+    async function item(params){
+        const url=new URL(form.dataset.itemUrl,location.origin);
+        for(const [k,v] of Object.entries(params))url.searchParams.set(k,v);
+        const result=await fetch(url,{headers:{Accept:"application/json"}});
+        if(!result.ok)throw Object.assign(Error("item"),{status:result.status});
+        return result.json();
+    }
+    const requests=new WeakMap();
+    async function loadRate(row){
+        const id=product(row).value,sequence=(requests.get(row)||0)+1;
+        requests.set(row,sequence);
+        row.querySelector("[data-rate]").value="0.000";
+        if(!id){row.dataset.loading="false";sync();return;}
+        pending++;row.dataset.loading="true";sync();
+        try{
+            const result=await item({id});
+            if(row.isConnected && requests.get(row)===sequence && product(row).value===id){
+                applyItem(row,result);
+            }
+        }catch{if(requests.get(row)===sequence)showError();}
+        finally{pending--;sync();}
+    }
+    add?.addEventListener("click",()=>document.getElementById("sale-catalog-search")?.focus());
+    lines.addEventListener("click",e=>{
+        const adjust=e.target.closest("[data-qty-change]");
+        if(adjust){
+            const row=adjust.closest("[data-sale-line]");
+            try{changeQty(row,BigInt(adjust.dataset.qtyChange));error.hidden=true;sync();}
+            catch(e){showError(stockMessage(e)||form.dataset.wholeQty||form.dataset.invalid);}
+            return;
+        }
+        const b=e.target.closest("[data-sale-remove]");
+        if(!b)return;
+        const row=b.closest("[data-sale-line]");
+        row.querySelectorAll(".select2-hidden-accessible").forEach(s=>window.jQuery(s).select2("destroy"));
+        row.remove();
+        if(!lines.children.length){fullTender=null;clearCash();tenders.forEach(t=>t.value="0.000");}
+        sync();
+    });
+    window.jQuery(form).on("change","select",sync);
+    form.addEventListener("input",event=>{
+        if(event?.target?.matches?.("[data-tender]")){fullTender=null;clearCash();}
+        sync();
+    });
+    form.addEventListener("click",e=>{
+        const method=paymentOptions&&e.target.closest("[data-pay-method]");
+        if(method){
+            const i=Number(method.dataset.payMethod);
+            if(!Number.isInteger(i)||!tenders[i]||!sync().validLines){showError();return;}
+            if(paymentDialog && method.dataset.cashMethod==="true"){openPayment("cash",i);return;}
+            fullTender=i;clearCash();
+            tenders.forEach((t,n)=>t.value=n===i?format(total):"0.000");
+            if(paymentDetails && !paymentDialog)paymentDetails.open=false;
+            error.hidden=true;sync();return;
+        }
+        const creditChoice=e.target.closest("[data-credit-choice]");
+        if(creditChoice){
+            if(form.dataset.credit!=="true"||!form.querySelector('[name="CustomerId"]')?.value){showError(form.dataset.customerRequired);return;}
+            if(!sync().validLines){showError();return;}
+            fullTender=null;clearCash();tenders.forEach(t=>t.value="0.000");error.hidden=true;sync();return;
+        }
+        const b=e.target.closest("[data-fill-tender]");
+        if(!b)return;
+        const tender=document.getElementById("pay-"+b.dataset.fillTender);
+        if(!sync().validLines){showError();return;}
+        fullTender=null;clearCash();
+        if(form.dataset.split!=="true")tenders.forEach(t=>t.value="0.000");
+        if(tender.value==="")tender.value="0.000";
+        if(!sync().calculated){showError();return;}
+        const remaining=total-paid;
+        if(remaining>0n)tender.value=format(milli(tender.value)+remaining);
+        error.hidden=true;sync();
+    });
+    function addFound(found){
+        if(form.dataset.historyBound==="true")return;
+        if(milli(found.rate)<=0n)throw Error("price");
+        let row=[...lines.children].find(r=>product(r).value===String(found.id));
+        const balance=itemBalance(found);
+        if(row){row.dataset.available=found.available??"";checkStock(milli(row.querySelector("[data-qty]").value)+1000n,balance);changeQty(row,1n);}
+        else{
+            checkStock(1000n,balance);
+            row=[...lines.children].find(r=>!product(r).value||product(r).value==="0")||newRow();
+            if(!row)throw Error("row limit");
+            const select=product(row);
+            requests.set(row,(requests.get(row)||0)+1);
+            select.value=String(found.id);
+            applyItem(row,found);
+        }
+        const cart=lines.closest?.(".pos-cart-scroll");
+        if(cart && row===lines.lastElementChild)cart.scrollTop=cart.scrollHeight;
+    }
+    const scan=document.getElementById("sale-catalog-search");
+    const barcodeEnabled=form.dataset.barcodeEnabled==="true";
+    let scanning=false;
+    // Enter resolves an exact barcode first; ordinary search remains a catalogue filter.
+    async function scanItem(barcode){
+        if(scanning || form.dataset.submitting || form.dataset.historyBound==="true"){showError(form.dataset.scanBusy);return true;}
+        scanning=true;
+        pending++;sync();error.hidden=true;
+        try{
+            const found=await item({barcode});
+            addFound(found);
+            if(scan.value.trim()===barcode)scan.value="";
+            return true;
+        }catch(e){
+            if(e.status===404)return false;
+            showError(stockMessage(e));
+            return true;
+        }finally{
+            scanning=false;
+            pending--;sync();
+        }
+    }
+    form.addEventListener("keydown",event=>{
+        if(event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+        const target=event.target;
+        const selection=target?.closest?.(".select2-selection");
+        const container=selection?.closest(".select2-container");
+        if(container?.classList.contains("select2-container--open") || target?.closest?.(".select2-dropdown")) return;
+        if(["ArrowUp","ArrowDown"].includes(event.key)){
+            const field=container?.previousElementSibling || target;
+            if(!field || field.form!==form || field.disabled || field.readOnly || field===scan ||
+               !field.matches("input:not([type=hidden]):not([type=button]),select,textarea,button[type=submit]")) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if(!event.repeat)window.focusNext(field,false,event.key==="ArrowUp"?-1:1);
+            return;
+        }
+        if(event.key==="F8" && paymentDialog){
+            event.preventDefault();
+            if(event.repeat||form.dataset.submitting)return;
+            if(splitChoice)openPayment("split");
+            else if(partialChoice)openPayment("partial");
+            else{
+                const cash=paymentOptions?.querySelector('[data-cash-method="true"]');
+                if(cash)openPayment("cash",Number(cash.dataset.payMethod));
+                else paymentOptions?.querySelector("[data-pay-method]")?.focus();
+            }
+            return;
+        }
+        const destination=event.key==="F2"?scan:event.key==="F4"?(add||document.getElementById("sale-catalog-search")):event.key==="F8"?tenders[0]:
+            event.key==="F9"?document.getElementById("sale-save"):event.key==="F10"?document.getElementById("sale-save-print"):null;
+        if(!destination || destination.disabled || form.dataset.submitting) return;
+        if(event.key==="F8" && paymentDetails)paymentDetails.open=true;
+        event.preventDefault();
+        if(event.repeat)return;
+        if(add && destination===add)add.click();
+        else destination.focus();
+        // Save shortcuts focus the enabled button; the user must explicitly confirm with Enter/click.
+    },true);
+    const catalog=document.getElementById("sale-catalog");
+    if(catalog){
+        const search=document.getElementById("sale-catalog-search");
+        const grid=document.getElementById("sale-catalog-grid");
+        const notice=document.getElementById("sale-catalog-status");
+        const prev=document.getElementById("sale-catalog-prev"),next=document.getElementById("sale-catalog-next");
+        const pageLabel=document.getElementById("sale-catalog-page");
+        const first=document.getElementById("sale-catalog-first"),last=document.getElementById("sale-catalog-last");
+        let page=1,lastPage=1,hasMore=false,sequence=0,request,timer,cardPending=0;
+        const pagingBusy=()=>{for(const b of [first,prev,next,last])if(b)b.disabled=true;};
+        const pagingReady=()=>{prev.disabled=page<=1;next.disabled=!hasMore;if(first)first.disabled=page<=1;if(last)last.disabled=!hasMore;};
+        const viewButtons=[...catalog.querySelectorAll("[data-catalog-view]")];
+        function setView(mode){
+            const list=mode==="list";
+            grid.classList.toggle("is-list",list);
+            viewButtons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.catalogView===(list?"list":"grid"))));
+            try{localStorage.setItem("erp.pos.catalogView",list?"list":"grid");}catch{}
+        }
+        viewButtons.forEach(b=>b.addEventListener("click",()=>setView(b.dataset.catalogView)));
+        if(customerMode){grid.classList.toggle("is-list",true);}else if(!barcodeMode){try{setView(localStorage.getItem("erp.pos.catalogView"));}catch{setView("grid");}}
+        function message(text){notice.textContent=text;notice.hidden=!text;}
+        function card(p){
+            const b=document.createElement("button");b.type="button";b.className="pos-product-card";
+            b.dataset.productId=String(p.id);
+            const picture=document.createElement("div");picture.className="pos-product-picture";
+            const fallback=document.createElement("span");fallback.className="pos-product-icon";fallback.setAttribute("aria-hidden","true");fallback.textContent="⚙";
+            picture.append(fallback);
+            if(p.image){
+                const img=document.createElement("img");img.alt="";img.loading="lazy";img.src=p.image;
+                img.addEventListener("load",()=>{fallback.hidden=true;});
+                img.addEventListener("error",()=>img.remove());picture.append(img);
+            }
+            const name=document.createElement("strong");name.className="pos-product-name";name.textContent=p.name;name.title=p.name;
+            const meta=document.createElement("span");meta.className="pos-product-meta";
+            const unit=document.createElement("span");unit.className="pos-product-code";unit.textContent=p.unit??"";
+            const barcode=document.createElement("span");barcode.className="pos-product-barcode";barcode.dir="ltr";
+            barcode.textContent=(p.barcode||"").trim()||"—";
+            barcode.title=catalog.dataset.barcodeLabel+": "+barcode.textContent;
+            meta.append(unit,barcode);
+            const price=document.createElement("span");price.className="pos-product-price";price.textContent=milli(p.rate)<=0n?form.dataset.priceNotSet:catalog.dataset.currency+" "+p.rate;
+            b.append(picture,name,meta,price);
+            if(stockTracked){
+                const stock=document.createElement("span");stock.className="pos-product-stock";
+                const balance=itemBalance(p)??0n;
+                stock.textContent=balance<=0n?form.dataset.outOfStock:form.dataset.available+": "+format(balance).replace(/0+$/,"").replace(/\.$/,"");
+                b.classList.toggle("is-out-of-stock",stockCheck&&balance<=0n);
+                b.append(stock);
+            }
+            return b;
+        }
+        async function load(wanted){
+            if(barcodeMode)return;
+            clearTimeout(timer);
+            request?.abort();request=new AbortController();const seq=++sequence;
+            pagingBusy();grid.replaceChildren();message(catalog.dataset.loading);
+            try{
+                const url=new URL(catalog.dataset.url,location.origin);
+                url.searchParams.set("q",search.value.trim());url.searchParams.set("page",String(wanted));
+                const response=await fetch(url,{headers:{Accept:"application/json"},signal:request.signal});
+                if(!response.ok)throw Error("catalog");
+                const result=await response.json();if(seq!==sequence)return;
+                page=result.page??wanted;lastPage=result.lastPage??page;hasMore=result.hasMore;pageLabel.textContent=page+" / "+lastPage;
+                grid.replaceChildren(...result.items.map(card));message(result.items.length?"":catalog.dataset.empty);
+            }catch(e){
+                if(seq!==sequence||e.name==="AbortError")return;
+                message(catalog.dataset.error);hasMore=false;
+            }finally{if(seq===sequence)pagingReady();}
+        }
+        search.addEventListener("input",()=>{
+            if(barcodeMode)return;
+            clearTimeout(timer);request?.abort();++sequence;
+            grid.replaceChildren();pagingBusy();message(catalog.dataset.loading);
+            timer=setTimeout(()=>load(1),250);
+        });
+        search.addEventListener("keydown",async e=>{
+            if(e.key!=="Enter" || e.isComposing)return;
+            e.preventDefault();
+            if(e.repeat || form.dataset.submitting)return;
+            const term=search.value.trim();
+            clearTimeout(timer);
+            if(form.dataset.posMode==="barcode" && (!term || term.length>64)){showError(form.dataset.barcodeNotFound);search.focus();return;}
+            if(barcodeEnabled && term && term.length<=64){
+                const found=await scanItem(term);
+                if(!found && form.dataset.posMode==="barcode"){showError(form.dataset.barcodeNotFound);search.focus();search.select?.();return;}
+                // Do not overwrite a newer query while the barcode lookup is in flight.
+                if(search.value.trim()!==term && search.value.trim()!=="")return;
+            }
+            if(barcodeMode){search.focus();return;}
+            load(1);
+        });
+        document.getElementById("sale-catalog-retry").addEventListener("click",async()=>{
+            if(form.dataset.posMode==="barcode" && barcodeEnabled){
+                const term=search.value.trim();
+                if(!term || term.length>64){showError(form.dataset.barcodeNotFound);search.focus();return;}
+                if(!await scanItem(term)){showError(form.dataset.barcodeNotFound);search.focus();search.select?.();return;}
+                search.focus();return;
+            }
+            load(1);
+        });
+        first?.addEventListener("click",()=>{if(page>1)load(1);});
+        last?.addEventListener("click",()=>{if(page<lastPage)load(lastPage);});
+        prev.addEventListener("click",()=>{if(page>1)load(page-1);});
+        next.addEventListener("click",()=>{if(hasMore)load(page+1);});
+        grid.addEventListener("click",async e=>{
+            const b=e.target.closest("[data-product-id]");
+            if(!b || form.dataset.submitting || form.dataset.historyBound==="true" || cardPending>=20)return;
+            cardPending++;pending++;sync();error.hidden=true;
+            try{
+                // Reuse the same authorized item lookup and cart insertion as barcode scanning.
+                const found=await item({id:b.dataset.productId});addFound(found);
+            }catch(e){showError(stockMessage(e));}
+            finally{cardPending--;pending--;sync();}
+        });
+        load(1);
+    }
+    for(const row of lines.children)if(product(row).value&&product(row).value!=="0")loadRate(row);
+    sync();
+    if(customerMode){
+        const customer=document.getElementById("CustomerId");
+        const account=document.getElementById("pos-customer-account");
+        if(customer && account){
+            const amountLabel=document.getElementById("pos-customer-outstanding"),retry=document.getElementById("pos-customer-account-retry");
+            const links=[...account.querySelectorAll("[data-customer-account-link]")];
+            let request,sequence=0;
+            async function refreshAccount(){
+                const id=customer.value,seq=++sequence;request?.abort();
+                account.hidden=!/^\d+$/.test(id)||Number(id)<=0;retry.hidden=true;
+                for(const link of links){link.removeAttribute("href");link.hidden=true;}
+                if(account.hidden){amountLabel.textContent="—";return;}
+                amountLabel.textContent=account.dataset.loading;request=new AbortController();
+                try{
+                    const url=new URL(account.dataset.url,location.origin);url.searchParams.set("customerId",id);
+                    const response=await fetch(url,{headers:{Accept:"application/json"},cache:"no-store",signal:request.signal});
+                    if(!response.ok)throw Error("account");const result=await response.json();
+                    if(seq!==sequence||customer.value!==id)return;
+                    if(String(result.customerId)!==id || !/^\d+\.\d{3}$/.test(result.outstanding))throw Error("account");
+                    amountLabel.textContent=result.outstanding;
+                    for(const link of links){const target=new URL(account.dataset[link.dataset.customerAccountLink],location.origin);target.searchParams.set("customerId",id);link.href=target.href;link.hidden=false;}
+                }catch(e){if(seq!==sequence||e.name==="AbortError")return;amountLabel.textContent=account.dataset.error;retry.hidden=false;}
+            }
+            window.jQuery(customer).on("change",refreshAccount);retry.addEventListener("click",refreshAccount);refreshAccount();
+        }
+        if(customer && !customer.value){
+            const selection=customer.nextElementSibling?.querySelector(".select2-selection");
+            (selection||customer).focus();
+        }
+    }else if(form.dataset.posMode==="barcode")scan?.focus();
+})();

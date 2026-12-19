@@ -1,0 +1,12 @@
+@model ConsentPage
+@{ViewData["Title"]=UiText.Pick("Customer notification consent","موافقة العميل على الإشعارات");}
+<div class="page-heading"><h1>@ViewData["Title"] — @Model.Name</h1><a class="button secondary" asp-controller="Customers" asp-action="Edit" asp-route-id="@Model.CustomerId">@UiText.Get("Back")</a></div>
+<section class="form-panel"><p class="muted">@UiText.Pick("Confirm actual customer authorization for each channel. Changing the contact in the customer master invalidates the previous consent until reconfirmed. Revocation stops future queued delivery.","أكد موافقة العميل الفعلية لكل قناة. تغيير جهة الاتصال يلغي صلاحية الموافقة السابقة حتى إعادة تأكيدها. إلغاء الموافقة يوقف الإشعارات المستقبلية.")</p>
+@for(var channel=1;channel<=3;channel++){var current=channel switch{1=>Model.WhatsApp,2=>Model.Mobile,_=>Model.Email};var consent=Model.Consents.SingleOrDefault(c=>c.Channel==channel);
+<form asp-action="Consent" method="post" class="form-grid" data-enter-next><input type="hidden" name="id" value="@Model.CustomerId"><input type="hidden" name="channel" value="@channel">
+<h2>@NotificationText.Channel(channel) — @current</h2>
+<label class="check-field"><input name="allowed" type="checkbox" value="true" checked="@(consent?.Allowed==true&&consent.Recipient==current)">@UiText.Pick("Allow transactional notices and reminders","السماح بإشعارات المعاملات والتذكيرات")</label>
+<label class="check-field"><input name="arabic" type="checkbox" value="true" checked="@(consent?.Arabic==true)">@UiText.Pick("Arabic messages","رسائل بالعربية")</label>
+<label class="check-field"><input name="confirmed" type="checkbox" value="true" required>@UiText.Pick("Confirm actual permission or revocation","تأكيد الموافقة الفعلية أو إلغائها")</label>
+<button class="button primary" type="submit">@UiText.Get("Save")</button></form>}
+</section>

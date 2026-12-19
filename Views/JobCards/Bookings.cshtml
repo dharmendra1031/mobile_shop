@@ -1,0 +1,27 @@
+@model ServiceBookingsPage
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Service bookings","حجوزات الخدمة");var add=await Access.CanAsync("JobCards","Add");var edit=await Access.CanAsync("JobCards","Edit");var approve=await Access.CanAsync("JobCards","Approve");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><div class="form-actions"><a class="button secondary" asp-action="Index">@UiText.Pick("Job cards","بطاقات العمل")</a>@if(add){<a class="button primary" asp-action="BookingEdit">@UiText.Pick("New booking","حجز جديد")</a>}</div></div>
+<section class="form-panel">
+@if(TempData["BookingError"] is string error){<p class="validation">@error</p>}
+<form asp-action="Bookings" method="get" class="form-grid" data-enter-next>
+<div class="field"><label>@UiText.Pick("From date","من تاريخ")<input type="date" name="from" value="@Model.From.ToString("yyyy-MM-dd")" required></label></div>
+<div class="field"><label>@UiText.Pick("To date","إلى تاريخ")<input type="date" name="to" value="@Model.To.ToString("yyyy-MM-dd")" required></label></div>
+<div><button class="button primary" type="submit">@UiText.Get("Search")</button></div></form>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>#</th><th>@UiText.Pick("Appointment (Kuwait)","الموعد (الكويت)")</th><th>@UiText.Get("Customer") / @UiText.Get("Vehicle")</th><th>@UiText.Pick("Requested service","الخدمة المطلوبة")</th><th>@UiText.Get("Status")</th><th>@UiText.Pick("Actions","الإجراءات")</th></tr></thead>
+<tbody>
+@foreach(var row in Model.Rows){
+<tr><td>@row.Id</td><td>@MobileDispatchRow.LocalTime(row.ScheduledUtc)</td><td>@row.Customer / @row.Vehicle</td><td>@row.Service<p>@row.Note</p></td><td>@(row.Open?UiText.Pick("Booked","محجوز"):row.JobCardId.HasValue?UiText.Pick("Converted","محول"):UiText.Pick("Cancelled","ملغى"))<p>@row.CancellationReason</p></td>
+<td><div class="form-actions">
+@if(row.Open){
+@if(add){<a class="button primary" asp-action="Create" asp-route-bookingId="@row.Id">@UiText.Pick("Create job card","إنشاء بطاقة العمل")</a>}
+@if(edit){<a class="button secondary" asp-action="BookingEdit" asp-route-id="@row.Id">@UiText.Pick("Reschedule","إعادة الجدولة")</a>}
+@if(approve){<form asp-action="CancelBooking" method="post"><input type="hidden" name="id" value="@row.Id"><input type="hidden" name="version" value="@Convert.ToBase64String(row.RowVersion)"><label>@UiText.Pick("Cancellation reason","سبب الإلغاء")<input name="reason" maxlength="250" required></label><button type="submit" class="button secondary">@UiText.Get("Cancel")</button></form>}
+}else if(row.JobCardId.HasValue){<a class="button secondary" asp-action="Details" asp-route-id="@row.JobCardId">@UiText.Pick("Open job card","فتح بطاقة العمل")</a>}
+</div></td></tr>}
+@if(Model.Rows.Count==0){<tr><td colspan="6">@UiText.Get("No records found.")</td></tr>}
+</tbody></table></div>
+<div class="pager">
+@if(Model.Page>1){<a class="button secondary" asp-action="Bookings" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-page="@(Model.Page-1)">@UiText.Get("Previous")</a>}
+@if(Model.HasNext){<a class="button secondary" asp-action="Bookings" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-page="@(Model.Page+1)">@UiText.Get("Next")</a>}
+</div></section>

@@ -1,0 +1,12 @@
+@model SalesQuotationList
+@inject Garage_spare_parts.Data.AccessControl Access
+@{var workflow=Context.Request.Query["workflow"].ToString();ViewData["Title"]=workflow=="customer"?UiText.Pick("Customer Quotation History","سجل عروض أسعار العميل"):UiText.Pick("Spare parts quotations","عروض أسعار قطع الغيار");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1>@if(await Access.CanAsync("SalesQuotations","Add")){<a class="button primary" asp-action="Edit">@UiText.Pick("New quotation","عرض جديد")</a>}</div>
+<section class="form-panel">
+<form method="get" asp-action="Index" data-enter-next><input type="hidden" name="workflow" value="@workflow"><div class="form-grid"><partial name="_ReferenceField" model='new ReferenceField("customerId","Customer","QuoteCustomer",Model.CustomerId)' /><div class="field"><label for="q">@UiText.Get("Search")</label><input id="q" name="q" value="@Model.Search" maxlength="150"></div></div><div class="form-actions"><button class="button secondary" type="submit">@UiText.Get("Search")</button></div></form>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Pick("Quotation no.","رقم عرض السعر")</th><th>@UiText.Get("Customer")</th><th>@UiText.Pick("Quotation date","تاريخ عرض السعر")</th><th>@UiText.Pick("Valid until","صالح حتى")</th><th>@UiText.Get("Status")</th><th>@UiText.Get("Action")</th></tr></thead><tbody>
+@foreach(var row in Model.Rows){<tr><td>@row.Number</td><td>@row.CustomerName</td><td>@row.DocumentDate.ToString("dd-MM-yyyy")</td><td>@row.ValidUntil.ToString("dd-MM-yyyy")</td><td>@SalesQuotationText.Status(row.EffectiveStatus)</td><td><a asp-action="Details" asp-route-id="@row.Id">@UiText.Pick("View","عرض")</a></td></tr>}
+@if(Model.Rows.Count==0){<tr><td colspan="6">@UiText.Get("No records found.")</td></tr>}
+</tbody></table></div>
+<div class="pager">@if(Model.Page>1){<a class="button secondary" asp-action="Index" asp-route-q="@Model.Search" asp-route-customerId="@Model.CustomerId" asp-route-workflow="@workflow" asp-route-page="@(Model.Page-1)">@UiText.Get("Previous")</a>}<span>@UiText.Get("Page") @Model.Page</span>@if(Model.HasNext){<a class="button secondary" asp-action="Index" asp-route-q="@Model.Search" asp-route-customerId="@Model.CustomerId" asp-route-workflow="@workflow" asp-route-page="@(Model.Page+1)">@UiText.Get("Next")</a>}</div>
+</section>

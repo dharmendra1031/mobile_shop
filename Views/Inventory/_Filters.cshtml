@@ -1,0 +1,50 @@
+@model StockPager
+@inject Garage_spare_parts.Data.AccessControl Access
+@{
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var filter = Model.Filter ?? new StockFilter();
+    var stockOut = action=="History" && filter.Kind==StockKind.Out;
+}
+<form asp-action="@action" method="get" class="form-grid">
+    <div class="field"><label for="stock-search">@UiText.Get("Search")</label><input id="stock-search" type="search" name="q" value="@Model.Search" maxlength="150"></div>
+    <partial name="_ReferenceField" model='new ReferenceField("branch", UiText.Get("Branch"), "StockReportBranch", filter.Branch)' />
+    @if(action=="Ledger")
+    {
+        <partial name="_ReferenceField" model='new ReferenceField("product", UiText.Get("Product"), "StockLedgerProduct", filter.Product)' />
+    }
+    @if(action is "Ledger" or "History")
+    {
+        @if(stockOut)
+        {
+            <input type="hidden" name="kind" value="@((int)StockKind.Out)">
+            <div class="field"><label for="stock-out-scope">@UiText.Pick("Voucher type","نوع السند")</label>
+                <select id="stock-out-scope" name="outgoingKind" data-search-select>
+                    <option value="" selected="@(filter.OutgoingKind is null)">@UiText.Pick("All outgoing movements","جميع الحركات الصادرة")</option>
+                    @foreach(var voucherKind in StockText.OutgoingKinds)
+                    {
+                        <option value="@((int)voucherKind)" selected="@(filter.OutgoingKind==voucherKind)">@StockText.Name(voucherKind)</option>
+                    }
+                </select>
+            </div>
+        }
+        else
+        {
+        <div class="field"><label for="stock-kind">@UiText.Pick("Voucher type","نوع السند")</label><select id="stock-kind" name="kind">
+            <option value="">@UiText.Get("All")</option>
+            @foreach(var kind in Enum.GetValues<StockKind>()){<option value="@((int)kind)" selected="@(filter.Kind==kind)">@StockText.Name(kind)</option>}
+        </select></div>
+        }
+        <div class="field"><label for="stock-from">@UiText.Pick("From date","من تاريخ")</label><input id="stock-from" type="date" name="from" value="@filter.From?.ToString("yyyy-MM-dd")"></div>
+        <div class="field"><label for="stock-to">@UiText.Pick("To date","إلى تاريخ")</label><input id="stock-to" type="date" name="to" value="@filter.To?.ToString("yyyy-MM-dd")"></div>
+    }
+    @if(action=="Index")
+    {
+        <div class="field"><label for="stock-status">@UiText.Get("Status")</label><select id="stock-status" name="status">
+            <option value="">@UiText.Get("All")</option>
+            <option value="low" selected="@(filter.Status=="low")">@UiText.Pick("Low stock","مخزون منخفض")</option>
+            <option value="out" selected="@(filter.Status=="out")">@UiText.Pick("Out of stock","نفد المخزون")</option>
+            <option value="over" selected="@(filter.Status=="over")">@UiText.Pick("Above maximum","فوق الحد الأقصى")</option>
+        </select></div>
+    }
+    <div class="form-actions"><button type="submit" class="button primary">@UiText.Get("Search")</button>@if((action is "Index" or "Ledger") && await Access.CanAsync("Inventory","Print") && await Access.CanAsync("Reports","View") && await Access.CanAsync("Reports","Print")){<button formtarget="_blank" type="submit" name="pdf" value="true" class="button secondary">@UiText.Pick("Print / PDF","طباعة / PDF")</button>}<a asp-action="@action" asp-route-kind="@(stockOut?(StockKind?)StockKind.Out:null)" class="button secondary">@UiText.Pick("Reset filters","إعادة ضبط المرشحات")</a></div>
+</form>

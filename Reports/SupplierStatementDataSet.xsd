@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema id="SupplierStatementDataSet" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+  <xs:element name="SupplierStatementDataSet" msdata:IsDataSet="true">
+    <xs:complexType><xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="StatementRows"><xs:complexType><xs:sequence>
+        <xs:element name="EntryDate" type="xs:string" />
+        <xs:element name="Document" type="xs:string" />
+        <xs:element name="Reference" type="xs:string" />
+        <xs:element name="Debit" type="xs:decimal" />
+        <xs:element name="Credit" type="xs:decimal" minOccurs="0" />
+        <xs:element name="Balance" type="xs:decimal" minOccurs="0" />
+      </xs:sequence></xs:complexType></xs:element>
+      <xs:element name="StatementHeader"><xs:complexType><xs:sequence><xs:element name="Logo" type="xs:base64Binary" minOccurs="0" /></xs:sequence></xs:complexType></xs:element>
+    </xs:choice></xs:complexType>
+  </xs:element>
+</xs:schema>

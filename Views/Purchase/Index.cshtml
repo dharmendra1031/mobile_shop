@@ -1,0 +1,37 @@
+@model PurchaseList
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=PurchaseText.Kind(Model.Kind);}
+<div class="page-heading">
+    <h1>@ViewData["Title"]</h1>
+    <div class="transaction-actions">
+        <a class="button secondary" asp-action="Index" asp-route-kind="Quotation">@PurchaseText.Kind(PurchaseKind.Quotation)</a>
+        <a class="button secondary" asp-action="Index" asp-route-kind="Order">@PurchaseText.Kind(PurchaseKind.Order)</a>
+        <a class="button secondary" asp-action="PriceComparison" asp-route-productId="@Model.ProductId">@UiText.Pick("Supplier price comparison","مقارنة أسعار الموردين")</a>
+        @if(await Access.CanAsync("Purchase","Add")){<a class="button primary" asp-action="Edit" asp-route-kind="@Model.Kind">@UiText.Pick("New document","مستند جديد")</a>}
+    </div>
+</div>
+<section class="form-panel">
+    <form method="get">
+        <input type="hidden" name="kind" value="@Model.Kind">
+        <div class="form-grid">
+            <div class="field"><label for="q">@UiText.Get("Search")</label><input id="q" name="q" value="@Model.Search" maxlength="150"></div>
+            <partial name="_ReferenceField" model='new ReferenceField("supplierId","Supplier","PurchaseSupplier",Model.SupplierId,false)' />
+            <partial name="_ReferenceField" model='new ReferenceField("productId","Product","PurchaseProduct",Model.ProductId,false)' />
+        </div>
+        <div class="form-actions"><button class="button secondary" type="submit">@UiText.Get("Search")</button><a class="button secondary" asp-action="Index" asp-route-kind="@Model.Kind">@UiText.Get("Clear")</a></div>
+    </form>
+    <div class="table-scroll"><table class="data-table">
+        <thead><tr><th>@UiText.Pick("Document no.","رقم المستند")</th><th>@UiText.Pick("Document date","تاريخ المستند")</th><th>@UiText.Get("Supplier")</th><th>@UiText.Get("Status")</th><th>@UiText.Pick("Total (KD)","الإجمالي (د.ك)")</th></tr></thead>
+        <tbody>
+        @foreach(var row in Model.Rows){
+            <tr><td><a class="table-link" asp-action="Details" asp-route-id="@row.Id">@row.Number</a></td><td>@row.DocumentDate.ToString("dd-MM-yyyy")</td><td>@row.SupplierName</td><td>@row.DisplayStatus()</td><td>@row.Total.ToString("N3")</td></tr>
+        }
+        @if(Model.Rows.Count==0){<tr><td colspan="5" class="empty">@UiText.Get("No records found.")</td></tr>}
+        </tbody>
+    </table></div>
+    <div class="pager">
+        @if(Model.Page>1){<a class="button secondary" asp-action="Index" asp-route-kind="@Model.Kind" asp-route-q="@Model.Search" asp-route-supplierId="@Model.SupplierId" asp-route-productId="@Model.ProductId" asp-route-page="@(Model.Page-1)">@UiText.Get("Previous")</a>}
+        <span>@UiText.Get("Page") @Model.Page</span>
+        @if(Model.HasNext){<a class="button secondary" asp-action="Index" asp-route-kind="@Model.Kind" asp-route-q="@Model.Search" asp-route-supplierId="@Model.SupplierId" asp-route-productId="@Model.ProductId" asp-route-page="@(Model.Page+1)">@UiText.Get("Next")</a>}
+    </div>
+</section>

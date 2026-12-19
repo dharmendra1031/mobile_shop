@@ -1,0 +1,85 @@
+@model JobCardRow
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Job card","بطاقة العمل")+" "+Model.Number;}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index">@UiText.Pick("Job cards","بطاقات العمل")</a></div>
+<section class="form-panel">
+<div class="form-grid">
+<div><strong>@UiText.Get("Date")</strong><p>@Model.CreatedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")</p></div>
+<div><strong>@UiText.Get("Customer")</strong><p>@Model.Customer</p></div>
+@if(Model.HasVehicle){
+<div><strong>@UiText.Get("Vehicle")</strong><p>@Model.Vehicle</p></div>
+<div><strong>@UiText.Pick("KM reading","قراءة العداد")</strong><p>@Model.Km</p></div>
+<div><strong>@UiText.Pick("Fuel level","مستوى الوقود")</strong><p>@(Model.FuelLevel*25)%</p></div>
+}
+@if(Model.ExpectedCompletionUtc.HasValue){<div><strong>@UiText.Pick("Expected completion","الإنجاز المتوقع")</strong><p>@Model.ExpectedCompletionUtc.Value.AddHours(3).ToString("dd-MM-yyyy HH:mm")</p></div>}
+<div><strong>@UiText.Get("Status")</strong><p>@JobStatusText.Name(Model.Status)</p></div>
+<div class="wide"><strong>@UiText.Pick("Customer complaint","شكوى العميل")</strong><p>@Model.Complaint</p></div>
+<div class="wide"><strong>@UiText.Pick("Inspection findings","نتائج الفحص")</strong><p>@Model.Inspection</p></div>
+</div>
+</section>
+@if(await Access.CanAsync("Reports","Print"))
+{
+    <div class="form-actions">
+        <a class="button secondary" asp-action="PrintJobCard" asp-route-id="@Model.Id" target="_blank" rel="noopener">@UiText.Pick("Job card A4 PDF","بطاقة العمل PDF A4")</a>
+        @if(Model.HasVehicle && (await Access.SettingsAsync()) is { Vehicle:true, VehicleInspection:true } && ViewData["InspectionItems"] is IReadOnlyList<JobInspectionItem> savedInspection && JobInspectionItem.Valid(savedInspection))
+        {
+            <a class="button secondary" asp-action="PrintInspection" asp-route-id="@Model.Id" target="_blank" rel="noopener">@UiText.Pick("Inspection A4 PDF","تقرير الفحص PDF A4")</a>
+        }
+    </div>
+}
+@if(ViewData["OriginBooking"] is ServiceBookingRow booking){<section class="form-panel"><h2>@UiText.Pick("Booking request","طلب الحجز") #@booking.Id</h2><p>@MobileDispatchRow.LocalTime(booking.ScheduledUtc) — @booking.Service</p><p>@booking.Note</p><p class="muted">@UiText.Pick("Add the actual requested service to the estimate after inspection.","أضف الخدمة المطلوبة فعلياً إلى التقدير بعد الفحص.")</p></section>}
+@if(ViewData["SupplementSource"] is SupplementalJobLinkRow source){
+<section class="form-panel"><h2>@UiText.Pick("Original job and invoice","العمل والفاتورة الأصليان")</h2><p><a asp-action="Details" asp-route-id="@source.JobId">@source.JobNumber</a> · <a asp-controller="Sales" asp-action="Details" asp-route-id="@source.InvoiceId">@source.InvoiceNumber</a></p><p>@source.Reason</p>
+@if(source.ReturnId.HasValue){<a asp-controller="Sales" asp-action="ReturnDocument" asp-route-id="@source.ReturnId">@UiText.Pick("Original credit","المرتجع الأصلي")</a>}</section>}
+@if(ViewData["SupplementChildren"] is IReadOnlyList<SupplementalJobLinkRow> children && children.Count>0){
+<section class="form-panel"><h2>@UiText.Pick("Linked supplemental jobs","الأعمال الإضافية المرتبطة")</h2>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Pick("Job","العمل")</th><th>@UiText.Get("Status")</th><th>@UiText.Pick("Invoice","الفاتورة")</th><th>@UiText.Pick("Reason","السبب")</th></tr></thead><tbody>
+@foreach(var child in children){<tr><td><a asp-action="Details" asp-route-id="@child.JobId">@child.JobNumber</a></td><td>@JobStatusText.Name(child.Status)</td><td>@if(child.InvoiceId.HasValue){<a asp-controller="Sales" asp-action="Details" asp-route-id="@child.InvoiceId">@child.InvoiceNumber</a>}</td><td>@child.Reason</td></tr>}</tbody></table></div></section>}
+@if(Model.Status==11 && Model.InvoiceId.HasValue && await Access.CanAsync("Sales","View") && await Access.CanAsync("JobCards","Add")){
+<div class="form-actions"><a class="button secondary" asp-action="Create" asp-route-originalJobId="@Model.Id">@UiText.Pick("Create linked additional work","إنشاء عمل إضافي مرتبط")</a></div>}
+<partial name="_Inspection" model="Model" />
+
+
+<partial name="_Workflow" model="Model" />
+@if((await Access.SettingsAsync())!.EstimateQuotation && await Access.CanAsync("Reports","Print"))
+{
+    <div class="form-actions"><a class="button secondary" asp-action="PrintEstimate" asp-route-id="@Model.Id" target="_blank" rel="noopener">@UiText.Pick("Estimate A4 PDF (not an invoice)","تقدير PDF A4 (ليس فاتورة)")</a></div>
+}
+<partial name="_Parts" model="Model" />
+<partial name="_TechnicianWork" model="Model" />
+<partial name="_ServiceRecords" model="Model" />
+@if(ViewData["ServiceChecks"] is JobServiceChecksPage checks){<partial name="_SpecializedChecks" model="checks" />}
+<partial name="_Quality" model="Model" />
+@if(ViewData["MaintenanceAvailable"] is true){<partial name="_MaintenancePlan" model="Model" />}
+<partial name="_History" model="Model" />
+
+@if(Model.InvoiceId.HasValue && (await Access.SettingsAsync())!.Warranty && await Access.CanAsync("Sales","View"))
+{
+    <div class="form-actions"><a class="button secondary" asp-controller="Warranty" asp-action="Index" asp-route-jobId="@Model.Id">@UiText.Pick("Warranty history","سجل الضمان")</a></div>
+}
+@if(Model.InvoiceId.HasValue && await Access.CanAsync("Sales","View"))
+{
+<section class="form-panel"><h2>@UiText.Pick("Workshop billing","فوترة الورشة")</h2><div class="form-actions"><a class="button primary" asp-controller="Sales" asp-action="Details" asp-route-id="@Model.InvoiceId">@UiText.Pick("Posted invoice","الفاتورة المرحلة")</a><a class="button secondary" asp-controller="Delivery" asp-action="Details" asp-route-id="@Model.InvoiceId">@UiText.Pick("Vehicle delivery","تسليم المركبة")</a></div></section>
+}
+else if(ViewData["IsFreeWarranty"] is true)
+{
+<section class="form-panel"><h2>@UiText.Pick("No-charge warranty service","خدمة ضمان مجانية")</h2>
+@if(ViewData["FreeWarranty"] is FreeWarrantyJobRow free)
+{
+<p><a asp-controller="Warranty" asp-action="Details" asp-route-id="@free.LineId">@UiText.Pick("Original invoice / claim","الفاتورة الأصلية / المطالبة") @free.OriginalInvoice / #@free.ClaimId</a></p>
+<p>@UiText.Pick("Customer charge: KD 0.000. No sales invoice or payment will be posted.","رسوم العميل: ٠٫٠٠٠ د.ك. لن ترحل فاتورة مبيعات أو دفعة.")</p>
+@if(TempData["JobError"] is string err){<p class="validation">@err</p>}
+@if(Model.Status==10 && await Access.CanAsync("JobCards","Approve") && await Access.CanAsync("Sales","Post")){
+<form asp-controller="Warranty" asp-action="FreeDelivery" method="post" class="form-grid" data-enter-next><input type="hidden" name="Id" value="@Model.Id"><input type="hidden" name="Version" value="@Convert.ToBase64String(Model.RowVersion)"><input type="hidden" name="Token" value="@Guid.NewGuid()">
+<div class="field"><label>@UiText.Pick("Received by","المستلم")<input name="ReceivedBy" maxlength="150" required></label></div>
+<div class="field"><label>@UiText.Pick("Handover notes","ملاحظات التسليم")<input name="Note" maxlength="250" required></label></div>
+<label class="check-field"><input type="checkbox" name="Confirmed" value="true" required>@UiText.Pick("Completed service physically handed over at no charge","تم تسليم الخدمة المنجزة فعلياً دون رسوم")</label><div><button class="button primary" type="submit">@UiText.Pick("Complete free warranty handover","إكمال تسليم الضمان المجاني")</button></div></form>}
+@if(free.DeliveredUtc.HasValue){<p>@MobileDispatchRow.LocalTime(free.DeliveredUtc) / @free.ReceivedBy</p><p>@free.DeliveryNote</p>
+@if(await Access.CanAsync("Reports","Print")){<a class="button secondary" asp-controller="Warranty" asp-action="FreePrint" asp-route-id="@Model.Id" target="_blank" rel="noopener">@UiText.Pick("No-charge handover PDF","تسليم مجاني PDF")</a>}}
+}else{<p>@UiText.Pick("Warranty record is not available with current settings or permissions.","سجل الضمان غير متاح بالإعدادات أو الصلاحيات الحالية.")</p>}
+</section>
+}
+else if(Model.Status==10 && !Model.InvoiceId.HasValue && await Access.CanAsync("Sales","View") && await Access.CanAsync("Sales","Add") && await Access.CanAsync("Sales","Post"))
+{
+<section class="form-panel"><h2>@UiText.Pick("Workshop billing","فوترة الورشة")</h2><a class="button primary" asp-controller="Sales" asp-action="JobInvoice" asp-route-id="@Model.Id">@UiText.Pick("Create workshop invoice","إنشاء فاتورة الورشة")</a></section>
+}

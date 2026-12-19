@@ -1,0 +1,15 @@
+@model SupplierPaymentEditor
+@{ViewData["Title"]=UiText.Pick("Supplier payment","دفعة المورد");var r=Model.Invoice;var input=Model.Input;var culture=System.Globalization.CultureInfo.InvariantCulture;}
+<div class="page-heading"><h1>@ViewData["Title"] — @r.Number</h1><a class="button secondary" asp-action="Payables">@UiText.Pick("Outstanding invoices","الفواتير المستحقة")</a></div>
+<form asp-action="Pay" method="post" class="form-panel" data-enter-next>
+<div asp-validation-summary="All" class="validation"></div>
+<input type="hidden" name="InvoiceId" value="@input.InvoiceId"><input type="hidden" name="Token" value="@input.Token">
+<p>@r.SupplierName · @UiText.Pick("Outstanding (KD)","المستحق (د.ك)"): <strong>@r.Outstanding.ToString("N3")</strong></p>
+<div class="form-grid">
+<partial name="_ReferenceField" model='new ReferenceField("PaymentTypeId","Payment type","SupplierPaymentType",input.PaymentTypeId,true)' />
+<div class="field"><label for="Amount">@UiText.Pick("Amount (KD)","المبلغ (د.ك)")</label><input id="Amount" name="Amount" type="number" min="0.001" max="@r.Outstanding.ToString(culture)" step="0.001" value="@input.Amount.ToString(culture)" required></div>
+<div class="field"><label for="Reference">@UiText.Pick("Payment reference","مرجع الدفع")</label><input id="Reference" name="Reference" maxlength="100" value="@input.Reference"></div>
+</div>
+<p class="muted">@UiText.Pick("Record a payment already made to this supplier. This does not initiate a bank transfer.","سجل دفعة تمت بالفعل للمورد. لا ينفذ هذا الإجراء تحويلاً بنكياً.")</p>
+<div class="form-actions"><button class="button primary" type="submit">@UiText.Pick("Post payment","ترحيل الدفعة")</button></div>
+</form>

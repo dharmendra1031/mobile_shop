@@ -1,0 +1,27 @@
+@model PurchaseInvoiceList
+@inject Garage_spare_parts.Data.AccessControl Access
+@{var workflow=Context.Request.Query["workflow"].ToString();ViewData["Title"]=Model.Payables?(workflow=="payment"?UiText.Pick("Supplier Payment — Select Invoice","دفعة المورد — اختر الفاتورة"):UiText.Pick("Supplier outstanding","مستحقات الموردين")):(workflow=="return"?UiText.Pick("Purchase Return — Select Invoice","مرتجع شراء — اختر الفاتورة"):UiText.Pick("Purchase invoices","فواتير الشراء"));var returning=!Model.Payables && workflow=="return";var action=Model.Payables?"Payables":"Index";var canDetails=await Access.CanAsync("Purchase","View");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1>
+@if(!Model.Payables){<div class="transaction-actions">@if(!returning && await Access.CanAsync("Purchase","Post")){<a class="button primary" asp-controller="Purchase" asp-action="Receipts" asp-route-uninvoiced="true">@UiText.Pick("New purchase invoice","فاتورة شراء جديدة")</a>}<a class="button secondary" asp-controller="Purchase" asp-action="Receipts">@UiText.Pick("Goods receipts","سندات الاستلام")</a></div>}
+else{<a class="button secondary" asp-action="Aging" asp-route-supplierId="@Model.SupplierId">@UiText.Pick("Payable aging","أعمار المستحقات")</a>}</div>
+<section class="form-panel">
+<form method="get" asp-action="@action" asp-route-workflow="@workflow"><input type="hidden" name="workflow" value="@workflow"><div class="form-grid">
+<div class="field"><label for="q">@UiText.Get("Search")</label><input id="q" name="q" value="@Model.Search" maxlength="150"></div>
+<partial name="_ReferenceField" model='new ReferenceField("supplierId","Supplier",Model.Payables?"AccountSupplier":"PurchaseSupplier",Model.SupplierId,false)' />
+</div><div class="form-actions"><button type="submit" class="button secondary">@UiText.Get("Search")</button><a class="button secondary" asp-action="@action" asp-route-workflow="@workflow">@UiText.Get("Clear")</a></div></form>
+<div class="table-scroll"><table class="data-table purchase-payables-table">
+<thead><tr><th>@UiText.Pick("Invoice no.","رقم الفاتورة")</th><th>@UiText.Pick("Supplier invoice no.","رقم فاتورة المورد")</th><th>@UiText.Get("Supplier")</th><th>@UiText.Pick("Invoice date","تاريخ الفاتورة")</th><th>@UiText.Pick("Due date","تاريخ الاستحقاق")</th><th>@UiText.Pick("Total (KD)","الإجمالي (د.ك)")</th>
+@if(returning){<th>@UiText.Get("Action")</th>}@if(Model.Payables){<th>@UiText.Pick("Paid (KD)","المدفوع (د.ك)")</th><th>@UiText.Pick("Outstanding (KD)","المستحق (د.ك)")</th><th>@UiText.Get("Actions")</th>}</tr></thead>
+<tbody>
+@foreach(var r in Model.Rows){
+<tr><td>@if(canDetails){<a class="table-link record-number" asp-action="Details" asp-route-id="@r.Id">@r.Number</a>}else{<span class="record-number">@r.Number</span>}@if(r.ReturnNumber!=null){<small class="muted"> — @(r.HasReturnable?UiText.Pick("Partially returned","مرتجع جزئياً"):UiText.Pick("Fully returned","مرتجع بالكامل")) (@r.ReturnNumber)</small>}</td><td>@r.SupplierReference</td><td>@r.SupplierName</td><td>@r.InvoiceDate.ToString("dd-MM-yyyy")</td><td>@(r.DueDate?.ToString("dd-MM-yyyy"))</td><td class="amount-cell">@r.Total.ToString("N3")</td>
+@if(returning){<td>@if(r.HasReturnable && r.AdvanceAllocated==0 && await Access.CanAsync("Purchase","Post") && await Access.CanAsync("Purchase","Reverse")){<a class="button secondary" asp-action="PartialReturn" asp-route-id="@r.Id">@UiText.Pick("Return items","إرجاع أصناف")</a>}</td>}@if(Model.Payables){<td class="amount-cell">@r.Paid.ToString("N3")</td><td class="amount-cell">@r.Outstanding.ToString("N3")</td><td><div class="record-actions">@if(canDetails){<a class="button secondary" asp-action="Details" asp-route-id="@r.Id">@UiText.Pick("View invoice","عرض الفاتورة")</a>}<a class="button secondary" asp-action="Ledger" asp-route-supplierId="@r.SupplierId">@UiText.Pick("Ledger","كشف الحساب")</a>
+@if(Model.CanPay){<a class="button primary" asp-action="Pay" asp-route-id="@r.Id">@UiText.Pick("Pay","دفع")</a>}</div></td>}</tr>
+}
+@if(Model.Rows.Count==0){<tr><td colspan="@(Model.Payables?9:returning?7:6)">@UiText.Get("No records found.")</td></tr>}
+</tbody></table></div>
+<div class="pager">
+@if(Model.Page>1){<a class="button secondary" asp-action="@action" asp-route-q="@Model.Search" asp-route-supplierId="@Model.SupplierId" asp-route-workflow="@workflow" asp-route-page="@(Model.Page-1)">@UiText.Get("Previous")</a>}
+<span>@UiText.Get("Page") @Model.Page</span>
+@if(Model.HasNext){<a class="button secondary" asp-action="@action" asp-route-q="@Model.Search" asp-route-supplierId="@Model.SupplierId" asp-route-workflow="@workflow" asp-route-page="@(Model.Page+1)">@UiText.Get("Next")</a>}
+</div></section>

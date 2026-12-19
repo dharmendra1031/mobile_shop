@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="A record with this unique code or identifier already exists." xml:space="preserve"><value>A record with this unique code or identifier already exists.</value></data>
+  <data name="AC / Air Conditioning" xml:space="preserve"><value>AC / Air Conditioning</value></data>
+  <data name="Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Address" xml:space="preserve"><value>Address</value></data>
+  <data name="Alternate part number" xml:space="preserve"><value>Alternate part number</value></data>
+  <data name="Arabic name" xml:space="preserve"><value>Arabic name</value></data>
+  <data name="Back to list" xml:space="preserve"><value>Back to list</value></data>
+  <data name="Back to masters" xml:space="preserve"><value>Back to masters</value></data>
+  <data name="Barcode (blank = generate)" xml:space="preserve"><value>Barcode (blank = generate)</value></data>
+  <data name="Barcode type" xml:space="preserve"><value>Barcode type</value></data>
+  <data name="Battery" xml:space="preserve"><value>Battery</value></data>
+  <data name="Body &amp; Paint" xml:space="preserve"><value>Body &amp; Paint</value></data>
+  <data name="Branch name" xml:space="preserve"><value>Branch name</value></data>
+  <data name="Branches" xml:space="preserve"><value>Branches</value></data>
+  <data name="Brand" xml:space="preserve"><value>Brand</value></data>
+  <data name="Brands" xml:space="preserve"><value>Brands</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Car Wash &amp; Detailing" xml:space="preserve"><value>Car Wash &amp; Detailing</value></data>
+  <data name="Category" xml:space="preserve"><value>Category</value></data>
+  <data name="Code" xml:space="preserve"><value>Code</value></data>
+  <data name="Colour" xml:space="preserve"><value>Colour</value></data>
+  <data name="Commission (%)" xml:space="preserve"><value>Commission (%)</value></data>
+  <data name="Company name" xml:space="preserve"><value>Company name</value></data>
+  <data name="Company setup" xml:space="preserve"><value>Company setup</value></data>
+  <data name="Computer Diagnosis" xml:space="preserve"><value>Computer Diagnosis</value></data>
+  <data name="Contact person" xml:space="preserve"><value>Contact person</value></data>
+  <data name="Credit limit (KD)" xml:space="preserve"><value>Credit limit (KD)</value></data>
+  <data name="Current KM" xml:space="preserve"><value>Current KM</value></data>
+  <data name="Customer" xml:space="preserve"><value>Customer</value></data>
+  <data name="Customer code" xml:space="preserve"><value>Customer code</value></data>
+  <data name="Customer management is disabled. Existing customer association is retained." xml:space="preserve"><value>Customer management is disabled. Existing customer association is retained.</value></data>
+  <data name="Customer name" xml:space="preserve"><value>Customer name</value></data>
+  <data name="Customers" xml:space="preserve"><value>Customers</value></data>
+  <data name="Discounts" xml:space="preserve"><value>Discounts</value></data>
+  <data name="Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Edit branch" xml:space="preserve"><value>Edit branch</value></data>
+  <data name="Edit customer" xml:space="preserve"><value>Edit customer</value></data>
+  <data name="Edit garage service" xml:space="preserve"><value>Edit garage service</value></data>
+  <data name="Edit product" xml:space="preserve"><value>Edit product</value></data>
+  <data name="Edit supplier" xml:space="preserve"><value>Edit supplier</value></data>
+  <data name="Edit technician" xml:space="preserve"><value>Edit technician</value></data>
+  <data name="Edit vehicle" xml:space="preserve"><value>Edit vehicle</value></data>
+  <data name="Electrical" xml:space="preserve"><value>Electrical</value></data>
+  <data name="Email" xml:space="preserve"><value>Email</value></data>
+  <data name="Emergency / Mobile Garage" xml:space="preserve"><value>Emergency / Mobile Garage</value></data>
+  <data name="Engine number" xml:space="preserve"><value>Engine number</value></data>
+  <data name="Estimated minutes" xml:space="preserve"><value>Estimated minutes</value></data>
+  <data name="Expense categories" xml:space="preserve"><value>Expense categories</value></data>
+  <data name="Garage services" xml:space="preserve"><value>Garage services</value></data>
+  <data name="General Car Service" xml:space="preserve"><value>General Car Service</value></data>
+  <data name="Insurance expiry" xml:space="preserve"><value>Insurance expiry</value></data>
+  <data name="Labour charge (KD)" xml:space="preserve"><value>Labour charge (KD)</value></data>
+  <data name="Lookup" xml:space="preserve"><value>Lookup</value></data>
+  <data name="Make" xml:space="preserve"><value>Make</value></data>
+  <data name="Maximum stock" xml:space="preserve"><value>Maximum stock</value></data>
+  <data name="Mechanical" xml:space="preserve"><value>Mechanical</value></data>
+  <data name="Minimum stock" xml:space="preserve"><value>Minimum stock</value></data>
+  <data name="Mobile" xml:space="preserve"><value>Mobile</value></data>
+  <data name="Model" xml:space="preserve"><value>Model</value></data>
+  <data name="Name" xml:space="preserve"><value>Name</value></data>
+  <data name="New" xml:space="preserve"><value>New</value></data>
+  <data name="New branch" xml:space="preserve"><value>New branch</value></data>
+  <data name="New customer" xml:space="preserve"><value>New customer</value></data>
+  <data name="New garage service" xml:space="preserve"><value>New garage service</value></data>
+  <data name="New product" xml:space="preserve"><value>New product</value></data>
+  <data name="New supplier" xml:space="preserve"><value>New supplier</value></data>
+  <data name="New technician" xml:space="preserve"><value>New technician</value></data>
+  <data name="New vehicle" xml:space="preserve"><value>New vehicle</value></data>
+  <data name="No matching records." xml:space="preserve"><value>No matching records.</value></data>
+  <data name="Notes" xml:space="preserve"><value>Notes</value></data>
+  <data name="OEM number" xml:space="preserve"><value>OEM number</value></data>
+  <data name="Parent" xml:space="preserve"><value>Parent</value></data>
+  <data name="Payment terms" xml:space="preserve"><value>Payment terms</value></data>
+  <data name="Payment types" xml:space="preserve"><value>Payment types</value></data>
+  <data name="Phone" xml:space="preserve"><value>Phone</value></data>
+  <data name="Product categories" xml:space="preserve"><value>Product categories</value></data>
+  <data name="Product name" xml:space="preserve"><value>Product name</value></data>
+  <data name="Product subcategories" xml:space="preserve"><value>Product subcategories</value></data>
+  <data name="Products" xml:space="preserve"><value>Products</value></data>
+  <data name="Purchase price (KD)" xml:space="preserve"><value>Purchase price (KD)</value></data>
+  <data name="Rate (%)" xml:space="preserve"><value>Rate (%)</value></data>
+  <data name="Record #" xml:space="preserve"><value>Record #</value></data>
+  <data name="Record saved." xml:space="preserve"><value>Record saved.</value></data>
+  <data name="Refine search for more results." xml:space="preserve"><value>Refine search for more results.</value></data>
+  <data name="Registration expiry" xml:space="preserve"><value>Registration expiry</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Search" xml:space="preserve"><value>Search</value></data>
+  <data name="Search code or name" xml:space="preserve"><value>Search code or name</value></data>
+  <data name="Select" xml:space="preserve"><value>Select</value></data>
+  <data name="Select service module" xml:space="preserve"><value>Select service module</value></data>
+  <data name="Selling price (KD)" xml:space="preserve"><value>Selling price (KD)</value></data>
+  <data name="Service code" xml:space="preserve"><value>Service code</value></data>
+  <data name="Service module" xml:space="preserve"><value>Service module</value></data>
+  <data name="Service name" xml:space="preserve"><value>Service name</value></data>
+  <data name="Service price (KD)" xml:space="preserve"><value>Service price (KD)</value></data>
+  <data name="SKU / item code" xml:space="preserve"><value>SKU / item code</value></data>
+  <data name="Specialization" xml:space="preserve"><value>Specialization</value></data>
+  <data name="Subcategory" xml:space="preserve"><value>Subcategory</value></data>
+  <data name="Supplier" xml:space="preserve"><value>Supplier</value></data>
+  <data name="Supplier code" xml:space="preserve"><value>Supplier code</value></data>
+  <data name="Supplier name / company" xml:space="preserve"><value>Supplier name / company</value></data>
+  <data name="Suppliers" xml:space="preserve"><value>Suppliers</value></data>
+  <data name="Tax / VAT" xml:space="preserve"><value>Tax / VAT</value></data>
+  <data name="Tax number" xml:space="preserve"><value>Tax number</value></data>
+  <data name="Technician code" xml:space="preserve"><value>Technician code</value></data>
+  <data name="Technician name" xml:space="preserve"><value>Technician name</value></data>
+  <data name="Technicians" xml:space="preserve"><value>Technicians</value></data>
+  <data name="This code already exists." xml:space="preserve"><value>This code already exists.</value></data>
+  <data name="This record has changed. Reopen it before saving." xml:space="preserve"><value>This record has changed. Reopen it before saving.</value></data>
+  <data name="Tyre / Wheel" xml:space="preserve"><value>Tyre / Wheel</value></data>
+  <data name="Unable to load records. Try searching again." xml:space="preserve"><value>Unable to load records. Try searching again.</value></data>
+  <data name="Unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Units" xml:space="preserve"><value>Units</value></data>
+  <data name="Variant" xml:space="preserve"><value>Variant</value></data>
+  <data name="Vehicle compatibility" xml:space="preserve"><value>Vehicle compatibility</value></data>
+  <data name="Vehicle makes" xml:space="preserve"><value>Vehicle makes</value></data>
+  <data name="Vehicle models" xml:space="preserve"><value>Vehicle models</value></data>
+  <data name="Vehicle registration number" xml:space="preserve"><value>Vehicle registration number</value></data>
+  <data name="Vehicles" xml:space="preserve"><value>Vehicles</value></data>
+  <data name="VIN / chassis number" xml:space="preserve"><value>VIN / chassis number</value></data>
+  <data name="Warranty days" xml:space="preserve"><value>Warranty days</value></data>
+  <data name="WhatsApp" xml:space="preserve"><value>WhatsApp</value></data>
+  <data name="Year" xml:space="preserve"><value>Year</value></data>
+  <data name="Overview" xml:space="preserve"><value>Overview</value></data>
+  <data name="WORKSPACE / OVERVIEW" xml:space="preserve"><value>WORKSPACE / OVERVIEW</value></data>
+  <data name="Workshop overview" xml:space="preserve"><value>Workshop overview</value></data>
+  <data name="Garage operations and spare parts in one workspace." xml:space="preserve"><value>Garage operations and spare parts in one workspace.</value></data>
+  <data name="Setup in progress" xml:space="preserve"><value>Setup in progress</value></data>
+  <data name="GARAGE &amp; AUTO SPARE PARTS" xml:space="preserve"><value>GARAGE &amp; AUTO SPARE PARTS</value></data>
+  <data name="Built for the automotive business." xml:space="preserve"><value>Built for the automotive business.</value></data>
+  <data name="Manage workshop services, spare parts and billing through a single configurable system." xml:space="preserve"><value>Manage workshop services, spare parts and billing through a single configurable system.</value></data>
+  <data name="KUWAIT · AUTOMOTIVE ERP" xml:space="preserve"><value>KUWAIT · AUTOMOTIVE ERP</value></data>
+  <data name="Available workspaces" xml:space="preserve"><value>Available workspaces</value></data>
+  <data name="User management" xml:space="preserve"><value>User management</value></data>
+  <data name="Accounts and branch assignments" xml:space="preserve"><value>Accounts and branch assignments</value></data>
+  <data name="Roles &amp; permissions" xml:space="preserve"><value>Roles &amp; permissions</value></data>
+  <data name="Manage action access" xml:space="preserve"><value>Manage action access</value></data>
+  <data name="Business modules" xml:space="preserve"><value>Business modules</value></data>
+  <data name="Configure active modules" xml:space="preserve"><value>Configure active modules</value></data>
+  <data name="Master setup" xml:space="preserve"><value>Master setup</value></data>
+  <data name="Authorized reference data" xml:space="preserve"><value>Authorized reference data</value></data>
+  <data name="Users" xml:space="preserve"><value>Users</value></data>
+  <data name="ADMINISTRATION" xml:space="preserve"><value>ADMINISTRATION</value></data>
+  <data name="New user" xml:space="preserve"><value>New user</value></data>
+  <data name="Edit user" xml:space="preserve"><value>Edit user</value></data>
+  <data name="+ New user" xml:space="preserve"><value>+ New user</value></data>
+  <data name="Search user name" xml:space="preserve"><value>Search user name</value></data>
+  <data name="Clear" xml:space="preserve"><value>Clear</value></data>
+  <data name="User name" xml:space="preserve"><value>User name</value></data>
+  <data name="Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Action" xml:space="preserve"><value>Action</value></data>
+  <data name="Inactive" xml:space="preserve"><value>Inactive</value></data>
+  <data name="Protected admin" xml:space="preserve"><value>Protected admin</value></data>
+  <data name="No users found." xml:space="preserve"><value>No users found.</value></data>
+  <data name="Previous" xml:space="preserve"><value>Previous</value></data>
+  <data name="Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Page" xml:space="preserve"><value>Page</value></data>
+  <data name="Roles and permissions" xml:space="preserve"><value>Roles and permissions</value></data>
+  <data name="+ New role" xml:space="preserve"><value>+ New role</value></data>
+  <data name="Role" xml:space="preserve"><value>Role</value></data>
+  <data name="Super Admin (protected)" xml:space="preserve"><value>Super Admin (protected)</value></data>
+  <data name="Permissions" xml:space="preserve"><value>Permissions</value></data>
+  <data name="System administrator" xml:space="preserve"><value>System administrator</value></data>
+  <data name="Back to users" xml:space="preserve"><value>Back to users</value></data>
+  <data name="Select a role" xml:space="preserve"><value>Select a role</value></data>
+  <data name="Password" xml:space="preserve"><value>Password</value></data>
+  <data name="New password (optional)" xml:space="preserve"><value>New password (optional)</value></data>
+  <data name="Allowed branches" xml:space="preserve"><value>Allowed branches</value></data>
+  <data name="Assign at least one active branch. Shared company-wide masters require explicit role permissions; future transactions must enforce branch access." xml:space="preserve"><value>Assign at least one active branch. Shared company-wide masters require explicit role permissions; future transactions must enforce branch access.</value></data>
+  <data name="Save user" xml:space="preserve"><value>Save user</value></data>
+  <data name="New role" xml:space="preserve"><value>New role</value></data>
+  <data name="Role permissions" xml:space="preserve"><value>Role permissions</value></data>
+  <data name="Back to roles" xml:space="preserve"><value>Back to roles</value></data>
+  <data name="Role name" xml:space="preserve"><value>Role name</value></data>
+  <data name="Grant only the actions this role needs. Add and Edit require View. Disabled business modules remain inaccessible." xml:space="preserve"><value>Grant only the actions this role needs. Add and Edit require View. Disabled business modules remain inaccessible.</value></data>
+  <data name="Module" xml:space="preserve"><value>Module</value></data>
+  <data name="View" xml:space="preserve"><value>View</value></data>
+  <data name="Add" xml:space="preserve"><value>Add</value></data>
+  <data name="Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Save role" xml:space="preserve"><value>Save role</value></data>
+  <data name="Delete, Approve, Post / Finalize, Print and Export will be added with their corresponding implemented workflows." xml:space="preserve"><value>Delete, Approve, Post / Finalize, Print and Export will be added with their corresponding implemented workflows.</value></data>
+  <data name="Suggested business roles:" xml:space="preserve"><value>Suggested business roles:</value></data>
+  <data name="New roles receive no permissions by default." xml:space="preserve"><value>New roles receive no permissions by default.</value></data>
+  <data name="Branch Manager" xml:space="preserve"><value>Branch Manager</value></data>
+  <data name="Service Advisor" xml:space="preserve"><value>Service Advisor</value></data>
+  <data name="Technician" xml:space="preserve"><value>Technician</value></data>
+  <data name="Spare Parts Sales" xml:space="preserve"><value>Spare Parts Sales</value></data>
+  <data name="Storekeeper" xml:space="preserve"><value>Storekeeper</value></data>
+  <data name="Cashier" xml:space="preserve"><value>Cashier</value></data>
+  <data name="Accountant" xml:space="preserve"><value>Accountant</value></data>
+  <data name="Change password" xml:space="preserve"><value>Change password</value></data>
+  <data name="Current password" xml:space="preserve"><value>Current password</value></data>
+  <data name="New password" xml:space="preserve"><value>New password</value></data>
+  <data name="Confirm new password" xml:space="preserve"><value>Confirm new password</value></data>
+  <data name="Login history" xml:space="preserve"><value>Login history</value></data>
+  <data name="Time (UTC)" xml:space="preserve"><value>Time (UTC)</value></data>
+  <data name="User" xml:space="preserve"><value>User</value></data>
+  <data name="Branch" xml:space="preserve"><value>Branch</value></data>
+  <data name="Result" xml:space="preserve"><value>Result</value></data>
+  <data name="Signed in" xml:space="preserve"><value>Signed in</value></data>
+  <data name="Rejected" xml:space="preserve"><value>Rejected</value></data>
+  <data name="No login attempts recorded." xml:space="preserve"><value>No login attempts recorded.</value></data>
+  <data name="Older attempts" xml:space="preserve"><value>Older attempts</value></data>
+  <data name="Company settings" xml:space="preserve"><value>Company settings</value></data>
+  <data name="Branch master" xml:space="preserve"><value>Branch master</value></data>
+  <data name="Customer master" xml:space="preserve"><value>Customer master</value></data>
+  <data name="Supplier master" xml:space="preserve"><value>Supplier master</value></data>
+  <data name="Product master" xml:space="preserve"><value>Product master</value></data>
+  <data name="Vehicle master" xml:space="preserve"><value>Vehicle master</value></data>
+  <data name="Garage service master" xml:space="preserve"><value>Garage service master</value></data>
+  <data name="Business module settings" xml:space="preserve"><value>Business module settings</value></data>
+  <data name="User saved." xml:space="preserve"><value>User saved.</value></data>
+  <data name="Role saved." xml:space="preserve"><value>Role saved.</value></data>
+  <data name="Password changed. Sign in with your new password." xml:space="preserve"><value>Password changed. Sign in with your new password.</value></data>
+  <data name="Module settings saved." xml:space="preserve"><value>Module settings saved.</value></data>
+  <data name="Unable to sign in. Check your credentials or try again later." xml:space="preserve"><value>Unable to sign in. Check your credentials or try again later.</value></data>
+  <data name="Choose a different password." xml:space="preserve"><value>Choose a different password.</value></data>
+  <data name="Select a branch." xml:space="preserve"><value>Select a branch.</value></data>
+  <data name="Select a non-administrator role." xml:space="preserve"><value>Select a non-administrator role.</value></data>
+  <data name="Enter a password for the new account." xml:space="preserve"><value>Enter a password for the new account.</value></data>
+  <data name="Select at least one active branch." xml:space="preserve"><value>Select at least one active branch.</value></data>
+  <data name="Account changed. Reopen it before saving." xml:space="preserve"><value>Account changed. Reopen it before saving.</value></data>
+  <data name="Enter a role name." xml:space="preserve"><value>Enter a role name.</value></data>
+  <data name="This name is reserved for the system administrator." xml:space="preserve"><value>This name is reserved for the system administrator.</value></data>
+  <data name="An unknown permission was submitted." xml:space="preserve"><value>An unknown permission was submitted.</value></data>
+  <data name="Role changed. Reopen it before saving." xml:space="preserve"><value>Role changed. Reopen it before saving.</value></data>
+  <data name="{0} is required." xml:space="preserve"><value>{0} is required.</value></data>
+  <data name="{0} must be at most {1} characters." xml:space="preserve"><value>{0} must be at most {1} characters.</value></data>
+  <data name="{0} must be between {2} and {1} characters." xml:space="preserve"><value>{0} must be between {2} and {1} characters.</value></data>
+  <data name="{0} must be between {1} and {2}." xml:space="preserve"><value>{0} must be between {1} and {2}.</value></data>
+  <data name="{0} is not a valid email address." xml:space="preserve"><value>{0} is not a valid email address.</value></data>
+  <data name="{0} must match {1}." xml:space="preserve"><value>{0} must match {1}.</value></data>
+  <data name="A value is required." xml:space="preserve"><value>A value is required.</value></data>
+  <data name="The value is invalid." xml:space="preserve"><value>The value is invalid.</value></data>
+  <data name="{0} must be a number." xml:space="preserve"><value>{0} must be a number.</value></data>
+  <data name="Automotive ERP" xml:space="preserve"><value>Automotive ERP</value></data>
+  <data name="Combined operations" xml:space="preserve"><value>Combined operations</value></data>
+  <data name="Workshop operations" xml:space="preserve"><value>Workshop operations</value></data>
+  <data name="Spare parts operations" xml:space="preserve"><value>Spare parts operations</value></data>
+  <data name="Business setup" xml:space="preserve"><value>Business setup</value></data>
+  <data name="Workshop and auto spare parts management." xml:space="preserve"><value>Workshop and auto spare parts management.</value></data>
+  <data name="Vehicle and workshop service management." xml:space="preserve"><value>Vehicle and workshop service management.</value></data>
+  <data name="Auto spare parts and counter business management." xml:space="preserve"><value>Auto spare parts and counter business management.</value></data>
+  <data name="Configure your business workspace." xml:space="preserve"><value>Configure your business workspace.</value></data>
+  <data name="One system. Your business." xml:space="preserve"><value>One system. Your business.</value></data>
+  <data name="Welcome back" xml:space="preserve"><value>Welcome back</value></data>
+  <data name="Sign in to your business workspace." xml:space="preserve"><value>Sign in to your business workspace.</value></data>
+  <data name="Signing in…" xml:space="preserve"><value>Signing in…</value></data>
+  <data name="Business overview" xml:space="preserve"><value>Business overview</value></data>
+  <data name="Toggle navigation" xml:space="preserve"><value>Toggle navigation</value></data>
+  <data name="Company logo" xml:space="preserve"><value>Company logo</value></data>
+  <data name="Remove logo" xml:space="preserve"><value>Remove logo</value></data>
+  <data name="PNG only, up to 256 KB and 1024 × 1024 pixels." xml:space="preserve"><value>PNG only, up to 256 KB and 1024 × 1024 pixels.</value></data>
+  <data name="Choose one PNG logo, maximum 256 KB." xml:space="preserve"><value>Choose one PNG logo, maximum 256 KB.</value></data>
+  <data name="Invalid PNG logo. Maximum dimensions are 1024 × 1024." xml:space="preserve"><value>Invalid PNG logo. Maximum dimensions are 1024 × 1024.</value></data>
+  <data name="Company details already exist. Reopen the page." xml:space="preserve"><value>Company details already exist. Reopen the page.</value></data>
+  <data name="Company details saved." xml:space="preserve"><value>Company details saved.</value></data>
+  <data name="Access denied." xml:space="preserve"><value>Access denied.</value></data>
+  <data name="Select the modules required by your business. Only implemented features are available." xml:space="preserve"><value>Select the modules required by your business. Only implemented features are available.</value></data>
+  <data name="Auto Spare Parts" xml:space="preserve"><value>Auto Spare Parts</value></data>
+  <data name="Garage / Workshop" xml:space="preserve"><value>Garage / Workshop</value></data>
+  <data name="Inventory" xml:space="preserve"><value>Inventory</value></data>
+  <data name="Purchase" xml:space="preserve"><value>Purchase</value></data>
+  <data name="Sales / POS" xml:space="preserve"><value>Sales / POS</value></data>
+  <data name="Vehicle" xml:space="preserve"><value>Vehicle</value></data>
+  <data name="Accounting" xml:space="preserve"><value>Accounting</value></data>
+  <data name="Reports" xml:space="preserve"><value>Reports</value></data>
+  <data name="WhatsApp / SMS" xml:space="preserve"><value>WhatsApp / SMS</value></data>
+  <data name="Enable" xml:space="preserve"><value>Enable</value></data>
+  <data name="Garage service modules" xml:space="preserve"><value>Garage service modules</value></data>
+  <data name="Switch Garage / Workshop on to enable individual services. Turning Garage off also turns these services off." xml:space="preserve"><value>Switch Garage / Workshop on to enable individual services. Turning Garage off also turns these services off.</value></data>
+  <data name="Save settings" xml:space="preserve"><value>Save settings</value></data>
+  <data name="Stock" xml:space="preserve"><value>Stock</value></data>
+  <data name="PurchaseQuote" xml:space="preserve"><value>PurchaseQuote</value></data>
+  <data name="PurchaseOrder" xml:space="preserve"><value>PurchaseOrder</value></data>
+  <data name="Receipt" xml:space="preserve"><value>Receipt</value></data>
+  <data name="PurchaseInvoice" xml:space="preserve"><value>PurchaseInvoice</value></data>
+  <data name="PurchaseReturn" xml:space="preserve"><value>PurchaseReturn</value></data>
+  <data name="SalesQuote" xml:space="preserve"><value>SalesQuote</value></data>
+  <data name="Invoice" xml:space="preserve"><value>Invoice</value></data>
+  <data name="SalesReturn" xml:space="preserve"><value>SalesReturn</value></data>
+  <data name="JobCard" xml:space="preserve"><value>JobCard</value></data>
+  <data name="Payment" xml:space="preserve"><value>Payment</value></data>
+  <data name="Expense" xml:space="preserve"><value>Expense</value></data>
+  <data name="Thermal58" xml:space="preserve"><value>Thermal58</value></data>
+  <data name="Thermal80" xml:space="preserve"><value>Thermal80</value></data>
+  <data name="Barcode" xml:space="preserve"><value>Barcode</value></data>
+  <data name="General settings saved" xml:space="preserve"><value>General settings saved</value></data>
+  <data name="Document numbering saved" xml:space="preserve"><value>Document numbering saved</value></data>
+  <data name="POS terminal saved" xml:space="preserve"><value>POS terminal saved</value></data>
+  <data name="Print profile saved" xml:space="preserve"><value>Print profile saved</value></data>
+  <data name="The next number cannot be decreased." xml:space="preserve"><value>The next number cannot be decreased.</value></data>
+  <data name="Settings changed. Reload and retry." xml:space="preserve"><value>Settings changed. Reload and retry.</value></data>
+  <data name="A setting with this code already exists." xml:space="preserve"><value>A setting with this code already exists.</value></data>
+  <data name="3 decimal places" xml:space="preserve"><value>3 decimal places</value></data>
+  <data name="Civil ID must contain exactly 12 digits." xml:space="preserve"><value>Civil ID must contain exactly 12 digits.</value></data>
+</root>

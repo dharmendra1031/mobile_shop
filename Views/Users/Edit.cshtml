@@ -1,0 +1,39 @@
+@model UserInput
+@{ ViewData["Title"] = Model.Id == 0 ? UiText.Get("New user") : UiText.Get("Edit user"); }
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index">@UiText.Get("Back to users")</a></div>
+<form asp-action="Edit" method="post" class="form-panel compact-contact-form" data-enter-next data-master-keyboard autocomplete="off">
+    <div asp-validation-summary="All" class="validation"></div>
+    <input asp-for="Id" type="hidden"><input asp-for="Version" type="hidden">
+    <h2 class="settings-heading">@UiText.Pick("Personal details","البيانات الشخصية")</h2>
+    <div class="form-grid">
+        <div class="field"><label asp-for="Name">@UiText.Pick("Name (English)","الاسم بالإنجليزية")</label><input asp-for="Name" required maxlength="150"><span asp-validation-for="Name"></span></div>
+        <div class="field"><label asp-for="ArabicName">@UiText.Pick("Name (Arabic)","الاسم بالعربية")</label><input asp-for="ArabicName" maxlength="150" dir="auto"><span asp-validation-for="ArabicName"></span></div>
+        <div class="field"><label asp-for="Mobile">@UiText.Get("Mobile")</label><input asp-for="Mobile" type="tel" inputmode="numeric" minlength="8" maxlength="8" pattern="[0-9]{8}" data-local-contact title="@UiText.Pick("Enter exactly 8 digits.","أدخل ٨ أرقام فقط.")"><span asp-validation-for="Mobile"></span></div>
+        <div class="field">
+            <label asp-for="CivilId">@UiText.Pick("Civil ID", "الرقم المدني")</label>
+            <input asp-for="CivilId" type="text" dir="ltr" inputmode="numeric" minlength="12" maxlength="12"
+                   pattern="[0-9]{12}" title="@UiText.Get("Civil ID must contain exactly 12 digits.")">
+            <span asp-validation-for="CivilId"></span>
+        </div>
+    </div>
+    <h2 class="settings-heading">@UiText.Pick("Login and access","الدخول والصلاحيات")</h2>
+    <div class="form-grid">
+        <div class="field"><label asp-for="UserName">@UiText.Pick("Login username","اسم الدخول")</label><input asp-for="UserName" required maxlength="100"><span asp-validation-for="UserName"></span></div>
+        <div class="field"><label asp-for="RoleId">@UiText.Get("Role")</label><select asp-for="RoleId" asp-items='(Microsoft.AspNetCore.Mvc.Rendering.SelectList)ViewData["Roles"]!' required><option value="">@UiText.Get("Select a role")</option></select><span asp-validation-for="RoleId"></span></div>
+        <div class="field"><label asp-for="Password">@(Model.Id == 0 ? UiText.Get("Password") : UiText.Get("New password (optional)"))</label><input asp-for="Password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required="@(Model.Id == 0)"><span asp-validation-for="Password"></span></div>
+        <div class="field">
+            <label asp-for="BranchId">@UiText.Pick("Select branch", "اختر الفرع")</label>
+            <select asp-for="BranchId" required data-branch-select
+                    data-search-placeholder="@UiText.Pick("Search branch code or name","ابحث برمز الفرع أو اسمه")">
+                <option value="">@UiText.Pick("Select branch", "اختر الفرع")</option>
+                @foreach (var branch in (IReadOnlyList<Branch>)ViewData["Branches"]!)
+                {
+                    <option value="@branch.Id" data-english="@branch.Name" data-arabic="@branch.ArabicName"> @branch.Code — @(UiText.Arabic && !string.IsNullOrWhiteSpace(branch.ArabicName) ? branch.ArabicName : branch.Name)</option>
+                }
+            </select>
+            <span asp-validation-for="BranchId"></span>
+        </div>
+        <label class="check-field"><input asp-for="Active"> @UiText.Get("Active")</label>
+    </div>
+    <div class="form-actions"><button class="button primary" type="submit">@UiText.Get("Save user")</button><a class="button secondary" asp-action="Index">@UiText.Get("Cancel")</a></div>
+</form>

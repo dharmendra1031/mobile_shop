@@ -1,0 +1,9 @@
+@model ProductWarrantyInput
+@{ViewData["Title"]=UiText.Pick("Product warranty terms","شروط ضمان الصنف");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-controller="Products" asp-action="Edit" asp-route-id="@Model.Id">@UiText.Get("Cancel")</a></div>
+<section class="form-panel"><h2>@Model.Name</h2>
+<p class="muted">@UiText.Pick("Set warranty days for future invoices. Blank or zero means no captured coverage. Retail coverage starts at invoice posting; workshop parts at vehicle delivery. Existing invoices are not changed.","حدد أيام الضمان للفواتير المستقبلية. الفراغ أو الصفر يعني عدم تسجيل تغطية. يبدأ ضمان البيع عند ترحيل الفاتورة وقطع الورشة عند التسليم. لا تتغير الفواتير السابقة.")</p>
+@if(TempData["TermsError"] is string error){<p class="validation">@error</p>}
+<form asp-action="Terms" method="post" class="form-grid" data-enter-next><input asp-for="Id" type="hidden"><input type="hidden" name="Version" value="@(Model.Version is null?"":Convert.ToBase64String(Model.Version))">
+<div class="field"><label asp-for="Days">@UiText.Pick("Warranty days","أيام الضمان")</label><input asp-for="Days" type="number" min="0" max="36500"><span asp-validation-for="Days"></span></div>
+<div><button class="button primary" type="submit">@UiText.Get("Save")</button></div></form></section>

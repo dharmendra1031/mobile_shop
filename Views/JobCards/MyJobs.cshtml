@@ -1,0 +1,20 @@
+@model TechnicianJobsPage
+@{ViewData["Title"]=UiText.Pick("My assigned jobs","أعمالي المسندة");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1></div>
+<section class="form-panel">
+@if(!Model.Linked){<p class="validation">@UiText.Pick("Your login is not linked to an active technician. Ask the administrator.","حساب دخولك غير مرتبط بفني نشط. راجع المسؤول.")</p>}
+else{
+<form asp-action="MyJobs" method="get" class="form-grid" data-enter-next>
+<div class="field"><label for="q">@UiText.Get("Search")</label><input id="q" name="q" value="@Model.Search" maxlength="150" placeholder="@UiText.Pick("Job number or vehicle","رقم البطاقة أو المركبة")"></div>
+<div class="form-actions"><button class="button primary" type="submit">@UiText.Get("Search")</button></div>
+</form>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Pick("Job number","رقم البطاقة")</th><th>@UiText.Get("Vehicle")</th><th>@UiText.Get("Date")</th><th>@UiText.Get("Status")</th></tr></thead><tbody>
+@foreach(var row in Model.Rows){<tr><td><a asp-action="MyWork" asp-route-id="@row.Id">@row.Number</a></td><td>@row.Vehicle</td><td>@row.CreatedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")</td><td>@JobStatusText.Name(row.Status)</td></tr>}
+@if(Model.Rows.Count==0){<tr><td colspan="4">@UiText.Get("No records found.")</td></tr>}
+</tbody></table></div>
+<div class="form-actions">
+@if(Model.Page>1){<a class="button secondary" asp-action="MyJobs" asp-route-q="@Model.Search" asp-route-page="@(Model.Page-1)">@UiText.Get("Previous")</a>}
+@if(Model.HasNext){<a class="button secondary" asp-action="MyJobs" asp-route-q="@Model.Search" asp-route-page="@(Model.Page+1)">@UiText.Get("Next")</a>}
+</div>
+}
+</section>

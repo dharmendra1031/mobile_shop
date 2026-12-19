@@ -1,0 +1,28 @@
+@model UserList
+@{ ViewData["Title"] = UiText.Pick("User Master","بيانات المستخدمين"); }
+<div class="page-heading"><div><p class="eyebrow">@UiText.Get("ADMINISTRATION")</p><h1>@ViewData["Title"]</h1></div><a class="button primary" asp-action="Edit">@UiText.Get("+ New user")</a></div>
+@if(TempData["AdminDeleteError"] is string deleteError){<p class="validation" role="alert">@deleteError</p>}
+<div class="form-panel">
+    <form asp-action="Index" method="get" class="search-bar">
+        <input name="q" type="search" value="@Model.Search" maxlength="150" placeholder="@UiText.Pick("Search username, name or mobile","ابحث باسم الدخول أو الاسم أو الهاتف")" aria-label="@UiText.Pick("Search username, name or mobile","ابحث باسم الدخول أو الاسم أو الهاتف")">
+        <button type="submit" class="button secondary">@UiText.Get("Search")</button>
+        <a class="button secondary" asp-action="Index">@UiText.Get("Clear")</a>
+    </form>
+    <div class="table-scroll"><table class="data-table">
+        <thead><tr><th>@UiText.Pick("Login username","اسم الدخول")</th><th>@UiText.Pick("English name","الاسم بالإنجليزية")</th><th>@UiText.Pick("Arabic name","الاسم بالعربية")</th><th>@UiText.Get("Mobile")</th><th>@UiText.Pick("Civil ID", "الرقم المدني")</th><th>@UiText.Get("Role")</th><th>@UiText.Get("Status")</th><th>@UiText.Get("Action")</th></tr></thead><tbody>
+        @foreach (var user in Model.Rows)
+        {
+            <tr><td>@user.UserName</td><td>@(user.Name ?? "—")</td><td dir="auto">@(user.ArabicName ?? "—")</td><td dir="ltr">@(user.Mobile ?? "—")</td><td dir="ltr">@(user.CivilIdSuffix == null ? "—" : "••••••••" + user.CivilIdSuffix)</td><td>@user.Role</td><td>@(user.Disabled ? UiText.Get("Inactive") : UiText.Get("Active"))</td><td class="grid-actions">
+            @if (!user.IsAdmin) { <a class="table-link action-edit" asp-action="Edit" asp-route-id="@user.Id">@UiText.Get("Edit")</a> @* Delete action intentionally hidden *@ }
+            else { <span class="muted">@UiText.Get("Protected admin")</span> }
+            </td></tr>
+        }
+        @if (Model.Rows.Count == 0) { <tr><td colspan="8" class="empty">@UiText.Get("No users found.")</td></tr> }
+        </tbody>
+    </table></div>
+    <div class="pager">
+        @if (Model.Page > 1) { <a class="button secondary" asp-route-q="@Model.Search" asp-route-page="@(Model.Page - 1)">@UiText.Get("Previous")</a> }
+        <span>@UiText.Get("Page") @Model.Page</span>
+        @if (Model.HasNext) { <a class="button secondary" asp-route-q="@Model.Search" asp-route-page="@(Model.Page + 1)">@UiText.Get("Next")</a> }
+    </div>
+</div>

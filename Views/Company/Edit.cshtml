@@ -1,0 +1,37 @@
+@model CompanyProfile
+@inject Garage_spare_parts.Data.Branding Branding
+@{ var brand = await Branding.GetAsync(Context.RequestAborted); }
+@{ ViewData["Title"] = UiText.Get("Company setup"); }
+<div class="page-heading"><h1>@UiText.Get("Company setup")</h1></div>
+<form asp-action="Edit" method="post" enctype="multipart/form-data" class="form-panel compact-contact-form company-contact-form" data-enter-next data-master-keyboard>
+    <div asp-validation-summary="All" class="validation"></div>
+    <input type="hidden" name="RowVersion" value="@(Model.RowVersion == null ? "" : Convert.ToBase64String(Model.RowVersion))">
+    <div class="form-grid">
+        <div class="field"><label asp-for="Name">@UiText.Get("Company name")</label><input asp-for="Name" type="text" maxlength="150" required><span asp-validation-for="Name"></span></div>
+        <div class="field"><label asp-for="ArabicName">@UiText.Get("Arabic name")</label><input asp-for="ArabicName" type="text" maxlength="150" dir="auto"><span asp-validation-for="ArabicName"></span></div>
+        <div class="field"><label asp-for="Phone">@UiText.Get("Phone")</label><input asp-for="Phone" type="tel" inputmode="numeric" minlength="8" maxlength="8" pattern="[0-9]{8}" data-local-contact title="@UiText.Pick("Enter exactly 8 digits.", "أدخل ٨ أرقام فقط.")"><span asp-validation-for="Phone"></span></div>
+        <div class="field"><label asp-for="Email">@UiText.Get("Email")</label><input asp-for="Email" type="email" maxlength="150"><span asp-validation-for="Email"></span></div>
+        <div class="field"><label asp-for="TaxNumber">@UiText.Get("Tax number")</label><input asp-for="TaxNumber" type="text" maxlength="50"><span asp-validation-for="TaxNumber"></span></div>
+        @Html.EditorFor(x => x.Address, "MasterAddress")
+        <div class="field wide company-logo-field">
+            <label for="logo">@UiText.Get("Company logo")</label>
+            <div class="company-logo-box">
+                <img id="company-logo-preview" src="@(brand.HasLogo ? Url.Action("Logo", "Company") : Url.Content("~/images/erp-mark.svg"))" alt="@UiText.Get("Company logo")">
+            </div>
+            @if (brand.HasLogo)
+            {
+                <label class="check-field"><input name="removeLogo" type="checkbox" value="true"> @UiText.Get("Remove logo")</label>
+            }
+            <input id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" data-enter-native
+                   data-processing="@UiText.Pick("Preparing logo…","جارٍ تجهيز الشعار…")"
+                   data-invalid="@UiText.Pick("Choose a valid PNG, JPEG or WebP image up to 15 MB.","اختر صورة PNG أو JPEG أو WebP صالحة حتى 15 ميغابايت.")">
+                        <span id="logo-status" role="status" aria-live="polite"></span>
+            @Html.ValidationMessage("logo")
+        </div>
+    </div>
+    <div class="form-actions"><button type="submit" class="button primary">@UiText.Get("Save")</button></div>
+</form>
+
+@section Scripts {
+    <script src="~/js/company-setup.js" asp-append-version="true" defer></script>
+}

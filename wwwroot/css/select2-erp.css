@@ -1,0 +1,27 @@
+.select2-container { max-width:100%; min-width:0; font-size:14px; }
+.select2-container--default .select2-selection--single { height:36px; border:1px solid #b9c5d1; border-radius:5px; background:#fff; }
+.select2-container--default .select2-selection--single .select2-selection__rendered { line-height:34px; padding-inline-start:10px; padding-inline-end:32px; color:var(--ink); }
+.select2-container--default .select2-selection--single .select2-selection__arrow { height:34px; }
+.select2-container--default.select2-container--focus .select2-selection--single,.select2-container--default.select2-container--open .select2-selection--single { border-color:#d97706; outline:2px solid #f59e0b55; }
+.select2-dropdown { border:1px solid #cbd5e1; border-radius:6px; box-shadow:0 8px 24px #0f172a22; z-index:1050; }
+.select2-search--dropdown { padding:8px; }
+.select2-container--default .select2-search--dropdown .select2-search__field { min-height:36px; border:1px solid #aab8c8; border-radius:5px; padding:6px 9px; font:inherit; }
+.select2-results__option { padding:8px 12px; }
+.select2-container--default .select2-results__option--highlighted[aria-selected] { background:#fff0d6; color:#182b41; }
+.select2-container--default .select2-results__option[aria-selected=true] { background:#e9eef5; }
+.automotive-login .select2-container--default .select2-selection--single { height:46px; border-radius:8px; }
+.automotive-login .select2-container--default .select2-selection--single .select2-selection__rendered { line-height:44px; }
+.automotive-login .select2-container--default .select2-selection--single .select2-selection__arrow { height:44px; }
+
+/* Keep the actual Select2 control within its form column. */
+.field .select2-container { min-inline-size:0; max-inline-size:100%; }
+.select2-results__option { overflow-wrap:anywhere; }
+.select2-results__options { overscroll-behavior:contain; }
+.select2-container--default .select2-results > .select2-results__options { max-block-size:min(12.5rem, 35vh); max-block-size:max(2.5rem, min(12.5rem, calc(var(--select2-viewport-height, 100dvh) * .35))); }
+.select2-search--dropdown .select2-search__field { max-inline-size:100%; min-inline-size:0; }
+@media (pointer:coarse) {
+    .select2-container--default .select2-selection--single { height:2.75rem; }
+    .select2-container--default .select2-selection--single .select2-selection__rendered { line-height:calc(2.75rem - 2px); }
+    .select2-container--default .select2-selection--single .select2-selection__arrow { height:calc(2.75rem - 2px); }
+    .select2-search--dropdown .select2-search__field { font-size:1rem; }
+}

@@ -1,0 +1,10 @@
+@model JobCardRow
+@{var history=(IReadOnlyList<JobHistoryRow>)ViewData["JobHistory"]!;}
+<section class="form-panel">
+<h2>@UiText.Pick("Job history","سجل العمل")</h2>
+<div class="table-scroll"><table class="data-table">
+<thead><tr><th>@UiText.Get("Date")</th><th>@UiText.Pick("User","المستخدم")</th><th>@UiText.Get("Action")</th><th>@UiText.Pick("Details","التفاصيل")</th></tr></thead>
+<tbody>@foreach(var entry in history){<tr><td>@entry.ChangedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")</td><td>@entry.Actor</td><td>@entry.Label</td><td>@entry.Details</td></tr>}</tbody>
+</table></div>
+@if(history.Count==100){<p class="muted">@UiText.Pick("Showing latest 100 events.","عرض آخر ١٠٠ حدث.")</p>}
+</section>

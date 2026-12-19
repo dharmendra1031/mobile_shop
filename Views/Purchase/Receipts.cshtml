@@ -1,0 +1,19 @@
+@model ReceiptList
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Goods Receipt (GRN)","سندات استلام البضائع");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><div class="transaction-actions">@if(await Access.CanAsync("Purchase","Receive")){<a class="button primary" asp-action="Receive" asp-route-id="0">@UiText.Pick("New goods receipt","سند استلام جديد")</a>}<a class="button secondary" asp-action="Index" asp-route-kind="Order">@UiText.Pick("Purchase orders","أوامر الشراء")</a></div></div>
+<section class="form-panel">
+    <form method="get">
+        <input type="hidden" name="orderId" value="@Model.OrderId"><input type="hidden" name="uninvoiced" value="@Model.UninvoicedOnly.ToString().ToLowerInvariant()">
+        <div class="form-grid"><div class="field"><label for="q">@UiText.Get("Search")</label><input id="q" name="q" maxlength="150" value="@Model.Search"></div></div>
+        <div class="form-actions"><button class="button secondary" type="submit">@UiText.Get("Search")</button><a class="button secondary" asp-action="Receipts" asp-route-uninvoiced="@Model.UninvoicedOnly">@UiText.Get("Clear")</a></div>
+    </form>
+    <div class="table-scroll"><table class="data-table">
+        <thead><tr><th>@UiText.Pick("GRN number","رقم الاستلام")</th><th>@UiText.Pick("Order number","رقم الطلب")</th><th>@UiText.Get("Supplier")</th><th>@UiText.Pick("Posted date / time","تاريخ ووقت الترحيل")</th><th>@UiText.Pick("Stock voucher","سند المخزون")</th><th>@UiText.Pick("Invoice status","حالة الفاتورة")</th></tr></thead>
+        <tbody>
+        @foreach(var r in Model.Rows){<tr><td><a class="table-link record-number" asp-action="ReceiptDetails" asp-route-id="@r.Id">@r.Number</a></td><td><a class="table-link record-number" asp-action="Details" asp-route-id="@r.OrderId">@r.OrderNumber</a></td><td>@r.SupplierName</td><td>@r.PostedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")</td><td>@if(r.StockVoucherId is int stockId && await Access.CanAsync("Inventory","View")){<a class="table-link record-number" asp-controller="Inventory" asp-action="Details" asp-route-id="@stockId">@r.StockNumber</a>}else{@(r.StockNumber??UiText.Pick("Inventory off","المخزون غير مفعل"))}</td><td>@if(r.InvoiceId is int invoice){<a class="table-link record-number" asp-controller="PurchaseBilling" asp-action="Details" asp-route-id="@invoice">@r.InvoiceNumber</a>}else if(await Access.CanAsync("Purchase","Post")){<a class="button secondary" asp-controller="PurchaseBilling" asp-action="Invoice" asp-route-id="@r.Id">@UiText.Pick("Create invoice","إنشاء فاتورة")</a>}else{@UiText.Pick("Pending invoice","بانتظار الفاتورة")}</td></tr>}
+        @if(Model.Rows.Count==0){<tr><td colspan="6">@UiText.Get("No records found.")</td></tr>}
+        </tbody>
+    </table></div>
+    <partial name="_ListPager" />
+</section>

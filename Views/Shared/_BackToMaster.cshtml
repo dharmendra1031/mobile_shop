@@ -1,0 +1,5 @@
+@inject Garage_spare_parts.Data.AccessControl Access
+@if(User.Identity?.IsAuthenticated == true && await Access.CanSeeMastersAsync())
+{
+    <a class="button secondary" asp-controller="Masters" asp-action="Index">@UiText.Pick("Back to Master","العودة إلى البيانات الأساسية")</a>
+}

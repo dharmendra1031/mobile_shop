@@ -1,0 +1,63 @@
+@model JobCardRow
+@inject Garage_spare_parts.Data.AccessControl Access
+@{
+    var settings=(await Access.SettingsAsync())!;
+    var items=(IReadOnlyList<JobInspectionItem>)ViewData["InspectionItems"]!;
+    var photos=(IReadOnlyList<JobPhotoRow>)ViewData["Photos"]!;
+    var edit=await Access.CanAsync("JobCards","Edit");
+    var version=Convert.ToBase64String(Model.RowVersion);
+    var stage=Model.Status is 1 or 2?1:Model.Status is 8 or 9 or 10?2:0;
+}
+@if(settings.Vehicle && Model.HasVehicle && settings.VehicleInspection)
+{
+<section class="form-panel">
+<h2>@UiText.Pick("Vehicle inspection","فحص المركبة")</h2>
+@if(edit && Model.Status is 1 or 2)
+{
+<form asp-action="Inspect" method="post" data-enter-next>
+<input type="hidden" name="id" value="@Model.Id"><input type="hidden" name="version" value="@version">
+<div class="form-grid">
+@for(var i=0;i<13;i++)
+{
+    var item=items.SingleOrDefault(x=>x.Item==i+1);
+    <div class="field">
+    <input type="hidden" name="items[@i].Item" value="@(i+1)">
+    <label for="inspection-@i">@JobInspectionItem.Label(i+1)</label>
+    <select id="inspection-@i" name="items[@i].Result" required>
+        <option value="">@UiText.Get("Select")</option>
+        @for(var result=1;result<=3;result++){<option value="@result" selected="@(item?.Result==result)">@JobInspectionItem.ResultLabel(result)</option>}
+    </select>
+    <input name="items[@i].Note" value="@item?.Note" maxlength="250" aria-label="@JobInspectionItem.Label(i+1)" placeholder="@UiText.Pick("Optional notes","ملاحظات اختيارية")">
+    </div>
+}
+<div class="field wide"><label for="findings">@UiText.Pick("Inspection findings","نتائج الفحص")</label><textarea id="findings" name="findings" maxlength="2000" required>@Model.Inspection</textarea></div>
+</div>
+<button type="submit" class="button primary">@UiText.Get("Save")</button>
+</form>
+}
+else
+{
+<div class="form-grid">
+@foreach(var item in items){<div><strong>@JobInspectionItem.Label(item.Item)</strong><p>@JobInspectionItem.ResultLabel(item.Result) @item.Note</p></div>}
+</div>
+}
+</section>
+}
+@if(settings.PhotoUpload)
+{
+<section class="form-panel">
+<h2>@UiText.Pick("Before / after photos","صور قبل وبعد")</h2>
+@foreach(var photo in photos)
+{
+    <p><a asp-action="Photo" asp-route-id="@photo.Id">@JobPhotoRow.StageLabel(photo.Stage) — @photo.CreatedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm") — #@photo.Id</a></p>
+}
+@if(edit && stage!=0 && photos.Count(x=>x.Stage==stage)<5)
+{
+<form asp-action="UploadPhoto" method="post" enctype="multipart/form-data" class="form-grid">
+<input type="hidden" name="id" value="@Model.Id"><input type="hidden" name="stage" value="@stage"><input type="hidden" name="version" value="@version">
+<div class="field"><label for="photo">@JobPhotoRow.StageLabel(stage) · @UiText.Pick("PNG image (max 2 MB, 1024 × 1024)","صورة PNG (حتى ٢ ميغابايت، ١٠٢٤ × ١٠٢٤)")</label><input type="file" id="photo" name="photo" accept="image/png" required data-enter-native></div>
+<div><button type="submit" class="button primary">@UiText.Pick("Upload photo","رفع الصورة")</button></div>
+</form>
+}
+</section>
+}

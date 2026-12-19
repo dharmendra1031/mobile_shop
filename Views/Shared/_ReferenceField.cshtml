@@ -1,0 +1,15 @@
+@model ReferenceField
+<div class="field reference-field" data-reference="@Model.Source" data-parent="@Model.ParentField" data-url="@Url.Action("Search", "References")"
+     data-select="@UiText.Get("Select") @UiText.Get(Model.Label)"
+     data-empty="@UiText.Get("No matching records.")" data-error="@UiText.Get("Unable to load records. Try searching again.")">
+    <label for="@Model.Name">@UiText.Get(Model.Label)</label>
+    <select id="@Model.Name" name="@Model.Name" required="@Model.Required" data-search-select>
+        <option value="">@UiText.Get("Select") @UiText.Get(Model.Label)</option>
+        @if (Model.Value.HasValue && Model.Value > 0)
+        {
+            <option value="@Model.Value" selected>@UiText.Get("Record #") @Model.Value</option>
+        }
+    </select>
+    @Html.ValidationMessage(Model.Name)
+    <span class="muted reference-message" aria-live="polite"></span>
+</div>

@@ -1,0 +1,41 @@
+@model LoginInput
+@inject Garage_spare_parts.Data.Branding Branding
+@{ var brand = await Branding.GetAsync(Context.RequestAborted); }
+@{
+    Layout = "_LoginLayout";
+    ViewData["Title"] = UiText.Pick("Sign in", "تسجيل الدخول");
+}
+<div class="login-panel">
+    @if (TempData["Message"] is string message)
+    {
+        <p class="notice" role="status">@UiText.Get(message)</p>
+    }
+    <partial name="_LanguageChooser" />
+    <div class="login-company"><img src="~/images/keifac.png" asp-append-version="true" alt=""><div><strong>@brand.CompanyName</strong><small>@brand.ProductName</small></div></div>
+    <h1>@UiText.Get("Welcome back")</h1>
+    <p class="muted">@UiText.Get("Sign in to your business workspace.")</p>
+    <form asp-action="Login" method="post" data-enter-next>
+        <input type="hidden" name="returnUrl" value="@(ViewData["ReturnUrl"])">
+        <div asp-validation-summary="All" class="validation"></div>
+        <div class="field"><label asp-for="UserName">@UiText.Pick("User name", "اسم المستخدم")</label><div class="login-control"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3z"/></svg><input asp-for="UserName" autocomplete="username" required></div><span asp-validation-for="UserName"></span></div>
+        <div class="field">
+            <label asp-for="Password">@UiText.Pick("Password", "كلمة المرور")</label>
+            <div class="login-password-field login-control">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 14v3"/></svg>
+                <input asp-for="Password" type="password" autocomplete="current-password" required>
+                <button class="login-password-toggle" type="button" data-password-toggle aria-controls="Password"
+                        aria-label="@UiText.Pick("Show password", "إظهار كلمة المرور")"
+                        title="@UiText.Pick("Show password", "إظهار كلمة المرور")"
+                        data-show="@UiText.Pick("Show password", "إظهار كلمة المرور")" data-hide="@UiText.Pick("Hide password", "إخفاء كلمة المرور")">
+                    <svg class="password-eye" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>
+                        <path class="password-eye-slash" d="m3 3 18 18"/>
+                    </svg>
+                </button>
+            </div>
+            <span asp-validation-for="Password"></span>
+        </div>
+        <label class="login-remember"><input asp-for="RememberMe"> @UiText.Pick("Remember me", "تذكرني")</label>
+        <div class="form-actions"><button class="button primary login-submit" type="submit" data-busy-text="@UiText.Get("Signing in…")"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v16h-6M3 12h12m-5-5 5 5-5 5"/></svg><span>@ViewData["Title"]</span></button></div>
+    </form>
+</div>

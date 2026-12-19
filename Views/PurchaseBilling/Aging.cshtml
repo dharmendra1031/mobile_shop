@@ -1,0 +1,26 @@
+@model SupplierAgingPage
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Supplier Payable Aging Report","تقرير أعمار مستحقات الموردين");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Payables" asp-route-supplierId="@Model.SupplierId">@UiText.Pick("Outstanding invoices","الفواتير المستحقة")</a></div>
+<section class="form-panel">
+<form method="get" asp-action="Aging" data-enter-next><div class="form-grid">
+<partial name="_ReferenceField" model='new ReferenceField("supplierId","Supplier","AccountSupplier",Model.SupplierId,false)' />
+</div><div class="form-actions"><button type="submit" class="button secondary">@UiText.Get("Search")</button><a class="button secondary" asp-action="Aging">@UiText.Get("Clear")</a>@if(await Access.CanAsync("Reports","View")&&await Access.CanAsync("Reports","Print")){<button type="submit" name="pdf" value="true" formtarget="_blank" class="button secondary">@UiText.Pick("Print / PDF","طباعة / PDF")</button>}</div></form>
+<p class="muted">@UiText.Pick("Current branch, current Kuwait date:","الفرع الحالي، تاريخ الكويت الحالي:") @Model.Date.ToString("dd-MM-yyyy") · KD</p>
+<details class="report-info"><summary>@UiText.Pick("Report information","معلومات التقرير")</summary><p>@UiText.Pick("Unpaid posted invoices net of allocated payments and reversals. Full returns excluded. Missing due dates are shown separately. Opening balances and advances are not included.","الفواتير المرحلة غير المسددة بعد الدفعات المخصصة وعكسها، دون المرتجعات الكاملة. تعرض الفواتير بلا تاريخ استحقاق منفصلة. لا تشمل الأرصدة الافتتاحية والسلف.")</p></details>
+<h2>@UiText.Pick("Filtered outstanding (KD)","المستحقات حسب المرشح (د.ك)") @Model.FilteredTotal.ToString("N3") · @UiText.Pick("Overdue (KD)","متأخر (د.ك)") @Model.FilteredOverdue.ToString("N3")</h2>
+<div class="table-scroll"><table class="data-table">
+<thead><tr><th>@UiText.Get("Supplier")</th><th>@UiText.Pick("No due date","بلا تاريخ استحقاق")</th><th>@UiText.Pick("Not overdue","غير متأخر")</th><th>1–30</th><th>31–60</th><th>61–90</th><th>90+</th><th>@UiText.Pick("Overdue (KD)","متأخر (د.ك)")</th><th>@UiText.Pick("Total (KD)","الإجمالي (د.ك)")</th></tr></thead>
+<tbody>
+@foreach(var r in Model.Rows){
+<tr><td><a asp-action="Payables" asp-route-supplierId="@r.SupplierId">@r.SupplierName</a></td><td class="amount-cell">@r.Undated.ToString("N3")</td><td class="amount-cell">@r.Current.ToString("N3")</td><td class="amount-cell">@r.Days1To30.ToString("N3")</td><td class="amount-cell">@r.Days31To60.ToString("N3")</td><td class="amount-cell">@r.Days61To90.ToString("N3")</td><td class="amount-cell">@r.Over90.ToString("N3")</td><td class="amount-cell">@r.Overdue.ToString("N3")</td><td class="amount-cell">@r.Total.ToString("N3")</td></tr>
+}
+@if(Model.Rows.Count==0){<tr><td colspan="9">@UiText.Get("No records found.")</td></tr>}
+</tbody>
+<tfoot><tr><th>@UiText.Pick("Page total","إجمالي الصفحة")</th><td class="amount-cell">@Model.Rows.Sum(x=>x.Undated).ToString("N3")</td><td class="amount-cell">@Model.Rows.Sum(x=>x.Current).ToString("N3")</td><td class="amount-cell">@Model.Rows.Sum(x=>x.Days1To30).ToString("N3")</td><td class="amount-cell">@Model.Rows.Sum(x=>x.Days31To60).ToString("N3")</td><td class="amount-cell">@Model.Rows.Sum(x=>x.Days61To90).ToString("N3")</td><td class="amount-cell">@Model.Rows.Sum(x=>x.Over90).ToString("N3")</td><td class="amount-cell">@Model.Rows.Sum(x=>x.Overdue).ToString("N3")</td><td class="amount-cell">@Model.Rows.Sum(x=>x.Total).ToString("N3")</td></tr></tfoot>
+</table></div>
+<div class="pager">
+@if(Model.Page>1){<a class="button secondary" asp-action="Aging" asp-route-supplierId="@Model.SupplierId" asp-route-page="@(Model.Page-1)">@UiText.Get("Previous")</a>}
+<span>@UiText.Get("Page") @Model.Page</span>
+@if(Model.HasNext){<a class="button secondary" asp-action="Aging" asp-route-supplierId="@Model.SupplierId" asp-route-page="@(Model.Page+1)">@UiText.Get("Next")</a>}
+</div></section>

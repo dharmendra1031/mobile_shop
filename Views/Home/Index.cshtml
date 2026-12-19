@@ -1,0 +1,103 @@
+@model DashboardSummary
+@inject Garage_spare_parts.Data.AccessControl Access
+@inject Garage_spare_parts.Data.Branding Branding
+@{
+    ViewData["Title"] = UiText.Pick("Dashboard","لوحة المعلومات");
+    var brand = await Branding.GetAsync(Context.RequestAborted);
+}
+<div class="dashboard-overview">
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">@UiText.Get("WORKSPACE / OVERVIEW")</p>
+        <h1>@ViewData["Title"]</h1>
+        
+    </div>
+    <span class="status">@UiText.Pick("Current branch","الفرع الحالي")</span>
+</div>
+
+<section class="business-summary dashboard-hero" aria-labelledby="business-heading">
+    <img class="company-logo-preview" src="@(brand.HasLogo ? Url.Action("Logo", "Company") : Url.Content("~/images/erp-mark.svg"))" alt="">
+    <div><p class="eyebrow">@brand.Mode</p><h2 id="business-heading">@brand.CompanyName</h2></div>
+</section>
+
+@if(Model.CustomerCount.HasValue || Model.SupplierCount.HasValue || Model.Stock!=null || Model.TodayPurchase.HasValue || Model.TodayExpense.HasValue || Model.SupplierOutstanding.HasValue || Model.Sales!=null || Model.CustomerOutstanding.HasValue || Model.ExpectedCash.HasValue)
+{
+    <section class="operations dashboard-section" aria-labelledby="summary-title">
+        <div class="section-heading"><h2 id="summary-title">@UiText.Pick("Business figures","مؤشرات الأعمال")</h2></div>
+        <div class="master-grid dashboard-grid">
+            @if(Model.CustomerCount is long customers){<a class="master-tile dashboard-tile dashboard-people" asp-controller="Customers" asp-action="Index"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2"/></svg></span><span>@UiText.Pick("Active customers · all branches","العملاء النشطون · جميع الفروع")</span><strong>@customers.ToString("N0")</strong></a>}
+            @if(Model.SupplierCount is long suppliers){<a class="master-tile dashboard-tile dashboard-people" asp-controller="Suppliers" asp-action="Index"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2"/></svg></span><span>@UiText.Pick("Active suppliers · all branches","الموردون النشطون · جميع الفروع")</span><strong>@suppliers.ToString("N0")</strong></a>}
+            @if(Model.Stock is { } stock)
+            {
+                <a class="master-tile dashboard-tile dashboard-low" asp-controller="Inventory" asp-action="Index" asp-route-status="low"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3Zm0 7v4m0 3h.01"/></svg></span><span>@UiText.Pick("Low stock items","الأصناف منخفضة المخزون")</span><strong>@stock.LowCount.ToString("N0")</strong></a>
+                <a class="master-tile dashboard-tile dashboard-out" asp-controller="Inventory" asp-action="Index" asp-route-status="out"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg></span><span>@UiText.Pick("Out of stock items","الأصناف النافدة")</span><strong>@stock.OutCount.ToString("N0")</strong></a>
+                <a class="master-tile dashboard-tile dashboard-stock" asp-controller="CostReports" asp-action="Valuation"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 7 9-4 9 4v10l-9 4-9-4V7Zm0 0 9 4 9-4m-9 4v10"/></svg></span><span>@UiText.Pick("Known stock value · KD","قيمة المخزون المعروفة · د.ك")</span><strong>@stock.KnownCost.ToString("N3")</strong><small>@UiText.Pick("Unknown cost items","أصناف ذات تكلفة مجهولة"): @stock.UnknownCostCount</small></a>
+            }
+            @if(Model.Sales is { } sales)
+            {
+                <a class="master-tile dashboard-tile dashboard-money" asp-controller="Reports" asp-action="Index" asp-route-kind="daily-sales"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.1M18 12h.1"/></svg></span><span>@UiText.Pick("Today's net sales incl. VAT · KD","صافي المبيعات اليوم شامل الضريبة · د.ك")</span><strong>@sales.TodaySales.ToString("N3")</strong></a>
+                @if((await Access.SettingsAsync())!.SpareParts){<a class="master-tile dashboard-tile dashboard-money" asp-controller="Reports" asp-action="Index" asp-route-kind="sales"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.1M18 12h.1"/></svg></span><span>@UiText.Pick("Today's net parts sales incl. VAT · KD","صافي مبيعات القطع اليوم شامل الضريبة · د.ك")</span><strong>@sales.TodayPartsSales.ToString("N3")</strong></a>}
+                <a class="master-tile dashboard-tile dashboard-money" asp-controller="Reports" asp-action="Index" asp-route-kind="collection"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.1M18 12h.1"/></svg></span><span>@UiText.Pick("Today's net collection · KD","صافي التحصيل اليوم · د.ك")</span><strong>@sales.TodayCollection.ToString("N3")</strong></a>
+            }
+            @if(Model.ExpectedCash is decimal expectedCash){<a class="master-tile dashboard-tile dashboard-money" asp-controller="CashBook" asp-action="Index"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.1M18 12h.1"/></svg></span><span>@UiText.Pick("Expected branch cash today · KD","النقد المتوقع للفرع اليوم · د.ك")</span><strong>@expectedCash.ToString("N3")</strong></a>}
+            @if(Model.CustomerOutstanding is decimal receivable){<a class="master-tile dashboard-tile dashboard-due" asp-controller="Sales" asp-action="Accounts"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/></svg></span><span>@UiText.Pick("Unpaid sales invoices · KD","فواتير المبيعات غير المسددة · د.ك")</span><strong>@receivable.ToString("N3")</strong></a>}
+            @if(Model.TodayPurchase is decimal purchase){<a class="master-tile dashboard-tile dashboard-expense" asp-controller="Reports" asp-action="Index" asp-route-kind="purchase"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M6 10h12M8 14h8m-4 0v7m-4-4 4 4 4-4"/></svg></span><span>@UiText.Pick("Today's net posted purchases · KD","صافي مشتريات اليوم المرحلة · د.ك")</span><strong>@purchase.ToString("N3")</strong></a>}
+            @if(Model.TodayExpense is decimal expense){<a class="master-tile dashboard-tile dashboard-expense" asp-controller="Expenses" asp-action="Index"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M6 10h12M8 14h8m-4 0v7m-4-4 4 4 4-4"/></svg></span><span>@UiText.Pick("Today's net expenses · KD","صافي مصروفات اليوم · د.ك")</span><strong>@expense.ToString("N3")</strong></a>}
+            @if(Model.SupplierOutstanding is decimal payable){<a class="master-tile dashboard-tile dashboard-due" asp-controller="PurchaseBilling" asp-action="Payables"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/></svg></span><span>@UiText.Pick("Unpaid purchase invoices · KD","فواتير الشراء غير المسددة · د.ك")</span><strong>@payable.ToString("N3")</strong></a>}
+            @if(Model.SupplierOverdue is decimal overdue){<a class="master-tile dashboard-tile dashboard-due" asp-controller="PurchaseBilling" asp-action="Aging"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/></svg></span><span>@UiText.Pick("Overdue purchase invoices · KD","فواتير الشراء المتأخرة · د.ك")</span><strong>@overdue.ToString("N3")</strong><small>@UiText.Pick("Based on recorded due dates","حسب تواريخ الاستحقاق المسجلة")</small></a>}
+        </div>
+    </section>
+}
+
+@if(Model.Garage is { } garage)
+{
+    <section class="operations dashboard-section dashboard-workshop" aria-labelledby="garage-summary">
+        <div class="section-heading"><h2 id="garage-summary">@UiText.Pick("Workshop overview — all current branch jobs","نظرة عامة على الورشة — جميع أعمال الفرع")</h2></div>
+        <div class="master-grid dashboard-grid">
+            @if(Model.WorkshopRevenue is { } revenue)
+            {
+                <a class="master-tile dashboard-tile dashboard-money" asp-controller="Reports" asp-action="Index" asp-route-kind="garage-revenue" asp-route-from="@DateTime.UtcNow.AddHours(3).ToString("yyyy-MM-dd")" asp-route-to="@DateTime.UtcNow.AddHours(3).ToString("yyyy-MM-dd")"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.1M18 12h.1"/></svg></span><span>@UiText.Pick("Today's net garage revenue excl. VAT · KD","صافي إيراد الورشة اليوم دون الضريبة · د.ك")</span><strong>@revenue.Total.ToString("N3")</strong></a>
+                <a class="master-tile dashboard-tile dashboard-money" asp-controller="Reports" asp-action="Index" asp-route-kind="garage-revenue" asp-route-from="@DateTime.UtcNow.AddHours(3).ToString("yyyy-MM-dd")" asp-route-to="@DateTime.UtcNow.AddHours(3).ToString("yyyy-MM-dd")"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.1M18 12h.1"/></svg></span><span>@UiText.Pick("Today's net workshop parts revenue · KD","صافي إيراد قطع الورشة اليوم · د.ك")</span><strong>@revenue.Parts.ToString("N3")</strong></a>
+                <a class="master-tile dashboard-tile dashboard-money" asp-controller="Reports" asp-action="Index" asp-route-kind="garage-revenue" asp-route-from="@DateTime.UtcNow.AddHours(3).ToString("yyyy-MM-dd")" asp-route-to="@DateTime.UtcNow.AddHours(3).ToString("yyyy-MM-dd")"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.1M18 12h.1"/></svg></span><span>@UiText.Pick("Today's net service revenue · KD","صافي إيراد الخدمات اليوم · د.ك")</span><strong>@revenue.Service.ToString("N3")</strong></a>
+                <a class="master-tile dashboard-tile dashboard-money" asp-controller="Reports" asp-action="Index" asp-route-kind="garage-revenue" asp-route-from="@DateTime.UtcNow.AddHours(3).ToString("yyyy-MM-dd")" asp-route-to="@DateTime.UtcNow.AddHours(3).ToString("yyyy-MM-dd")"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.1M18 12h.1"/></svg></span><span>@UiText.Pick("Today's net labour revenue · KD","صافي إيراد الأجور اليوم · د.ك")</span><strong>@revenue.Labour.ToString("N3")</strong></a>
+            }
+            @if(Model.TodayTechnicianHours is decimal workHours)
+            {
+                <a class="master-tile dashboard-tile dashboard-work" asp-controller="JobCards" asp-action="TechnicianPerformance" asp-route-from="@DateTime.UtcNow.AddHours(3).ToString("yyyy-MM-dd")" asp-route-to="@DateTime.UtcNow.AddHours(3).ToString("yyyy-MM-dd")"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15 15 4l5 5L9 20H4v-5Zm9-9 5 5"/></svg></span><span>@UiText.Pick("Today's recorded technician hours","ساعات الفنيين المسجلة اليوم")</span><strong>@workHours.ToString("N3")</strong><small>@UiText.Pick("Closed sessions only","الجلسات المغلقة فقط")</small></a>
+            }
+            @if(Model.DueMaintenance is long due){<a class="master-tile dashboard-tile dashboard-work" asp-controller="JobCards" asp-action="Maintenance" asp-route-filter="due"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15 15 4l5 5L9 20H4v-5Zm9-9 5 5"/></svg></span><span>@UiText.Pick("Periodic services due","الصيانة الدورية المستحقة")</span><strong>@due.ToString("N0")</strong></a>}
+            <a class="master-tile dashboard-tile dashboard-work" asp-controller="JobCards" asp-action="Index" asp-route-group="open"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15 15 4l5 5L9 20H4v-5Zm9-9 5 5"/></svg></span><span>@WorkshopReportPage.GroupLabel("open")</span><strong>@garage.OpenJobs.ToString("N0")</strong></a>
+            <a class="master-tile dashboard-tile dashboard-work" asp-controller="JobCards" asp-action="Index" asp-route-group="pending"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15 15 4l5 5L9 20H4v-5Zm9-9 5 5"/></svg></span><span>@WorkshopReportPage.GroupLabel("pending")</span><strong>@garage.Pending.ToString("N0")</strong></a>
+            <a class="master-tile dashboard-tile dashboard-work" asp-controller="JobCards" asp-action="Index" asp-route-status="6"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15 15 4l5 5L9 20H4v-5Zm9-9 5 5"/></svg></span><span>@JobStatusText.Name(6)</span><strong>@garage.UnderService.ToString("N0")</strong></a>
+            <a class="master-tile dashboard-tile dashboard-work" asp-controller="JobCards" asp-action="Index" asp-route-status="7"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15 15 4l5 5L9 20H4v-5Zm9-9 5 5"/></svg></span><span>@JobStatusText.Name(7)</span><strong>@garage.Waiting.ToString("N0")</strong></a>
+            <a class="master-tile dashboard-tile dashboard-work" asp-controller="JobCards" asp-action="Index" asp-route-group="completed"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15 15 4l5 5L9 20H4v-5Zm9-9 5 5"/></svg></span><span>@WorkshopReportPage.GroupLabel("completed")</span><strong>@garage.Completed.ToString("N0")</strong></a>
+            <a class="master-tile dashboard-tile dashboard-work" asp-controller="JobCards" asp-action="Index" asp-route-status="10"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15 15 4l5 5L9 20H4v-5Zm9-9 5 5"/></svg></span><span>@JobStatusText.Name(10)</span><strong>@garage.Ready.ToString("N0")</strong></a>
+            <a class="master-tile dashboard-tile dashboard-work" asp-controller="JobCards" asp-action="Index" asp-route-status="11"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15 15 4l5 5L9 20H4v-5Zm9-9 5 5"/></svg></span><span>@JobStatusText.Name(11)</span><strong>@garage.Delivered.ToString("N0")</strong></a>
+            <a class="master-tile dashboard-tile dashboard-work" asp-controller="JobCards" asp-action="Index" asp-route-status="12"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15 15 4l5 5L9 20H4v-5Zm9-9 5 5"/></svg></span><span>@JobStatusText.Name(12)</span><strong>@garage.Cancelled.ToString("N0")</strong></a>
+        </div>
+    </section>
+}
+
+@if (await Access.IsAdminAsync() || await Access.CanSeeMastersAsync())
+{
+    <section class="operations dashboard-section dashboard-links" aria-labelledby="operations-title">
+        <div class="section-heading"><h2 id="operations-title">@UiText.Pick("Quick Access","الوصول السريع")</h2></div>
+        <div class="master-grid dashboard-grid">
+            @if (await Access.IsAdminAsync())
+            {
+                <a class="master-tile dashboard-tile dashboard-people" asp-controller="Users" asp-action="Index"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2"/></svg></span><strong>@UiText.Get("User management")</strong><span>@UiText.Get("Accounts and branch assignments")</span></a>
+                <a class="master-tile dashboard-tile dashboard-admin" asp-controller="Roles" asp-action="Index"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8m-8 6h8"/></svg></span><strong>@UiText.Get("Roles & permissions")</strong><span>@UiText.Get("Manage action access")</span></a>
+            }
+            @if (await Access.CanAsync("Settings", "Settings"))
+            {
+                <a class="master-tile dashboard-tile dashboard-admin" asp-controller="Settings" asp-action="Modules"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8m-8 6h8"/></svg></span><strong>@UiText.Get("Business modules")</strong><span>@UiText.Get("Configure active modules")</span></a>
+            }
+            @if (await Access.CanSeeMastersAsync())
+            {
+                <a class="master-tile dashboard-tile dashboard-admin" asp-controller="Masters" asp-action="Index"><span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8m-8 6h8"/></svg></span><strong>@UiText.Get("Master setup")</strong><span>@UiText.Get("Authorized reference data")</span></a>
+            }
+        </div>
+    </section>
+}
+
+</div>

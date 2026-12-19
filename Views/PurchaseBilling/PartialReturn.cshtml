@@ -1,0 +1,72 @@
+@model PurchaseReturnEditor
+@{ViewData["Title"]=UiText.Pick("Purchase return","مرتجع شراء");var input=Model.Input;var culture=System.Globalization.CultureInfo.InvariantCulture;}
+<div class="page-heading"><h1>@ViewData["Title"] — @Model.Invoice.Number</h1><a class="button secondary" asp-action="Details" asp-route-id="@Model.Invoice.Id">@UiText.Pick("Invoice","الفاتورة")</a></div>
+<form asp-action="PartialReturn" method="post" class="form-panel" data-enter-next>
+<div asp-validation-summary="All" class="validation"></div>
+<input type="hidden" name="InvoiceId" value="@input.InvoiceId"><input type="hidden" name="Token" value="@input.Token">
+<div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Get("Product")</th><th>@UiText.Get("Unit")</th><th>@UiText.Pick("Original quantity","الكمية الأصلية")</th><th>@UiText.Pick("Previously returned","المرتجع سابقاً")</th>
+<th>@UiText.Pick("Invoice VAT (KD)","ضريبة البند (د.ك)")</th>
+<th>@UiText.Pick("Item total (KD)","إجمالي البند (د.ك)")</th>
+<th>@UiText.Pick("Remaining quantity","الكمية المتبقية")</th><th>@UiText.Pick("Return quantity","كمية المرتجع")</th><th>@UiText.Pick("Return amount (KD)","قيمة المرتجع (د.ك)")</th></tr></thead><tbody>
+@for(var i=0;i<Model.Lines.Count;i++){var l=Model.Lines[i];var qty=input.Lines.FirstOrDefault(x=>x.OrderLineId==l.OrderLineId)?.Quantity??0m;
+<tr data-return-line data-quantity="@l.Quantity.ToString(culture)" data-returned="@l.ReturnedQty.ToString(culture)"
+    data-net="@l.NetAmount.ToString(culture)" data-tax="@l.TaxAmount.ToString(culture)"
+    data-returned-net="@l.ReturnedNet.ToString(culture)" data-returned-tax="@l.ReturnedTax.ToString(culture)">
+<td>@l.ProductCode — @l.ProductName</td><td>@l.UnitCode</td><td>@l.Quantity.ToString("N3")</td><td>@l.ReturnedQty.ToString("N3")</td><td>@l.TaxAmount.ToString("N3")</td>
+<td>@((l.NetAmount+l.TaxAmount).ToString("N3"))</td><td>@l.Remaining.ToString("N3")</td><td><input type="hidden" name="Lines[@i].OrderLineId" value="@l.OrderLineId"><input name="Lines[@i].Quantity" type="number" min="0" max="@l.Remaining.ToString(culture)" step="0.001" value="@qty.ToString(culture)" readonly="@Model.Review" required aria-label="@UiText.Pick("Return quantity","كمية المرتجع")"></td>
+<td><output dir="ltr">@(qty > 0m && qty <= l.Remaining ? l.AmountFor(qty).ToString("N3") : "0.000")</output></td>
+</tr>}
+</tbody></table></div>
+@if(!Model.Review){
+    <p>@UiText.Pick("Return total (KD)","إجمالي المرتجع (د.ك)") <strong dir="ltr" aria-live="polite" data-return-total>—</strong></p>
+}
+<div class="field"><label for="Note">@UiText.Pick("Reason","السبب")</label><textarea id="Note" name="Note" maxlength="250" required>@input.Note</textarea></div>
+@if(Model.Review){
+<input type="hidden" name="ConfirmedTotal" value="@Model.ReturnTotal.ToString(culture)"><input type="hidden" name="RefundAmount" value="@Model.RequiredRefund.ToString(culture)">
+<p>@UiText.Pick("Return total (KD)","إجمالي المرتجع (د.ك)"): <strong>@Model.ReturnTotal.ToString("N3")</strong> · @UiText.Pick("Required actual refund (KD)","المبلغ المسترد الفعلي المطلوب (د.ك)"): <strong>@Model.RequiredRefund.ToString("N3")</strong></p>
+@if(Model.RequiredRefund>0){<div class="form-grid"><div class="field"><label for="RefundPaymentTypeId">@UiText.Pick("Actual refund method","طريقة استرداد المبلغ")</label><select id="RefundPaymentTypeId" name="RefundPaymentTypeId" required><option value="">@UiText.Get("Select")</option>@foreach(var p in Model.PaymentTypes){<option value="@p.Id">@p.Name</option>}</select></div><div class="field"><label for="RefundReference">@UiText.Pick("Actual refund reference","مرجع المبلغ المسترد")</label><input id="RefundReference" name="RefundReference" maxlength="100" required></div></div>}
+<label><input type="checkbox" name="Confirmed" value="true" required> @UiText.Pick("Goods actually returned and any required refund already received. No payment is initiated by this form.","تم إرجاع البضاعة فعلياً واستلام أي مبلغ مسترد مطلوب. لا ينفذ النموذج أي دفع.")</label>
+<div class="form-actions"><button type="submit" class="button primary">@UiText.Pick("Post return","ترحيل المرتجع")</button><a class="button secondary" asp-action="PartialReturn" asp-route-id="@input.InvoiceId">@UiText.Get("Edit")</a></div>
+}else{<button type="submit" name="review" value="true" class="button primary">@UiText.Pick("Review return","مراجعة المرتجع")</button>}
+</form>
+
+@section Scripts {
+<script>
+(() => {
+    const total = document.querySelector('[data-return-total]');
+    if (!total) return;
+    const rows = Array.from(total.closest('form').querySelectorAll('[data-return-line]'));
+    // All quantities and KD amounts use thousandths. Round net and VAT independently.
+    function units(value) {
+        const [whole, fraction = ''] = value.split('.');
+        return BigInt(whole || '0') * 1000n + BigInt(fraction.padEnd(3,'0').slice(0,3));
+    }
+    function amount(d, qty) {
+        if (!qty) return 0n;
+        const count = units(d.quantity);
+        const cumulative = units(d.returned) + qty;
+        const share = value => (units(value) * cumulative + count / 2n) / count;
+        return share(d.net) - units(d.returnedNet) + share(d.tax) - units(d.returnedTax);
+    }
+    const display = n => (n / 1000n).toString() + '.' + (n % 1000n).toString().padStart(3,'0');
+    function update() {
+        let sum = 0n, valid = true;
+        for (const row of rows) {
+            const field = row.querySelector('input[type=number]');
+            const output = row.querySelector('output');
+            if (!field.validity.valid || !/^\d*(?:\.\d{0,3})?$/.test(field.value)) {
+                output.textContent = '—';
+                valid = false;
+                continue;
+            }
+            const line = amount(row.dataset, units(field.value));
+            output.textContent = display(line);
+            sum += line;
+        }
+        total.textContent = valid ? display(sum) : '—';
+    }
+    total.closest('form').addEventListener('input', update);
+    update();
+})();
+</script>
+}

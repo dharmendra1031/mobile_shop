@@ -1,0 +1,37 @@
+@inject Garage_spare_parts.Data.Branding Branding
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnvironment
+@{
+    var brand = await Branding.GetAsync(Context.RequestAborted);
+    var hasHero = HostEnvironment.WebRootFileProvider.GetFileInfo("images/automotive-login-hero.webp").Exists;
+}
+<!DOCTYPE html>
+<html lang="@(UiText.Arabic ? "ar" : "en")" dir="@(UiText.Arabic ? "rtl" : "ltr")">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@ViewData["Title"] · @brand.ProductName</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/login.css" asp-append-version="true">
+</head>
+<body class="automotive-login">
+    <main class="login-workspace">
+        <section class="login-brand">
+            <div class="login-intro">
+                <div class="login-product"><img src="~/images/keifac.png" asp-append-version="true" alt="" width="96" height="48"><div><strong>@brand.ProductName</strong><small>@UiText.Pick("GARAGE & AUTO PARTS", "الورشة وقطع غيار السيارات")</small></div></div>
+                <h1>@UiText.Pick("Complete Garage & Auto Parts Management", "نظام متكامل لإدارة الورشة وقطع غيار السيارات") @if (!UiText.Arabic) { <span>System</span> }</h1>
+                <p class="login-mode">@brand.Mode · @brand.Description</p>
+                <div class="login-capabilities" aria-label="@UiText.Pick("Product capabilities", "إمكانات النظام")">
+                    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15l3-7h12l3 7v5h-3v-3H6v3H3zM6 12h12M6 15h2m8 0h2"/></svg><span>@UiText.Pick("Workshop service", "خدمات الورشة")</span></div>
+                    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zm0 10 9-5M3 7l9 5v10M7.5 4.5l9 5"/></svg><span>@UiText.Pick("Parts & inventory", "قطع الغيار والمخزون")</span></div>
+                    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h3l3 13h11l3-9H6"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg><span>@UiText.Pick("Sales & distribution", "المبيعات والتوزيع")</span></div>
+                    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 17v-5m5 5V8m5 9v-7m5 7V3M4 7l6-5 5 2"/></svg><span>@UiText.Pick("Business operations", "إدارة الأعمال")</span></div>
+                </div>
+            </div>
+            <div class="login-hero-photo @(hasHero ? "has-photo" : "")" aria-hidden="true"></div>
+        </section>
+        <section class="login-form-side">@RenderBody()</section>
+    </main>
+    <partial name="_Copyright" />
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
+</body>
+</html>

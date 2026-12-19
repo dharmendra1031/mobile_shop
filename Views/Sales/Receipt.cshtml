@@ -1,0 +1,15 @@
+@model SaleReceiptEditor
+@{ViewData["Title"]=UiText.Pick("Receive payment","قبض دفعة");var input=Model.Input;var culture=System.Globalization.CultureInfo.InvariantCulture;}
+<div class="page-heading"><h1>@ViewData["Title"] — @Model.Invoice.Number</h1><a asp-action="Accounts" class="button secondary">@UiText.Get("Back")</a></div>
+<form asp-action="Receipt" method="post" class="form-panel" data-enter-next>
+<div asp-validation-summary="All" class="validation"></div>
+<input type="hidden" name="InvoiceId" value="@input.InvoiceId"><input type="hidden" name="Token" value="@input.Token">
+<p>@Model.Invoice.CustomerName — @UiText.Pick("Due (KD)","المتبقي (د.ك)") @Model.Invoice.Due.ToString("N3")</p>
+<div class="form-grid">
+<div class="field"><label for="payment-type">@UiText.Pick("Payment method","طريقة الدفع")</label><select id="payment-type" name="PaymentTypeId" required><option value="">@UiText.Get("Select")</option>@foreach(var p in Model.PaymentTypes){<option value="@p.Id" selected="@(input.PaymentTypeId==p.Id)">@(UiText.Arabic && !string.IsNullOrEmpty(p.ArabicName)?p.ArabicName:p.Name)</option>}</select></div>
+<div class="field"><label for="receipt-amount">@UiText.Pick("Amount (KD)","المبلغ (د.ك)")</label><input name="Amount" id="receipt-amount" type="number" step="0.001" min="0.001" max="@Model.Invoice.Due.ToString(culture)" value="@input.Amount.ToString(culture)" required></div>
+<div class="field"><label for="receipt-ref">@UiText.Pick("Payment reference","مرجع الدفعة")</label><input name="Reference" id="receipt-ref" value="@input.Reference" maxlength="100"></div>
+</div>
+<p class="muted">@UiText.Pick("Record actual funds received. No external payment is initiated.","سجل المبلغ المقبوض فعلياً. لا يتم تنفيذ دفع خارجي.")</p>
+<div class="form-actions"><button type="submit" class="button primary">@UiText.Pick("Post receipt","ترحيل القبض")</button><a asp-action="Accounts" class="button secondary">@UiText.Get("Cancel")</a></div>
+</form>

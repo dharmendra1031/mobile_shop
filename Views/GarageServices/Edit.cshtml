@@ -1,0 +1,24 @@
+@model GarageService
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ ViewData["Title"] = Model.Id == 0 ? UiText.Get("New garage service") : UiText.Get("Edit garage service"); }
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index">@UiText.Get("Back to list")</a></div>
+<form asp-action="Edit" method="post" class="form-panel" data-enter-next data-master-keyboard>
+    <div asp-validation-summary="All" class="validation"></div>
+    <input asp-for="Id" type="hidden">
+    <input type="hidden" name="RowVersion" value="@(Model.RowVersion == null ? "" : Convert.ToBase64String(Model.RowVersion))">
+    <div class="form-grid">
+        <div class="field"><label asp-for="Code">@UiText.Get("Service code")</label>@await Component.InvokeAsync("MasterCodePreview", new { scope = "GarageServices", creating = Model.Id == 0, code = Model.Code, kind = (LookupKind?)null })<span asp-validation-for="Code"></span></div>
+        <div class="field"><label asp-for="Name">@UiText.Get("Service name")</label><input asp-for="Name" type="text" maxlength="150" required><span asp-validation-for="Name"></span></div>
+        <div class="field"><label asp-for="ArabicName">@UiText.Get("Arabic name")</label><input asp-for="ArabicName" type="text" maxlength="150"><span asp-validation-for="ArabicName"></span></div>
+        <div class="field"><label asp-for="Module">@UiText.Get("Service module")</label><select asp-for="Module" required><option value="">@UiText.Get("Select service module")</option>@foreach (var option in Html.GetEnumSelectList<GarageServiceModule>().Where(x => ((GarageServiceModule[])ViewData["EnabledServices"]!).Contains((GarageServiceModule)int.Parse(x.Value)))) { <option value="@option.Value">@UiText.Get(option.Text)</option> }</select><span asp-validation-for="Module"></span></div>
+        <div class="field"><label asp-for="MobileChargeType">@UiText.Pick("Mobile charge type (mobile garage only)","نوع رسوم الورشة المتنقلة فقط")</label><select asp-for="MobileChargeType"><option value="0">@UiText.Pick("Not applicable","لا ينطبق")</option>@for(var type=1;type<=3;type++){<option value="@type">@MobileChargeText.Label(type)</option>}</select><span asp-validation-for="MobileChargeType"></span><small>@UiText.Pick("Use separate service masters for call-out, travel and on-site work; existing estimates keep their saved type.","استخدم خدمات مستقلة لرسوم الزيارة والتنقل والعمل الميداني؛ تحتفظ التقديرات السابقة بنوعها.")</small></div>
+        <div class="field"><label asp-for="LabourCharge">@UiText.Get("Labour charge (KD)")</label><input asp-for="LabourCharge" required type="number" step="0.001" min="0" max="999999999999999.999"><span asp-validation-for="LabourCharge"></span></div>
+        <div class="field"><label asp-for="ServicePrice">@UiText.Get("Service price (KD)")</label><input asp-for="ServicePrice" required type="number" step="0.001" min="0" max="999999999999999.999"><span asp-validation-for="ServicePrice"></span></div>
+        <div class="field"><label asp-for="EstimatedMinutes">@UiText.Get("Estimated minutes")</label><input asp-for="EstimatedMinutes" required type="number" step="1" min="0" max="100000"><span asp-validation-for="EstimatedMinutes"></span></div>
+        <div class="field"><label asp-for="WarrantyDays">@UiText.Get("Warranty days")</label><input asp-for="WarrantyDays" required type="number" step="1" min="0" max="36500"><span asp-validation-for="WarrantyDays"></span></div>
+        @if(Model.Id==0 || await Access.CanAsync("GarageServices","Delete"))
+        {<label class="check-field"><input asp-for="Active"> @UiText.Get("Active")</label>}
+        else{<input asp-for="Active" type="hidden"><span>@UiText.Get("Status"): @(Model.Active?UiText.Get("Active"):UiText.Get("Inactive"))</span>}
+    </div>
+    <div class="form-actions"><button type="submit" class="button primary">@UiText.Get("Save")</button><a class="button secondary" asp-action="Index">@UiText.Get("Cancel")</a></div>
+</form>

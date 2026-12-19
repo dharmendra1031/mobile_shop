@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="A record with this unique code or identifier already exists." xml:space="preserve"><value>يوجد سجل بهذا الرمز أو المعرف الفريد.</value></data>
+  <data name="AC / Air Conditioning" xml:space="preserve"><value>تكييف الهواء</value></data>
+  <data name="Active" xml:space="preserve"><value>نشط</value></data>
+  <data name="Address" xml:space="preserve"><value>العنوان</value></data>
+  <data name="Alternate part number" xml:space="preserve"><value>رقم القطعة البديل</value></data>
+  <data name="Arabic name" xml:space="preserve"><value>الاسم بالعربية</value></data>
+  <data name="Back to list" xml:space="preserve"><value>العودة إلى القائمة</value></data>
+  <data name="Back to masters" xml:space="preserve"><value>العودة إلى البيانات الأساسية</value></data>
+  <data name="Barcode (blank = generate)" xml:space="preserve"><value>الباركود (اتركه فارغاً للتوليد)</value></data>
+  <data name="Barcode type" xml:space="preserve"><value>نوع الباركود</value></data>
+  <data name="Battery" xml:space="preserve"><value>البطاريات</value></data>
+  <data name="Body &amp; Paint" xml:space="preserve"><value>الهيكل والطلاء</value></data>
+  <data name="Branch name" xml:space="preserve"><value>اسم الفرع</value></data>
+  <data name="Branches" xml:space="preserve"><value>الفروع</value></data>
+  <data name="Brand" xml:space="preserve"><value>العلامة التجارية</value></data>
+  <data name="Brands" xml:space="preserve"><value>العلامات التجارية</value></data>
+  <data name="Cancel" xml:space="preserve"><value>إلغاء</value></data>
+  <data name="Car Wash &amp; Detailing" xml:space="preserve"><value>غسيل وتلميع السيارات</value></data>
+  <data name="Category" xml:space="preserve"><value>الفئة</value></data>
+  <data name="Code" xml:space="preserve"><value>الرمز</value></data>
+  <data name="Colour" xml:space="preserve"><value>اللون</value></data>
+  <data name="Commission (%)" xml:space="preserve"><value>العمولة (%)</value></data>
+  <data name="Company name" xml:space="preserve"><value>اسم الشركة</value></data>
+  <data name="Company setup" xml:space="preserve"><value>إعداد الشركة</value></data>
+  <data name="Computer Diagnosis" xml:space="preserve"><value>التشخيص بالحاسوب</value></data>
+  <data name="Contact person" xml:space="preserve"><value>جهة الاتصال</value></data>
+  <data name="Credit limit (KD)" xml:space="preserve"><value>حد الائتمان (د.ك)</value></data>
+  <data name="Current KM" xml:space="preserve"><value>المسافة الحالية بالكيلومتر</value></data>
+  <data name="Customer" xml:space="preserve"><value>العميل</value></data>
+  <data name="Customer code" xml:space="preserve"><value>رمز العميل</value></data>
+  <data name="Customer management is disabled. Existing customer association is retained." xml:space="preserve"><value>إدارة العملاء معطلة. تم الاحتفاظ بارتباط العميل الحالي.</value></data>
+  <data name="Customer name" xml:space="preserve"><value>اسم العميل</value></data>
+  <data name="Customers" xml:space="preserve"><value>العملاء</value></data>
+  <data name="Discounts" xml:space="preserve"><value>الخصومات</value></data>
+  <data name="Edit" xml:space="preserve"><value>تعديل</value></data>
+  <data name="Edit branch" xml:space="preserve"><value>تعديل الفرع</value></data>
+  <data name="Edit customer" xml:space="preserve"><value>تعديل العميل</value></data>
+  <data name="Edit garage service" xml:space="preserve"><value>تعديل خدمة الورشة</value></data>
+  <data name="Edit product" xml:space="preserve"><value>تعديل المنتج</value></data>
+  <data name="Edit supplier" xml:space="preserve"><value>تعديل المورد</value></data>
+  <data name="Edit technician" xml:space="preserve"><value>تعديل الفني</value></data>
+  <data name="Edit vehicle" xml:space="preserve"><value>تعديل المركبة</value></data>
+  <data name="Electrical" xml:space="preserve"><value>الكهرباء</value></data>
+  <data name="Email" xml:space="preserve"><value>البريد الإلكتروني</value></data>
+  <data name="Emergency / Mobile Garage" xml:space="preserve"><value>الطوارئ والورشة المتنقلة</value></data>
+  <data name="Engine number" xml:space="preserve"><value>رقم المحرك</value></data>
+  <data name="Estimated minutes" xml:space="preserve"><value>المدة المقدرة بالدقائق</value></data>
+  <data name="Expense categories" xml:space="preserve"><value>فئات المصروفات</value></data>
+  <data name="Garage services" xml:space="preserve"><value>خدمات الورشة</value></data>
+  <data name="General Car Service" xml:space="preserve"><value>صيانة السيارات العامة</value></data>
+  <data name="Insurance expiry" xml:space="preserve"><value>انتهاء التأمين</value></data>
+  <data name="Labour charge (KD)" xml:space="preserve"><value>أجرة العمل (د.ك)</value></data>
+  <data name="Lookup" xml:space="preserve"><value>البيانات المرجعية</value></data>
+  <data name="Make" xml:space="preserve"><value>الماركة</value></data>
+  <data name="Maximum stock" xml:space="preserve"><value>الحد الأقصى للمخزون</value></data>
+  <data name="Mechanical" xml:space="preserve"><value>الميكانيكا</value></data>
+  <data name="Minimum stock" xml:space="preserve"><value>الحد الأدنى للمخزون</value></data>
+  <data name="Mobile" xml:space="preserve"><value>الجوال</value></data>
+  <data name="Model" xml:space="preserve"><value>الطراز</value></data>
+  <data name="Name" xml:space="preserve"><value>الاسم</value></data>
+  <data name="New" xml:space="preserve"><value>جديد</value></data>
+  <data name="New branch" xml:space="preserve"><value>فرع جديد</value></data>
+  <data name="New customer" xml:space="preserve"><value>عميل جديد</value></data>
+  <data name="New garage service" xml:space="preserve"><value>خدمة ورشة جديدة</value></data>
+  <data name="New product" xml:space="preserve"><value>منتج جديد</value></data>
+  <data name="New supplier" xml:space="preserve"><value>مورد جديد</value></data>
+  <data name="New technician" xml:space="preserve"><value>فني جديد</value></data>
+  <data name="New vehicle" xml:space="preserve"><value>مركبة جديدة</value></data>
+  <data name="No matching records." xml:space="preserve"><value>لا توجد سجلات مطابقة.</value></data>
+  <data name="Notes" xml:space="preserve"><value>ملاحظات</value></data>
+  <data name="OEM number" xml:space="preserve"><value>رقم القطعة الأصلي</value></data>
+  <data name="Parent" xml:space="preserve"><value>الأصل</value></data>
+  <data name="Payment terms" xml:space="preserve"><value>شروط الدفع</value></data>
+  <data name="Payment types" xml:space="preserve"><value>طرق الدفع</value></data>
+  <data name="Phone" xml:space="preserve"><value>الهاتف</value></data>
+  <data name="Product categories" xml:space="preserve"><value>فئات المنتجات</value></data>
+  <data name="Product name" xml:space="preserve"><value>اسم المنتج</value></data>
+  <data name="Product subcategories" xml:space="preserve"><value>الفئات الفرعية للمنتجات</value></data>
+  <data name="Products" xml:space="preserve"><value>المنتجات</value></data>
+  <data name="Purchase price (KD)" xml:space="preserve"><value>سعر الشراء (د.ك)</value></data>
+  <data name="Rate (%)" xml:space="preserve"><value>النسبة (%)</value></data>
+  <data name="Record #" xml:space="preserve"><value>السجل رقم</value></data>
+  <data name="Record saved." xml:space="preserve"><value>تم حفظ السجل.</value></data>
+  <data name="Refine search for more results." xml:space="preserve"><value>حدد البحث للحصول على نتائج إضافية.</value></data>
+  <data name="Registration expiry" xml:space="preserve"><value>انتهاء التسجيل</value></data>
+  <data name="Save" xml:space="preserve"><value>حفظ</value></data>
+  <data name="Search" xml:space="preserve"><value>بحث</value></data>
+  <data name="Search code or name" xml:space="preserve"><value>بحث بالرمز أو الاسم</value></data>
+  <data name="Select" xml:space="preserve"><value>اختر</value></data>
+  <data name="Select service module" xml:space="preserve"><value>اختر وحدة الخدمة</value></data>
+  <data name="Selling price (KD)" xml:space="preserve"><value>سعر البيع (د.ك)</value></data>
+  <data name="Service code" xml:space="preserve"><value>رمز الخدمة</value></data>
+  <data name="Service module" xml:space="preserve"><value>وحدة الخدمة</value></data>
+  <data name="Service name" xml:space="preserve"><value>اسم الخدمة</value></data>
+  <data name="Service price (KD)" xml:space="preserve"><value>سعر الخدمة (د.ك)</value></data>
+  <data name="SKU / item code" xml:space="preserve"><value>رمز الصنف</value></data>
+  <data name="Specialization" xml:space="preserve"><value>التخصص</value></data>
+  <data name="Subcategory" xml:space="preserve"><value>الفئة الفرعية</value></data>
+  <data name="Supplier" xml:space="preserve"><value>المورد</value></data>
+  <data name="Supplier code" xml:space="preserve"><value>رمز المورد</value></data>
+  <data name="Supplier name / company" xml:space="preserve"><value>اسم المورد / الشركة</value></data>
+  <data name="Suppliers" xml:space="preserve"><value>الموردون</value></data>
+  <data name="Tax / VAT" xml:space="preserve"><value>الضريبة / القيمة المضافة</value></data>
+  <data name="Tax number" xml:space="preserve"><value>الرقم الضريبي</value></data>
+  <data name="Technician code" xml:space="preserve"><value>رمز الفني</value></data>
+  <data name="Technician name" xml:space="preserve"><value>اسم الفني</value></data>
+  <data name="Technicians" xml:space="preserve"><value>الفنيون</value></data>
+  <data name="This code already exists." xml:space="preserve"><value>هذا الرمز موجود بالفعل.</value></data>
+  <data name="This record has changed. Reopen it before saving." xml:space="preserve"><value>تم تعديل السجل. أعد فتحه قبل الحفظ.</value></data>
+  <data name="Tyre / Wheel" xml:space="preserve"><value>الإطارات والعجلات</value></data>
+  <data name="Unable to load records. Try searching again." xml:space="preserve"><value>تعذر تحميل السجلات. حاول البحث مرة أخرى.</value></data>
+  <data name="Unit" xml:space="preserve"><value>الوحدة</value></data>
+  <data name="Units" xml:space="preserve"><value>الوحدات</value></data>
+  <data name="Variant" xml:space="preserve"><value>الفئة</value></data>
+  <data name="Vehicle compatibility" xml:space="preserve"><value>توافق المركبات</value></data>
+  <data name="Vehicle makes" xml:space="preserve"><value>ماركات المركبات</value></data>
+  <data name="Vehicle models" xml:space="preserve"><value>طرازات المركبات</value></data>
+  <data name="Vehicle registration number" xml:space="preserve"><value>رقم تسجيل المركبة</value></data>
+  <data name="Vehicles" xml:space="preserve"><value>المركبات</value></data>
+  <data name="VIN / chassis number" xml:space="preserve"><value>رقم الهيكل</value></data>
+  <data name="Warranty days" xml:space="preserve"><value>أيام الضمان</value></data>
+  <data name="WhatsApp" xml:space="preserve"><value>واتساب</value></data>
+  <data name="Year" xml:space="preserve"><value>السنة</value></data>
+  <data name="Overview" xml:space="preserve"><value>نظرة عامة</value></data>
+  <data name="WORKSPACE / OVERVIEW" xml:space="preserve"><value>مساحة العمل / نظرة عامة</value></data>
+  <data name="Workshop overview" xml:space="preserve"><value>نظرة عامة على الورشة</value></data>
+  <data name="Garage operations and spare parts in one workspace." xml:space="preserve"><value>عمليات الورشة وقطع الغيار في مساحة عمل واحدة.</value></data>
+  <data name="Setup in progress" xml:space="preserve"><value>الإعداد جارٍ</value></data>
+  <data name="GARAGE &amp; AUTO SPARE PARTS" xml:space="preserve"><value>الورشة وقطع غيار السيارات</value></data>
+  <data name="Built for the automotive business." xml:space="preserve"><value>مصمم لأعمال السيارات.</value></data>
+  <data name="Manage workshop services, spare parts and billing through a single configurable system." xml:space="preserve"><value>إدارة خدمات الورشة وقطع الغيار والفواتير من خلال نظام واحد قابل للتكوين.</value></data>
+  <data name="KUWAIT · AUTOMOTIVE ERP" xml:space="preserve"><value>الكويت · نظام إدارة السيارات</value></data>
+  <data name="Available workspaces" xml:space="preserve"><value>مساحات العمل المتاحة</value></data>
+  <data name="User management" xml:space="preserve"><value>إدارة المستخدمين</value></data>
+  <data name="Accounts and branch assignments" xml:space="preserve"><value>الحسابات وتعيينات الفروع</value></data>
+  <data name="Roles &amp; permissions" xml:space="preserve"><value>الأدوار والصلاحيات</value></data>
+  <data name="Manage action access" xml:space="preserve"><value>إدارة صلاحيات الإجراءات</value></data>
+  <data name="Business modules" xml:space="preserve"><value>وحدات الأعمال</value></data>
+  <data name="Configure active modules" xml:space="preserve"><value>إعداد الوحدات المفعلة</value></data>
+  <data name="Master setup" xml:space="preserve"><value>إعداد البيانات الأساسية</value></data>
+  <data name="Authorized reference data" xml:space="preserve"><value>البيانات المرجعية المصرح بها</value></data>
+  <data name="Users" xml:space="preserve"><value>المستخدمون</value></data>
+  <data name="ADMINISTRATION" xml:space="preserve"><value>الإدارة</value></data>
+  <data name="New user" xml:space="preserve"><value>مستخدم جديد</value></data>
+  <data name="Edit user" xml:space="preserve"><value>تعديل المستخدم</value></data>
+  <data name="+ New user" xml:space="preserve"><value>+ مستخدم جديد</value></data>
+  <data name="Search user name" xml:space="preserve"><value>بحث باسم المستخدم</value></data>
+  <data name="Clear" xml:space="preserve"><value>مسح</value></data>
+  <data name="User name" xml:space="preserve"><value>اسم المستخدم</value></data>
+  <data name="Status" xml:space="preserve"><value>الحالة</value></data>
+  <data name="Action" xml:space="preserve"><value>الإجراء</value></data>
+  <data name="Inactive" xml:space="preserve"><value>غير نشط</value></data>
+  <data name="Protected admin" xml:space="preserve"><value>مدير محمي</value></data>
+  <data name="No users found." xml:space="preserve"><value>لا يوجد مستخدمون.</value></data>
+  <data name="Previous" xml:space="preserve"><value>السابق</value></data>
+  <data name="Next" xml:space="preserve"><value>التالي</value></data>
+  <data name="Page" xml:space="preserve"><value>صفحة</value></data>
+  <data name="Roles and permissions" xml:space="preserve"><value>الأدوار والصلاحيات</value></data>
+  <data name="+ New role" xml:space="preserve"><value>+ دور جديد</value></data>
+  <data name="Role" xml:space="preserve"><value>الدور</value></data>
+  <data name="Super Admin (protected)" xml:space="preserve"><value>مدير النظام (محمي)</value></data>
+  <data name="Permissions" xml:space="preserve"><value>الصلاحيات</value></data>
+  <data name="System administrator" xml:space="preserve"><value>مدير النظام</value></data>
+  <data name="Back to users" xml:space="preserve"><value>العودة إلى المستخدمين</value></data>
+  <data name="Select a role" xml:space="preserve"><value>اختر دوراً</value></data>
+  <data name="Password" xml:space="preserve"><value>كلمة المرور</value></data>
+  <data name="New password (optional)" xml:space="preserve"><value>كلمة مرور جديدة (اختياري)</value></data>
+  <data name="Allowed branches" xml:space="preserve"><value>الفروع المسموح بها</value></data>
+  <data name="Assign at least one active branch. Shared company-wide masters require explicit role permissions; future transactions must enforce branch access." xml:space="preserve"><value>عيّن فرعاً نشطاً واحداً على الأقل. تتطلب البيانات المشتركة صلاحيات صريحة، وتخضع المعاملات لصلاحيات الفروع.</value></data>
+  <data name="Save user" xml:space="preserve"><value>حفظ المستخدم</value></data>
+  <data name="New role" xml:space="preserve"><value>دور جديد</value></data>
+  <data name="Role permissions" xml:space="preserve"><value>صلاحيات الدور</value></data>
+  <data name="Back to roles" xml:space="preserve"><value>العودة إلى الأدوار</value></data>
+  <data name="Role name" xml:space="preserve"><value>اسم الدور</value></data>
+  <data name="Grant only the actions this role needs. Add and Edit require View. Disabled business modules remain inaccessible." xml:space="preserve"><value>امنح الإجراءات اللازمة فقط. تتطلب الإضافة والتعديل صلاحية العرض. لا يمكن الوصول إلى الوحدات المعطلة.</value></data>
+  <data name="Module" xml:space="preserve"><value>الوحدة</value></data>
+  <data name="View" xml:space="preserve"><value>عرض</value></data>
+  <data name="Add" xml:space="preserve"><value>إضافة</value></data>
+  <data name="Settings" xml:space="preserve"><value>الإعدادات</value></data>
+  <data name="Save role" xml:space="preserve"><value>حفظ الدور</value></data>
+  <data name="Delete, Approve, Post / Finalize, Print and Export will be added with their corresponding implemented workflows." xml:space="preserve"><value>ستضاف صلاحيات الحذف والموافقة والترحيل والطباعة والتصدير عند تنفيذ إجراءاتها.</value></data>
+  <data name="Suggested business roles:" xml:space="preserve"><value>الأدوار المقترحة:</value></data>
+  <data name="New roles receive no permissions by default." xml:space="preserve"><value>لا تُمنح الأدوار الجديدة أي صلاحيات افتراضياً.</value></data>
+  <data name="Branch Manager" xml:space="preserve"><value>مدير الفرع</value></data>
+  <data name="Service Advisor" xml:space="preserve"><value>مستشار الخدمة</value></data>
+  <data name="Technician" xml:space="preserve"><value>فني</value></data>
+  <data name="Spare Parts Sales" xml:space="preserve"><value>مبيعات قطع الغيار</value></data>
+  <data name="Storekeeper" xml:space="preserve"><value>أمين المخزن</value></data>
+  <data name="Cashier" xml:space="preserve"><value>أمين الصندوق</value></data>
+  <data name="Accountant" xml:space="preserve"><value>محاسب</value></data>
+  <data name="Change password" xml:space="preserve"><value>تغيير كلمة المرور</value></data>
+  <data name="Current password" xml:space="preserve"><value>كلمة المرور الحالية</value></data>
+  <data name="New password" xml:space="preserve"><value>كلمة المرور الجديدة</value></data>
+  <data name="Confirm new password" xml:space="preserve"><value>تأكيد كلمة المرور الجديدة</value></data>
+  <data name="Login history" xml:space="preserve"><value>سجل تسجيل الدخول</value></data>
+  <data name="Time (UTC)" xml:space="preserve"><value>الوقت (UTC)</value></data>
+  <data name="User" xml:space="preserve"><value>المستخدم</value></data>
+  <data name="Branch" xml:space="preserve"><value>الفرع</value></data>
+  <data name="Result" xml:space="preserve"><value>النتيجة</value></data>
+  <data name="Signed in" xml:space="preserve"><value>تم تسجيل الدخول</value></data>
+  <data name="Rejected" xml:space="preserve"><value>مرفوض</value></data>
+  <data name="No login attempts recorded." xml:space="preserve"><value>لا توجد محاولات تسجيل دخول.</value></data>
+  <data name="Older attempts" xml:space="preserve"><value>المحاولات الأقدم</value></data>
+  <data name="Company settings" xml:space="preserve"><value>إعدادات الشركة</value></data>
+  <data name="Branch master" xml:space="preserve"><value>بيانات الفروع</value></data>
+  <data name="Customer master" xml:space="preserve"><value>بيانات العملاء</value></data>
+  <data name="Supplier master" xml:space="preserve"><value>بيانات الموردين</value></data>
+  <data name="Product master" xml:space="preserve"><value>بيانات المنتجات</value></data>
+  <data name="Vehicle master" xml:space="preserve"><value>بيانات المركبات</value></data>
+  <data name="Garage service master" xml:space="preserve"><value>بيانات خدمات الورشة</value></data>
+  <data name="Business module settings" xml:space="preserve"><value>إعدادات وحدات الأعمال</value></data>
+  <data name="User saved." xml:space="preserve"><value>تم حفظ المستخدم.</value></data>
+  <data name="Role saved." xml:space="preserve"><value>تم حفظ الدور.</value></data>
+  <data name="Password changed. Sign in with your new password." xml:space="preserve"><value>تم تغيير كلمة المرور. سجل الدخول بكلمة المرور الجديدة.</value></data>
+  <data name="Module settings saved." xml:space="preserve"><value>تم حفظ إعدادات الوحدات.</value></data>
+  <data name="Unable to sign in. Check your credentials or try again later." xml:space="preserve"><value>تعذر تسجيل الدخول. تحقق من بيانات الدخول أو حاول لاحقاً.</value></data>
+  <data name="Choose a different password." xml:space="preserve"><value>اختر كلمة مرور مختلفة.</value></data>
+  <data name="Select a branch." xml:space="preserve"><value>اختر فرعاً.</value></data>
+  <data name="Select a non-administrator role." xml:space="preserve"><value>اختر دوراً غير إداري.</value></data>
+  <data name="Enter a password for the new account." xml:space="preserve"><value>أدخل كلمة مرور للحساب الجديد.</value></data>
+  <data name="Select at least one active branch." xml:space="preserve"><value>اختر فرعاً نشطاً واحداً على الأقل.</value></data>
+  <data name="Account changed. Reopen it before saving." xml:space="preserve"><value>تم تعديل الحساب. أعد فتحه قبل الحفظ.</value></data>
+  <data name="Enter a role name." xml:space="preserve"><value>أدخل اسم الدور.</value></data>
+  <data name="This name is reserved for the system administrator." xml:space="preserve"><value>هذا الاسم محجوز لمدير النظام.</value></data>
+  <data name="An unknown permission was submitted." xml:space="preserve"><value>تم إرسال صلاحية غير معروفة.</value></data>
+  <data name="Role changed. Reopen it before saving." xml:space="preserve"><value>تم تعديل الدور. أعد فتحه قبل الحفظ.</value></data>
+  <data name="{0} is required." xml:space="preserve"><value>الحقل {0} مطلوب.</value></data>
+  <data name="{0} must be at most {1} characters." xml:space="preserve"><value>يجب ألا يتجاوز الحقل {0} عدد {1} حرفاً.</value></data>
+  <data name="{0} must be between {2} and {1} characters." xml:space="preserve"><value>يجب أن يكون طول الحقل {0} بين {2} و{1} حرفاً.</value></data>
+  <data name="{0} must be between {1} and {2}." xml:space="preserve"><value>يجب أن تكون قيمة {0} بين {1} و{2}.</value></data>
+  <data name="{0} is not a valid email address." xml:space="preserve"><value>الحقل {0} ليس بريداً إلكترونياً صالحاً.</value></data>
+  <data name="{0} must match {1}." xml:space="preserve"><value>يجب أن يتطابق {0} مع {1}.</value></data>
+  <data name="A value is required." xml:space="preserve"><value>القيمة مطلوبة.</value></data>
+  <data name="The value is invalid." xml:space="preserve"><value>القيمة غير صالحة.</value></data>
+  <data name="{0} must be a number." xml:space="preserve"><value>يجب أن يكون {0} رقماً.</value></data>
+  <data name="Automotive ERP" xml:space="preserve"><value>نظام إدارة أعمال السيارات</value></data>
+  <data name="Combined operations" xml:space="preserve"><value>الورشة وقطع الغيار</value></data>
+  <data name="Workshop operations" xml:space="preserve"><value>عمليات الورشة</value></data>
+  <data name="Spare parts operations" xml:space="preserve"><value>عمليات قطع الغيار</value></data>
+  <data name="Business setup" xml:space="preserve"><value>إعداد الأعمال</value></data>
+  <data name="Workshop and auto spare parts management." xml:space="preserve"><value>إدارة الورشة وقطع غيار السيارات.</value></data>
+  <data name="Vehicle and workshop service management." xml:space="preserve"><value>إدارة المركبات وخدمات الورشة.</value></data>
+  <data name="Auto spare parts and counter business management." xml:space="preserve"><value>إدارة قطع غيار السيارات ومبيعات نقاط البيع.</value></data>
+  <data name="Configure your business workspace." xml:space="preserve"><value>إعداد مساحة عمل شركتك.</value></data>
+  <data name="One system. Your business." xml:space="preserve"><value>نظام واحد لأعمالك.</value></data>
+  <data name="Welcome back" xml:space="preserve"><value>مرحباً بعودتك</value></data>
+  <data name="Sign in to your business workspace." xml:space="preserve"><value>سجل الدخول إلى مساحة عمل شركتك.</value></data>
+  <data name="Signing in…" xml:space="preserve"><value>جارٍ تسجيل الدخول…</value></data>
+  <data name="Business overview" xml:space="preserve"><value>نظرة عامة على الأعمال</value></data>
+  <data name="Toggle navigation" xml:space="preserve"><value>تبديل القائمة</value></data>
+  <data name="Company logo" xml:space="preserve"><value>شعار الشركة</value></data>
+  <data name="Remove logo" xml:space="preserve"><value>إزالة الشعار</value></data>
+  <data name="PNG only, up to 256 KB and 1024 × 1024 pixels." xml:space="preserve"><value>ملف PNG فقط، حتى 256 كيلوبايت و1024 × 1024 بكسل.</value></data>
+  <data name="Choose one PNG logo, maximum 256 KB." xml:space="preserve"><value>اختر شعار PNG واحداً، بحد أقصى 256 كيلوبايت.</value></data>
+  <data name="Invalid PNG logo. Maximum dimensions are 1024 × 1024." xml:space="preserve"><value>شعار PNG غير صالح. الأبعاد القصوى 1024 × 1024.</value></data>
+  <data name="Company details already exist. Reopen the page." xml:space="preserve"><value>بيانات الشركة موجودة بالفعل. أعد فتح الصفحة.</value></data>
+  <data name="Company details saved." xml:space="preserve"><value>تم حفظ بيانات الشركة.</value></data>
+  <data name="Access denied." xml:space="preserve"><value>تم رفض الوصول.</value></data>
+  <data name="Select the modules required by your business. Only implemented features are available." xml:space="preserve"><value>اختر الوحدات المطلوبة لنشاط شركتك. تتوفر الميزات التي تم تنفيذها فقط.</value></data>
+  <data name="Auto Spare Parts" xml:space="preserve"><value>قطع غيار السيارات</value></data>
+  <data name="Garage / Workshop" xml:space="preserve"><value>الورشة</value></data>
+  <data name="Inventory" xml:space="preserve"><value>المخزون</value></data>
+  <data name="Purchase" xml:space="preserve"><value>المشتريات</value></data>
+  <data name="Sales / POS" xml:space="preserve"><value>المبيعات ونقاط البيع</value></data>
+  <data name="Vehicle" xml:space="preserve"><value>المركبات</value></data>
+  <data name="Accounting" xml:space="preserve"><value>الحسابات</value></data>
+  <data name="Reports" xml:space="preserve"><value>التقارير</value></data>
+  <data name="WhatsApp / SMS" xml:space="preserve"><value>واتساب / الرسائل النصية</value></data>
+  <data name="Enable" xml:space="preserve"><value>تفعيل</value></data>
+  <data name="Garage service modules" xml:space="preserve"><value>وحدات خدمات الورشة</value></data>
+  <data name="Switch Garage / Workshop on to enable individual services. Turning Garage off also turns these services off." xml:space="preserve"><value>فعّل الورشة لتتمكن من تفعيل الخدمات. يؤدي تعطيل الورشة إلى تعطيل هذه الخدمات.</value></data>
+  <data name="Save settings" xml:space="preserve"><value>حفظ الإعدادات</value></data>
+  <data name="Stock" xml:space="preserve"><value>المخزون</value></data>
+  <data name="PurchaseQuote" xml:space="preserve"><value>عرض سعر شراء</value></data>
+  <data name="PurchaseOrder" xml:space="preserve"><value>أمر شراء</value></data>
+  <data name="Receipt" xml:space="preserve"><value>استلام</value></data>
+  <data name="PurchaseInvoice" xml:space="preserve"><value>فاتورة شراء</value></data>
+  <data name="PurchaseReturn" xml:space="preserve"><value>مرتجع شراء</value></data>
+  <data name="SalesQuote" xml:space="preserve"><value>عرض سعر بيع</value></data>
+  <data name="Invoice" xml:space="preserve"><value>فاتورة بيع</value></data>
+  <data name="SalesReturn" xml:space="preserve"><value>مرتجع بيع</value></data>
+  <data name="JobCard" xml:space="preserve"><value>بطاقة عمل</value></data>
+  <data name="Payment" xml:space="preserve"><value>دفعة</value></data>
+  <data name="Expense" xml:space="preserve"><value>مصروف</value></data>
+  <data name="Thermal58" xml:space="preserve"><value>حراري 58 مم</value></data>
+  <data name="Thermal80" xml:space="preserve"><value>حراري 80 مم</value></data>
+  <data name="Barcode" xml:space="preserve"><value>باركود</value></data>
+  <data name="General settings saved" xml:space="preserve"><value>تم حفظ الإعدادات العامة</value></data>
+  <data name="Document numbering saved" xml:space="preserve"><value>تم حفظ ترقيم المستندات</value></data>
+  <data name="POS terminal saved" xml:space="preserve"><value>تم حفظ جهاز نقطة البيع</value></data>
+  <data name="Print profile saved" xml:space="preserve"><value>تم حفظ ملف الطباعة</value></data>
+  <data name="The next number cannot be decreased." xml:space="preserve"><value>لا يمكن تخفيض الرقم التالي.</value></data>
+  <data name="Settings changed. Reload and retry." xml:space="preserve"><value>تم تعديل الإعدادات. أعد تحميل الصفحة وحاول مرة أخرى.</value></data>
+  <data name="A setting with this code already exists." xml:space="preserve"><value>يوجد إعداد بهذا الرمز بالفعل.</value></data>
+  <data name="3 decimal places" xml:space="preserve"><value>ثلاث منازل عشرية</value></data>
+  <data name="Spare parts quotations" xml:space="preserve"><value>عروض أسعار قطع الغيار</value></data>
+  <data name="Civil ID must contain exactly 12 digits." xml:space="preserve"><value>يجب أن يتكون الرقم المدني من ١٢ رقمًا بالضبط.</value></data>
+</root>

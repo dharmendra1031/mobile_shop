@@ -1,0 +1,33 @@
+@model JobCardInput
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("New job card","بطاقة عمل جديدة"); var settings=(await Access.SettingsAsync())!; var selections=(IReadOnlyList<RequestedServiceRow>)ViewData["IntakeSelections"]!;}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index">@UiText.Get("Cancel")</a></div>
+<form asp-action="Create" method="post" class="form-panel" data-enter-next>
+    <div asp-validation-summary="All" class="validation"></div><input asp-for="Token" type="hidden">
+    <input asp-for="BookingId" type="hidden"><input type="hidden" name="BookingVersion" value="@(Model.BookingVersion is null?"":Convert.ToBase64String(Model.BookingVersion))">
+    @if(Model.BookingId.HasValue){<p class="muted">@UiText.Pick("Converting booking","تحويل الحجز") #@Model.BookingId. @UiText.Pick("The customer and vehicle must remain the same.","يجب أن يبقى العميل والمركبة دون تغيير.")</p>}
+    <input asp-for="OriginalJobId" type="hidden"><input asp-for="ReturnId" type="hidden"><input asp-for="ReturnLineId" type="hidden">
+    @if(Model.OriginalJobId.HasValue){
+    <p class="muted">@(Model.ReturnId.HasValue?UiText.Pick("Replacement after posted credit","استبدال بعد مرتجع مرحل"):UiText.Pick("Additional work after delivery","عمل إضافي بعد التسليم")) — <a asp-action="Details" asp-route-id="@Model.OriginalJobId">@UiText.Pick("Original job","العمل الأصلي")</a>. @UiText.Pick("Use the same customer and applicable vehicle. The new approved estimate creates its own invoice; the original is not edited. Physical parts return remains a separate confirmed stock receipt.","استخدم العميل والمركبة المعنية نفسيهما. ينشئ التقدير الجديد المعتمد فاتورة مستقلة دون تعديل الأصل. يبقى إرجاع القطع الفعلي استلام مخزون منفصلاً ومؤكداً.")</p>
+    <div class="field"><label asp-for="SupplementReason">@UiText.Pick("Additional work / replacement reason","سبب العمل الإضافي أو الاستبدال")</label><input asp-for="SupplementReason" maxlength="250" required></div>}
+    <div class="form-grid">
+        <partial name="_ReferenceField" model='new ReferenceField("CustomerId","Customer","JobCustomer",Model.CustomerId,true)' />
+        @if((await Access.SettingsAsync())?.Vehicle==true)
+        {
+        <partial name="_ReferenceField" model='new ReferenceField("VehicleId","Vehicle","JobVehicle",Model.VehicleId,true,"CustomerId")' />
+        <div class="field"><label asp-for="Km">@UiText.Pick("KM reading","قراءة العداد")</label><input asp-for="Km" type="number" min="0" required></div>
+        <div class="field"><label asp-for="FuelLevel">@UiText.Pick("Fuel level","مستوى الوقود")</label><select asp-for="FuelLevel"><option value="0">0%</option><option value="1">25%</option><option value="2">50%</option><option value="3">75%</option><option value="4">100%</option></select></div>
+        }
+        @foreach(var module in settings.EnabledServices()){
+        <div class="field reference-field" data-reference="JobService" data-module="@((int)module)" data-url="@Url.Action("Search","References")" data-error="@UiText.Get("Unable to load records. Try searching again.")">
+            <label for="intake-service-@((int)module)">@WorkshopReportPage.ModuleLabel(module)</label>
+            <select id="intake-service-@((int)module)" name="SelectedServiceIds" multiple data-search-multiple>
+            @foreach(var service in selections.Where(x=>x.Module==(int)module)){<option value="@service.ServiceId" selected>@service.ServiceName</option>}
+            </select>
+        </div>}
+        @if(settings.CompletionTimeEnabled){<div class="field"><label asp-for="ExpectedCompletion">@UiText.Pick("Expected completion (Kuwait time)","وقت الإنجاز المتوقع (الكويت)")</label><input asp-for="ExpectedCompletion" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}"></div>}
+        <p class="muted">@UiText.Pick("Requested services are saved with estimated minutes. Review and price them in the estimate after inspection; no invoice is posted here.","تحفظ الخدمات المطلوبة مع الدقائق المقدرة. راجعها وسعرها في التقدير بعد الفحص؛ لا ترحل فاتورة هنا.")</p>
+        <div class="field wide"><label asp-for="Complaint">@UiText.Pick("Customer complaint","شكوى العميل")</label><textarea asp-for="Complaint" maxlength="1000" required="@settings.ComplaintRequired"></textarea></div>
+    </div>
+    <div class="form-actions"><button type="submit" class="button primary">@UiText.Get("Save")</button></div>
+</form>

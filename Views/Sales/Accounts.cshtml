@@ -1,0 +1,15 @@
+@model SaleAccountsPage
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Customer outstanding","مستحقات العملاء");var canPost=await Access.CanAsync("CustomerAccounts","Post");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a asp-action="Ledger" class="button secondary">@UiText.Pick("Customer ledger","كشف الحساب")</a></div>
+<section class="form-panel">
+<form method="get" asp-action="Accounts" data-enter-next><div class="form-grid"><partial name="_ReferenceField" model='new ReferenceField("customerId","Customer","AccountCustomer",Model.CustomerId)' /></div><div class="form-actions"><button class="button secondary">@UiText.Get("Search")</button></div></form>
+<h2>@UiText.Pick("Open invoice outstanding (KD)","مستحق الفواتير المفتوحة (د.ك)") @Model.Outstanding.ToString("N3")</h2>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Pick("Invoice no.","رقم الفاتورة")</th><th>@UiText.Pick("Posted date","تاريخ الترحيل")</th><th>@UiText.Get("Customer")</th><th>@UiText.Pick("Net invoice (KD)","صافي الفاتورة (د.ك)")</th><th>@UiText.Pick("Paid (KD)","المدفوع (د.ك)")</th><th>@UiText.Pick("Due (KD)","المتبقي (د.ك)")</th><th>@UiText.Get("Action")</th></tr></thead><tbody>
+@foreach(var r in Model.Rows){<tr><td>@r.Number</td><td>@r.PostedUtc.AddHours(3).ToString("dd-MM-yyyy")</td><td>@r.CustomerName</td><td>@r.NetTotal.ToString("N3")</td><td>@r.Paid.ToString("N3")</td><td>@r.Due.ToString("N3")</td><td><a class="table-link" asp-action="Ledger" asp-route-customerId="@r.CustomerId">@UiText.Pick("Ledger","كشف الحساب")</a> @if(canPost){<a class="table-link" asp-action="Receipt" asp-route-id="@r.Id">@UiText.Pick("Receive payment","قبض دفعة")</a>}</td></tr>}
+@if(Model.Rows.Count==0){<tr><td colspan="7">@UiText.Get("No records found.")</td></tr>}
+</tbody></table></div><div class="pager">
+@if(Model.Page>1){<a class="button secondary" asp-action="Accounts" asp-route-customerId="@Model.CustomerId" asp-route-page="@(Model.Page-1)">@UiText.Get("Previous")</a>}
+<span>@UiText.Get("Page") @Model.Page</span>
+@if(Model.HasNext){<a class="button secondary" asp-action="Accounts" asp-route-customerId="@Model.CustomerId" asp-route-page="@(Model.Page+1)">@UiText.Get("Next")</a>}
+</div></section>

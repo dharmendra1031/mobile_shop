@@ -1,0 +1,32 @@
+@model DiagnosticPanel
+@inject Garage_spare_parts.Data.AccessControl Access
+@{var own=await Access.IsTechnicianAsync();var edit=await Access.CanAsync("JobCards","Edit");var print=await Access.CanAsync("Reports","Print");var version=Convert.ToBase64String(Model.Version);var records=ViewData["DiagnosticRecords"] as IReadOnlyList<JobDiagnosticRow>;}
+@if(ViewData["DiagnosisSelected"] is true && records is not null)
+{
+<section class="form-panel">
+<h2>@UiText.Pick("Computer diagnosis","تشخيص الكمبيوتر")</h2>
+<p class="muted">@UiText.Pick("Manually record diagnostic tool readings and actions. This page does not connect to or control a vehicle ECU.","سجل قراءات جهاز التشخيص والإجراءات يدوياً. لا تتصل هذه الصفحة بوحدة التحكم بالمركبة ولا تتحكم بها.")</p>
+@if(edit && (own?Model.Status is >=5 and <=7:Model.Status is >=3 and <=9))
+{
+    <form asp-action="RecordDiagnostic" method="post" class="form-grid" data-enter-next>
+    <input type="hidden" name="Id" value="@Model.Id"><input type="hidden" name="Version" value="@version">
+    <div class="field"><label>@UiText.Pick("Scan stage","مرحلة الفحص")<select name="Stage" required><option value="">@UiText.Get("Select")</option>
+    @if(Model.Status<=6){<option value="1">@JobDiagnosticRow.StageLabel(1)</option>}
+    @if(Model.Status>=6){<option value="2">@JobDiagnosticRow.StageLabel(2)</option>}</select></label></div>
+    <div class="field"><label>@UiText.Pick("System","النظام")<select name="SystemType" required><option value="">@UiText.Get("Select")</option>@for(var n=1;n<=6;n++){<option value="@n">@JobDiagnosticRow.SystemLabel(n)</option>}</select></label></div>
+    <div class="field"><label>@UiText.Pick("Diagnostic trouble codes","رموز الأعطال")<input name="TroubleCodes" maxlength="250"></label></div>
+    <div class="field"><label>@UiText.Pick("Findings","النتائج")<textarea name="Findings" maxlength="1000" required></textarea></label></div>
+    <div class="field"><label>@UiText.Pick("Live data","البيانات الحية")<textarea name="LiveData" maxlength="1000"></textarea></label></div>
+    <div class="field"><label>@UiText.Pick("Reset / programming record","سجل إعادة الضبط / البرمجة")<textarea name="ProgrammingNotes" maxlength="500"></textarea></label></div>
+    <label class="check-field"><input type="checkbox" name="Cleared" value="true">@UiText.Pick("Listed codes were cleared using an external tool","تم مسح الرموز المذكورة باستخدام جهاز خارجي")</label>
+    <div><button type="submit" class="button primary">@UiText.Pick("Save diagnostic record","حفظ سجل التشخيص")</button></div>
+    </form>
+}
+<div class="table-scroll"><table class="data-table">
+<thead><tr><th>@UiText.Get("Date")</th><th>@UiText.Pick("Recorder","المسجل")</th><th>@UiText.Pick("Stage / system","المرحلة / النظام")</th><th>@UiText.Pick("Codes","الرموز")</th><th>@UiText.Pick("Findings and data","النتائج والبيانات")</th></tr></thead>
+<tbody>@foreach(var r in records){<tr><td>@MobileDispatchRow.LocalTime(r.RecordedUtc)</td><td>@r.Recorder</td><td>@JobDiagnosticRow.StageLabel(r.Stage) / @JobDiagnosticRow.SystemLabel(r.SystemType)</td><td>@r.TroubleCodes @if(r.Cleared){<div>@UiText.Pick("Cleared (recorded)","تم تسجيل المسح")</div>}</td><td><div>@r.Findings</div><div>@r.LiveData</div><div>@r.ProgrammingNotes</div></td></tr>}</tbody>
+</table></div>
+@if(records.Count==50){<p class="muted">@UiText.Pick("Showing latest 50 records.","عرض آخر ٥٠ سجلاً.")</p>}
+@if(!own && print && records.Count>0){<a class="button secondary" asp-action="PrintServiceRecord" asp-route-id="@Model.Id" asp-route-kind="diagnosis" target="_blank" rel="noopener">@UiText.Pick("Diagnostic report PDF","تقرير التشخيص PDF")</a>}
+</section>
+}

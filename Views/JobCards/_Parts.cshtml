@@ -1,0 +1,56 @@
+@model JobCardRow
+@inject Garage_spare_parts.Data.AccessControl Access
+@if(ViewData["PartsAvailability"] is IReadOnlyList<JobPartAvailability> parts && ViewData["JobPartHistory"] is IReadOnlyList<JobPartMovementRow> history && (parts.Count>0||history.Count>0))
+{
+    var posting=Model.Status is 6 or 7 && await Access.CanAsync("Inventory","Add") && await Access.CanAsync("Inventory","Post");
+    var issue=posting&&await Access.CanAsync("JobCards","Edit");
+    var reverse=posting&&await Access.CanAsync("JobCards","Approve")&&await Access.CanAsync("Inventory","Reverse");
+    var print=await Access.CanAsync("Inventory","Print");
+    var version=Convert.ToBase64String(Model.RowVersion);
+    <section class="form-panel">
+    <h2>@UiText.Pick("Required parts and net issues","القطع المطلوبة وصافي الصرف")</h2>
+    <p class="muted">@UiText.Pick("Only posted stock vouchers change inventory. Return unused parts with authorized estimate amendment, or correct an issue without reducing approved requirements. All net issued quantities must match the estimate before billing.","سندات المخزون المرحلة فقط تغير المخزون. أرجع القطع غير المستخدمة مع تعديل معتمد للتقدير أو صحح الصرف دون تقليل المتطلبات. يجب تطابق صافي الصرف مع التقدير قبل الفوترة.")</p>
+    <div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Get("Code")</th><th>@UiText.Get("Product")</th><th>@UiText.Pick("Required","مطلوب")</th><th>@UiText.Pick("Issued","مصروف")</th><th>@UiText.Pick("Returned","مرتجع")</th><th>@UiText.Pick("Net issued","صافي الصرف")</th><th>@UiText.Pick("Outstanding","متبقي")</th><th>@UiText.Pick("Available","متاح")</th><th>@UiText.Get("Action")</th></tr></thead><tbody>
+    @foreach(var p in parts)
+    {
+        <tr><td>@p.Code</td><td>@p.Name</td><td>@p.Required.ToString("N3")</td><td>@p.Issued.ToString("N3")</td><td>@p.Returned.ToString("N3")</td><td>@p.NetIssued.ToString("N3")</td><td>@p.Outstanding.ToString("N3")</td><td>@p.Available.ToString("N3")</td><td>
+        @if(issue&&p.Active&&p.Outstanding>0)
+        {
+            <form asp-action="PostParts" method="post" class="form-grid" data-enter-next>
+            <input type="hidden" name="Id" value="@Model.Id"><input type="hidden" name="Version" value="@version"><input type="hidden" name="Action" value="1"><input type="hidden" name="ProductId" value="@p.ProductId"><input type="hidden" name="Token" value="@Guid.NewGuid()">
+            <label>@UiText.Pick("Issue quantity","كمية الصرف")<input name="Quantity" type="number" min="0.001" max="@p.Outstanding.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture)" step="0.001" required></label>
+            <label>@UiText.Pick("Reason","السبب")<input name="Note" maxlength="250" required></label>
+            <label class="check-field"><input type="checkbox" name="Confirmed" value="true" required>@UiText.Pick("Confirm physical issue","تأكيد الصرف الفعلي")</label>
+            <button type="submit" class="button primary">@UiText.Pick("Issue part","صرف القطعة")</button>
+            </form>
+        }
+        </td></tr>
+    }
+    </tbody></table></div></section>
+    @if(history.Count>0)
+    {
+        <section class="form-panel"><h2>@UiText.Pick("Job parts stock ledger","سجل مخزون قطع العمل")</h2>
+        <div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Pick("Voucher","السند")</th><th>@UiText.Get("Date")</th><th>@UiText.Get("Type")</th><th>@UiText.Get("Product")</th><th>@UiText.Pick("Stock movement","حركة المخزون")</th><th>@UiText.Pick("Returnable from issue","متاح للإرجاع من الصرف")</th><th>@UiText.Get("Action")</th></tr></thead><tbody>
+        @foreach(var r in history.Take(500))
+        {
+            <tr><td><a asp-controller="Inventory" asp-action="Details" asp-route-id="@r.VoucherId">@r.Number</a>
+            @if(print){<form asp-controller="Inventory" asp-action="Print" method="post" target="_blank"><input type="hidden" name="id" value="@r.VoucherId"><button type="submit" class="button secondary">@UiText.Pick("Print","طباعة")</button></form>}</td>
+            <td>@MobileDispatchRow.LocalTime(r.PostedUtc)</td><td>@JobPartMovementRow.Label(r.MovementType)</td><td>@r.Code — @r.Name</td><td>@r.Quantity.ToString("N3")</td><td>@r.Returnable.ToString("N3")</td><td>
+            @if(reverse&&r.MovementType==1&&r.Returnable>0)
+            {
+                <form asp-action="PostParts" method="post" class="form-grid" data-enter-next>
+                <input type="hidden" name="Id" value="@Model.Id"><input type="hidden" name="Version" value="@version"><input type="hidden" name="ProductId" value="@r.ProductId"><input type="hidden" name="IssueVoucherId" value="@r.VoucherId"><input type="hidden" name="Token" value="@Guid.NewGuid()">
+                <label>@UiText.Pick("Return type","نوع الإرجاع")<select name="Action" required><option value="3">@JobPartMovementRow.Label(3)</option><option value="2">@JobPartMovementRow.Label(2)</option></select></label>
+                <label>@UiText.Pick("Return quantity","كمية الإرجاع")<input name="Quantity" type="number" min="0.001" max="@r.Returnable.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture)" step="0.001" required></label>
+                <label>@UiText.Pick("Reason / approval evidence","السبب / إثبات الموافقة")<input name="Note" maxlength="250" required></label>
+                <label class="check-field"><input type="checkbox" name="Confirmed" value="true" required>@UiText.Pick("Confirm physical return and selected correction","تأكيد الإرجاع الفعلي والتصحيح المحدد")</label>
+                <button type="submit" class="button secondary">@UiText.Pick("Return part","إرجاع القطعة")</button>
+                </form>
+            }
+            </td></tr>
+        }
+        </tbody></table></div>
+        @if(history.Count>500){<p class="muted">@UiText.Pick("Latest 500 movement lines shown. Older stock vouchers are retained in Inventory.","عرض آخر ٥٠٠ حركة. السندات السابقة محفوظة في المخزون.")</p>}
+        </section>
+    }
+}

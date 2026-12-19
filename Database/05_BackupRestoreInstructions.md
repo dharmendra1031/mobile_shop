@@ -1,0 +1,2 @@
+# Backup of the sole SQL Server database
+Stop the application and writers before an upgrade. In SSMS make a full copy-only backup of Garage_spare_parts with checksum to an access-controlled SQL Server backup location, then run RESTORE VERIFYONLY FROM DISK=<the backup path> WITH CHECKSUM. Keep the backup outside Git. VERIFYONLY confirms backup readability, not a full restore rehearsal. Do not create another database for testing; any actual disaster-recovery restore requires a separately authorized plan. Never overwrite the active database as an automatic repair.

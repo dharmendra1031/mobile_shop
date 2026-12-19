@@ -1,0 +1,93 @@
+@model StockInput
+@{ViewData["Title"]=UiText.Pick("New","جديد")+" — "+StockText.Name(Model.Kind);
+    var products=(Dictionary<int,StockProductOption>)ViewData["StockProducts"]!;
+    var barcodeEnabled=ViewData["BarcodeEnabled"] is true;
+    var culture=System.Globalization.CultureInfo.InvariantCulture;
+    var adjustment=Model.Kind is StockKind.AdjustmentIn or StockKind.AdjustmentOut;
+    var priceVisible=Model.Kind is StockKind.Opening or StockKind.In;
+    var canPrice=ViewData["CanEditSellingPrice"] is true;
+    var priceEdit=canPrice && Model.Kind==StockKind.Opening;
+}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><partial name="_Navigation" /></div>
+<form asp-action="Create" method="post" class="form-panel @(adjustment?"stock-adjustment-form":"")" data-enter-next id="stock-form" data-can-price="@canPrice.ToString().ToLowerInvariant()" data-cost-url="@Url.Action("ItemCost","Inventory")" data-product-url="@Url.Action("ProductSearch","Inventory")" data-barcode-enabled="@barcodeEnabled.ToString().ToLowerInvariant()"
+      data-item-error="@UiText.Pick("Product not found. Check the barcode or search again.","الصنف غير موجود. تحقق من الباركود أو أعد البحث.")"
+      data-opening-exists="@UiText.Pick("Stock history exists. Use Stock In.","توجد حركة مخزون سابقة. استخدم إدخال المخزون.")"
+      data-duplicate="@UiText.Pick("Product already added.","الصنف مضاف بالفعل.")"
+      data-opening-switch="@UiText.Pick("Remove the products before switching to Opening stock.","أزل الأصناف قبل التبديل إلى الرصيد الافتتاحي.")"
+      data-empty="@UiText.Pick("Select or scan a product first.","اختر أو امسح صنفاً أولاً.")"
+      data-limit="@UiText.Pick("Maximum 100 products per voucher.","الحد الأقصى 100 صنف لكل سند.")"
+      data-busy="@UiText.Pick("Wait for the product lookup to finish.","انتظر اكتمال البحث عن الصنف.")"
+      data-cost-error="@UiText.Pick("Unable to load purchase price. Enter the verified unit cost or leave it blank for unknown cost.","تعذر تحميل سعر الشراء. أدخل تكلفة الوحدة الموثقة أو اتركها فارغة إذا كانت غير معروفة.")"
+      data-cost-loading="@UiText.Pick("Loading purchase price…","جار تحميل سعر الشراء…")"
+      data-cost-invalid="@UiText.Pick("Check quantity and unit cost (maximum 3 decimals and supported total).","تحقق من الكمية وتكلفة الوحدة (ثلاث منازل عشرية والحد المسموح).")">
+    <div asp-validation-summary="All" class="validation"></div>
+    <input asp-for="Token" type="hidden">
+    <div class="form-grid">
+        <div class="field"><label asp-for="Kind">@UiText.Get("Type")</label><select asp-for="Kind">
+            @foreach(var kind in Enum.GetValues<StockKind>().Where(k=>k!=StockKind.Reversal)){<option value="@((int)kind)">@StockText.Name(kind)</option>}
+        </select></div>
+        <div id="stock-destination" hidden="@(Model.Kind!=StockKind.Transfer)"><partial name="_ReferenceField" model='new ReferenceField("DestinationId", "Branch", "StockBranch", Model.DestinationId, Model.Kind==StockKind.Transfer)' /></div>
+        <div class="field wide stock-note"><label asp-for="Note">@UiText.Pick("Reason / notes","السبب / الملاحظات")</label><input asp-for="Note" required maxlength="250"></div>
+    </div>
+
+    <p class="muted" data-stock-price-hint hidden="@(!priceVisible)">@UiText.Pick("Selling price is the product master price, not stock cost. Authorized users may set a positive price on opening stock; leave blank to keep the current price.","سعر البيع هو سعر الصنف وليس تكلفة المخزون. يمكن للمخولين تحديده في الرصيد الافتتاحي؛ اتركه فارغاً للإبقاء على السعر الحالي.")</p>
+    <p class="validation" id="stock-error" role="alert" hidden></p>
+    <p class="stock-adjustment-hint" data-adjustment-hint hidden="@(!adjustment)">@UiText.Pick("Before and after quantities are a preview for the current branch. Final balances are calculated when posted.","الكميات قبل وبعد التسوية تقديرية للفرع الحالي. يتم حساب الرصيد النهائي عند الترحيل.")</p>
+    <div class="stock-entry-table stock-detail-grid @(adjustment?"stock-adjustment-grid":"") @(priceVisible?"stock-price-grid":"")" id="stock-entry-table">
+        <div class="stock-entry-line stock-entry-head" aria-hidden="true"><span>#</span><span>@UiText.Pick("Barcode / search","الباركود / البحث")</span><span>@UiText.Get("Code")</span><span>@UiText.Get("Product")</span><span>@UiText.Get("Unit")</span><span data-adjustment-column hidden="@(!adjustment)">@UiText.Pick("Before qty","الكمية قبل")</span><span><span data-normal-quantity hidden="@adjustment">@UiText.Pick("Quantity","الكمية")</span><span data-adjustment-column hidden="@(!adjustment)">@UiText.Pick("Adjustment qty","كمية التسوية")</span></span><span data-adjustment-column hidden="@(!adjustment)">@UiText.Pick("After qty","الكمية بعد")</span><span data-stock-cost>@UiText.Pick("Unit cost (KD)","تكلفة الوحدة (د.ك)")</span><span data-stock-total>@UiText.Pick("Total cost (KD)","إجمالي التكلفة (د.ك)")</span><span data-stock-price-column hidden="@(!priceVisible)">@UiText.Pick("Selling price (KD)","سعر البيع (د.ك)")</span><span></span></div>
+        <div id="stock-lines">
+        @for(var i=0;i<Model.Lines.Count;i++){
+        var item=products.GetValueOrDefault(Model.Lines[i].ProductId);
+        <div class="stock-entry-line" data-stock-line data-before-qty="@item?.CurrentQuantity.ToString("0.000",culture)" data-current-price="@item?.SellingPrice.ToString("0.000",culture)">
+            <input type="hidden" name="Lines.Index" value="@i">
+            <input type="hidden" data-stock-product name="Lines[@i].ProductId" value="@Model.Lines[i].ProductId">
+            <span data-stock-seq>@(i+1)</span>
+            <span data-stock-barcode dir="ltr">@item?.Barcode</span>
+            <span data-stock-code>@item?.Code</span>
+            <div class="stock-entry-product" data-product-label>@(item?.Name??("#"+Model.Lines[i].ProductId))</div>
+            <span data-stock-unit>@item?.Unit</span>
+            <span data-adjustment-column data-stock-before dir="ltr" hidden="@(!adjustment)">—</span>
+            <div class="field"><label class="stock-mobile-label" for="stock-qty-@i">@UiText.Pick("Quantity","الكمية")</label><input id="stock-qty-@i" type="number" data-stock-qty name="Lines[@i].Quantity" value="@(Model.Lines[i].Quantity>0?Model.Lines[i].Quantity.ToString(culture):"")" min="0.001" step="0.001" max="999999999999999.999" required></div>
+            <span data-adjustment-column data-stock-after dir="ltr" hidden="@(!adjustment)">—</span>
+            <div class="field" data-stock-cost><label class="stock-mobile-label" for="stock-cost-@i">@UiText.Pick("Unit cost (KD)","تكلفة الوحدة (د.ك)")</label><input id="stock-cost-@i" data-unit-cost type="number" name="Lines[@i].UnitCost" value="@Model.Lines[i].UnitCost?.ToString(culture)" min="0" step="0.001" max="999999999999999.999"><span data-cost-message class="validation" aria-live="polite"></span></div>
+            <div class="field" data-stock-total><label class="stock-mobile-label" for="stock-total-@i">@UiText.Pick("Total cost (KD)","إجمالي التكلفة (د.ك)")</label><input id="stock-total-@i" type="text" data-line-total readonly tabindex="-1" dir="ltr"></div>
+            <div class="field" data-stock-price-column hidden="@(!priceVisible)"><label class="stock-mobile-label" for="stock-price-@i">@UiText.Pick("Selling price (KD)","سعر البيع (د.ك)")</label><input id="stock-price-@i" data-selling-price type="number" name="Lines[@i].NewSellingPrice" value="@((priceEdit ? Model.Lines[i].NewSellingPrice : item?.SellingPrice)?.ToString(culture))" min="0.001" step="0.001" max="999999999" disabled="@(!priceEdit)" /><input type="hidden" data-expected-price name="Lines[@i].ExpectedSellingPrice" value="@Model.Lines[i].ExpectedSellingPrice?.ToString(culture)" disabled="@(!priceEdit)" /></div>
+            <button class="button secondary stock-remove" type="button" data-stock-remove aria-label="@UiText.Pick("Remove product","إزالة الصنف")" title="@UiText.Pick("Remove product","إزالة الصنف")">×</button>
+        </div>
+        }
+        </div>
+        <div class="stock-entry-line stock-input-row" id="stock-input-row">
+            <span id="stock-next-seq">@(Model.Lines.Count+1)</span>
+            <div class="stock-grid-search"><input id="stock-barcode" type="text" data-enter-native maxlength="150" autocomplete="off" aria-label="@UiText.Pick("Barcode or product search","الباركود أو بحث الصنف")" placeholder="@UiText.Pick("Barcode / search","الباركود / البحث")">
+                <button type="button" id="stock-search-open" class="button secondary" aria-label="@UiText.Get("Search")" title="@UiText.Get("Search")"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></div>
+            <span></span><span></span><span></span><span data-adjustment-column hidden="@(!adjustment)"></span><span></span><span data-adjustment-column hidden="@(!adjustment)"></span><span data-stock-cost></span><span data-stock-total></span><span data-stock-price-column hidden="@(!priceVisible)"></span><span></span>
+        </div>
+    </div>
+    <template id="stock-template">
+        <div class="stock-entry-line" data-stock-line>
+            <input type="hidden" name="Lines.Index" value="__index__">
+            <input type="hidden" data-stock-product name="Lines[__index__].ProductId" value="">
+            <span data-stock-seq></span><span data-stock-barcode dir="ltr"></span><span data-stock-code></span>
+            <div class="stock-entry-product" data-product-label></div><span data-stock-unit></span>
+            <span data-adjustment-column data-stock-before dir="ltr" hidden="@(!adjustment)">—</span>
+            <div class="field"><label class="stock-mobile-label" for="stock-qty-__index__">@UiText.Pick("Quantity","الكمية")</label><input id="stock-qty-__index__" type="number" data-stock-qty name="Lines[__index__].Quantity" value="1" min="0.001" step="0.001" max="999999999999999.999" required></div>
+            <span data-adjustment-column data-stock-after dir="ltr" hidden="@(!adjustment)">—</span>
+            <div class="field" data-stock-cost><label class="stock-mobile-label" for="stock-cost-__index__">@UiText.Pick("Unit cost (KD)","تكلفة الوحدة (د.ك)")</label><input id="stock-cost-__index__" data-unit-cost type="number" name="Lines[__index__].UnitCost" value="" min="0" step="0.001" max="999999999999999.999"><span data-cost-message class="validation" aria-live="polite"></span></div>
+            <div class="field" data-stock-total><label class="stock-mobile-label" for="stock-total-__index__">@UiText.Pick("Total cost (KD)","إجمالي التكلفة (د.ك)")</label><input id="stock-total-__index__" type="text" data-line-total readonly tabindex="-1" dir="ltr"></div>
+            <div class="field" data-stock-price-column hidden="@(!priceVisible)"><label class="stock-mobile-label" for="stock-price-__index__">@UiText.Pick("Selling price (KD)","سعر البيع (د.ك)")</label><input id="stock-price-__index__" data-selling-price type="number" name="Lines[__index__].NewSellingPrice" value="" min="0.001" step="0.001" max="999999999" disabled="@(!priceEdit)" /><input type="hidden" data-expected-price name="Lines[__index__].ExpectedSellingPrice" value="" disabled="@(!priceEdit)" /></div>
+            <button class="button secondary stock-remove" type="button" data-stock-remove aria-label="@UiText.Pick("Remove product","إزالة الصنف")" title="@UiText.Pick("Remove product","إزالة الصنف")">×</button>
+        </div>
+    </template>
+    <div class="form-actions"><button id="stock-post" class="button primary" type="submit" data-busy-text="@UiText.Pick("Posting…","جارٍ الترحيل…")">@UiText.Pick("Post stock voucher","ترحيل سند المخزون")</button><a class="button secondary" asp-action="History">@UiText.Get("Cancel")</a></div>
+</form>
+<dialog id="stock-product-dialog" class="stock-product-dialog" aria-labelledby="stock-product-title"
+        data-empty="@UiText.Pick("No products found.","لا توجد أصناف.")"
+        data-loading="@UiText.Pick("Loading…","جار التحميل…")"
+        data-error="@UiText.Pick("Unable to load products. Try again.","تعذر تحميل الأصناف. حاول مرة أخرى.")">
+    <div class="stock-dialog-heading"><h2 id="stock-product-title">@UiText.Pick("Select product","اختر صنفاً")</h2><button type="button" id="stock-search-close" class="button secondary" aria-label="@UiText.Get("Close")">×</button></div>
+    <div class="stock-dialog-search"><input id="stock-search-query" type="search" maxlength="150" autocomplete="off" aria-label="@UiText.Get("Search")" placeholder="@UiText.Pick("Name, code, barcode or OEM","الاسم أو الرمز أو الباركود أو رقم القطعة")"><button type="button" id="stock-search-go" class="button primary">@UiText.Get("Search")</button></div>
+    <p id="stock-search-status" role="status" aria-live="polite" hidden></p>
+    <div class="table-scroll stock-dialog-results"><table class="data-table"><thead><tr><th>#</th><th>@UiText.Get("Barcode")</th><th>@UiText.Get("Code")</th><th>@UiText.Get("Product")</th><th>@UiText.Get("Unit")</th><th>@UiText.Pick("Cost price (KD)","سعر التكلفة (د.ك)")</th><th>@UiText.Pick("Sale price (KD)","سعر البيع (د.ك)")</th></tr></thead><tbody id="stock-search-results"></tbody></table></div>
+    <div class="pager"><button type="button" id="stock-search-prev" class="button secondary" disabled>@UiText.Pick("Previous","السابق")</button><span id="stock-search-page">1</span><button type="button" id="stock-search-next" class="button secondary" disabled>@UiText.Pick("Next","التالي")</button></div>
+</dialog>
+@section Scripts { <script src="~/js/stock.js" asp-append-version="true" defer></script> }

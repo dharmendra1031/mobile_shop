@@ -1,0 +1,51 @@
+@model BarcodeLabelPage
+@inject Garage_spare_parts.Data.Branding Branding
+@{Layout=null;var brand=await Branding.GetAsync(Context.RequestAborted);var input=Model.Input;}
+<!doctype html>
+<html lang="@(UiText.Arabic?"ar":"en")" dir="@(UiText.Arabic?"rtl":"ltr")">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@UiText.Pick("Barcode labels","ملصقات الباركود") — @Model.Product.Code</title>
+<link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+<style>
+    @@page { size: @(input.WidthMm)mm @(input.HeightMm)mm; margin:0; }
+    .barcode-sheets{display:flex;flex-wrap:wrap;gap:8px;padding:12px;overflow:auto;}
+    .barcode-label{box-sizing:border-box;flex:none;display:flex;flex-direction:column;width:@(input.WidthMm)mm;height:@(input.HeightMm)mm;padding:@(input.MarginMm)mm;background:white;color:black;text-align:center;border:0;outline:1px solid #aaa;font:2.5mm/3mm Arial,sans-serif;}
+    .barcode-label .label-text{flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .barcode-label svg{display:block;flex:1;min-height:0;width:100%;fill:black;}
+    .label-code{direction:ltr;font-family:monospace;}
+    @@media print{
+        html,body{margin:0!important;padding:0!important;background:white;}
+        .barcode-controls{display:none!important;}
+        .barcode-sheets{display:block;padding:0;overflow:visible;}
+        .barcode-label{outline:none;break-after:page;break-inside:avoid;}
+        .barcode-label:last-child{break-after:auto;}
+    }
+</style>
+<script src="~/js/site.js" asp-append-version="true" defer></script>
+<script src="~/js/barcode-label.js" asp-append-version="true" defer></script>
+</head>
+<body>
+<div class="barcode-controls content">
+    <h1>@UiText.Pick("Barcode labels","ملصقات الباركود") (@input.Quantity)</h1>
+    <p>@UiText.Pick("Use the selected roll size and 100% print scaling. Disable browser headers and footers. Confirm actual printer output.","استخدم حجم اللفة المحدد ومقياس طباعة ١٠٠٪. أوقف رؤوس وتذييلات المتصفح وتحقق من الطباعة الفعلية.")</p>
+    @if(ViewData["DeviceName"] is string device && !string.IsNullOrWhiteSpace(device)){<p>@UiText.Pick("Configured printer","الطابعة المحددة"): @device</p>}
+<p id="barcode-error" class="validation" hidden>@UiText.Pick("Barcode rendering failed. Reopen the label settings.","تعذر عرض الباركود. أعد فتح إعدادات الملصق.")</p>
+    <div class="form-actions"><button type="button" class="button primary" data-print-page disabled>@UiText.Get("Print")</button><a class="button secondary" asp-action="Barcode" asp-route-id="@Model.Product.Id">@UiText.Get("Back")</a><a class="button secondary" asp-action="Index">@UiText.Get("Back to list")</a></div>
+</div>
+<div class="barcode-sheets">
+@for(var i=0;i<input.Quantity;i++)
+{
+    <section class="barcode-label">
+        @if(input.ShowCompany){<div class="label-text">@brand.CompanyName</div>}
+        <div class="label-text">@Model.Product.Name</div>
+        @if(input.ShowArabic && !string.IsNullOrWhiteSpace(Model.Product.ArabicName)){<div class="label-text" lang="ar" dir="rtl">@Model.Product.ArabicName</div>}
+        <div class="label-text"><bdi>@Model.Product.Code</bdi>@if(input.ShowPrice){<text> · @(ViewData["CurrencyLabel"] as string??"KD") @Model.Product.SellingPrice.ToString("N3")</text>}</div>
+        <svg data-label-bars data-barcode="@Model.Product.Barcode" data-format="@((int)Model.Product.BarcodeFormat)" preserveAspectRatio="none" role="img" aria-label="@Model.Product.Barcode"><path d=""></path></svg>
+        <div class="label-text label-code">@Model.Product.Barcode</div>
+    </section>
+}
+</div>
+<partial name="_Copyright" />
+</body>
+</html>

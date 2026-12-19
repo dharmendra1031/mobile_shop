@@ -1,0 +1,20 @@
+@model PurchaseInvoiceEditor
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Purchase invoice","فاتورة الشراء");var input=Model.Input;var culture=System.Globalization.CultureInfo.InvariantCulture;}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-controller="Purchase" asp-action="ReceiptDetails" asp-route-id="@Model.Source.Id">@UiText.Pick("Back to receipt","العودة إلى الاستلام")</a></div>
+<form asp-action="Invoice" method="post" class="form-panel" data-enter-next>
+<div asp-validation-summary="All" class="validation"></div>
+<input type="hidden" name="ReceiptId" value="@input.ReceiptId"><input type="hidden" name="Token" value="@input.Token">
+<p>@UiText.Get("Supplier"): <strong>@Model.Source.SupplierName</strong> · @UiText.Pick("GRN","الاستلام"): @Model.Source.ReceiptNumber · @UiText.Pick("PO","أمر الشراء"): @Model.Source.OrderNumber</p>
+<div class="form-grid">
+<div class="field"><label for="SupplierReference">@UiText.Pick("Supplier invoice number","رقم فاتورة المورد")</label><input id="SupplierReference" name="SupplierReference" value="@input.SupplierReference" required maxlength="100"></div>
+<div class="field"><label for="InvoiceDate">@UiText.Get("Date")</label><input id="InvoiceDate" name="InvoiceDate" type="date" value="@input.InvoiceDate.ToString("yyyy-MM-dd",culture)" required></div>
+<div class="field"><label for="DueDate">@UiText.Pick("Due date","تاريخ الاستحقاق")</label><input id="DueDate" name="DueDate" type="date" value="@(input.DueDate?.ToString("yyyy-MM-dd",culture))"></div>
+@if(Model.Source.CreditDays.HasValue){<p class="muted">@UiText.Pick("If due date is blank, the configured credit days are added to invoice date:","إذا ترك الاستحقاق فارغاً تضاف أيام الائتمان إلى تاريخ الفاتورة:") @Model.Source.CreditDays</p>}
+@if(await Access.CanAsync("Purchase","Approve") && (await Access.SettingsAsync())?.Accounting==true){<div class="field"><label for="CreditOverrideReason">@UiText.Pick("Credit / overdue override reason (only if required)","سبب تجاوز الائتمان / المتأخرات (عند الحاجة)")</label><textarea id="CreditOverrideReason" name="CreditOverrideReason" maxlength="250">@input.CreditOverrideReason</textarea></div>}
+</div>
+<partial name="_Lines" model="Model.Lines" />
+<p class="muted">@UiText.Pick("This invoice uses approved PO amounts allocated to the entire receipt. Enter the actual supplier invoice total to confirm the match. No stock is posted again.","تستخدم الفاتورة مبالغ أمر الشراء المعتمد الموزعة على كامل الاستلام. أدخل إجمالي فاتورة المورد للتحقق من التطابق. لا يرحل المخزون مرة أخرى.")</p>
+<div class="field"><label for="ConfirmedTotal">@UiText.Pick("Actual supplier invoice total (KD)","إجمالي فاتورة المورد الفعلي (د.ك)")</label><input id="ConfirmedTotal" name="ConfirmedTotal" type="number" min="0" max="999999999999999.999" step="0.001" value="@(ViewData.ModelState.ContainsKey("ConfirmedTotal") ? input.ConfirmedTotal.ToString(culture) : "")" required></div>
+<div class="form-actions"><button type="submit" class="button primary">@UiText.Pick("Post invoice","ترحيل الفاتورة")</button></div>
+</form>

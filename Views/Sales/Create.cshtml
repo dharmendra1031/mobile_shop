@@ -1,0 +1,209 @@
+@model SaleEditor
+@inject Garage_spare_parts.Data.AccessControl Access
+@{var mode=ViewData["PosMode"] as string;var customerMode=mode=="customer";var barcodeMode=mode=="barcode";ViewData["Title"]=customerMode?UiText.Pick("Customer Sale","بيع للعميل"):barcodeMode?UiText.Pick("Barcode Scan","مسح الباركود"):UiText.Pick("Counter POS","مبيعات نقطة البيع");var input=Model.Input;var culture=System.Globalization.CultureInfo.InvariantCulture;var canViewSales=await Access.CanAsync("Sales","View");var canViewCustomerAccounts=customerMode && await Access.CanAsync("CustomerAccounts","View");}
+@if(ViewData["SavedInvoiceId"] is int savedId){<p class="notice" role="status">@UiText.Pick("Invoice saved. Ready for the next sale.","تم حفظ الفاتورة. جاهز للبيع التالي.") <a asp-action="Details" asp-route-id="@savedId" asp-route-print="@(ViewData["SavedPrint"] is true)" target="_blank" rel="noopener">@UiText.Pick("Open saved invoice","فتح الفاتورة المحفوظة")</a></p>}
+<form asp-action="Create" asp-route-mode="@mode" method="post" class="form-panel transaction-workspace" data-enter-next id="sales-form" data-item-url="@Url.Action("Item")"
+    data-save-error="@(input.CorrectsInvoiceId.HasValue?UiText.Pick("Unable to confirm correction. Check sales history and reconcile actual funds before retrying. Do not refund twice.","تعذر تأكيد التصحيح. تحقق من سجل المبيعات وطابق المبالغ الفعلية قبل المحاولة. لا ترد المبلغ مرتين."):UiText.Pick("Unable to confirm invoice posting. Check sales history before retrying; your cart is retained.","تعذر تأكيد ترحيل الفاتورة. راجع سجل المبيعات قبل إعادة المحاولة؛ تم الاحتفاظ بالسلة."))"
+    data-error="@UiText.Pick("Item unavailable or invalid amounts. Check the invoice.","الصنف غير متاح أو المبالغ غير صالحة. تحقق من الفاتورة.")"
+    data-pos-mode="@mode" data-barcode-not-found="@UiText.Pick("Barcode not found. Check the barcode and try again.","الباركود غير موجود. تحقق منه وحاول مرة أخرى.")"
+    data-barcode-enabled="@Model.Settings.BarcodeScanning.ToString().ToLowerInvariant()"
+    data-stock-tracked="@Model.Settings.Inventory.ToString().ToLowerInvariant()"
+    data-stock-check="@((Model.Settings.Inventory && !Model.Settings.NegativeStock && !input.CorrectsInvoiceId.HasValue).ToString().ToLowerInvariant())"
+    data-price-error="@UiText.Pick("Selling price is not configured. Set it before selling this item.","سعر البيع غير محدد. حدده قبل بيع الصنف.")"
+    data-price-not-set="@UiText.Pick("Price not set","السعر غير محدد")"
+    data-stock-error="@UiText.Pick("Insufficient stock balance.","رصيد المخزون غير كاف.")"
+    data-available="@UiText.Pick("Available","المتاح")"
+    data-out-of-stock="@UiText.Pick("Out of stock","نفد المخزون")"
+    data-scan-busy="@UiText.Pick("Wait for the current barcode lookup, then try again.","انتظر اكتمال البحث عن الباركود ثم حاول مرة أخرى.")"
+    data-invalid="@UiText.Pick("Check duplicate items, quantities, discount, payment totals and credit/split settings.","تحقق من تكرار الأصناف والكميات والخصم ومبالغ الدفع وإعدادات الآجل والتجزئة.")"
+    data-whole-qty="@UiText.Pick("Enter a whole quantity for PCS items.","أدخل كمية صحيحة للأصناف بالقطعة.")"
+    data-duplicate="@UiText.Pick("Item already in cart. Change its quantity.","الصنف موجود في السلة. عدّل الكمية.")"
+    data-customer-required="@UiText.Pick("Select a customer.","اختر العميل.")"
+    data-overpaid="@UiText.Pick("Payment exceeds invoice total.","الدفع أكبر من إجمالي الفاتورة.")"
+    data-split-required="@UiText.Pick("Split payment is disabled.","الدفع المجزأ غير مفعل.")"
+    data-pay-required="@UiText.Pick("Complete payment or use credit sales.","أكمل الدفع أو استخدم البيع الآجل.")"
+    data-require-customer="@Model.RequireCustomer.ToString().ToLowerInvariant()" data-credit="@Model.Settings.CreditSales.ToString().ToLowerInvariant()" data-split="@Model.Settings.SplitPayment.ToString().ToLowerInvariant()">
+    <div asp-validation-summary="All" class="validation"></div>
+    <input type="hidden" name="Token" value="@input.Token">
+    @if(input.CorrectsInvoiceId.HasValue){
+        <div class="notice pos-correction-banner">
+            <strong>@UiText.Pick("Edit invoice — replacement with audited reversal","تصحيح الفاتورة — استبدال بعكس مدقق") @ViewData["CorrectionNumber"]</strong>
+            <input type="hidden" name="CorrectsInvoiceId" value="@input.CorrectsInvoiceId">
+            <input type="hidden" name="OriginalNetTotal" value="@input.OriginalNetTotal.ToString(culture)">
+            <input type="hidden" name="OriginalPaid" value="@input.OriginalPaid.ToString(culture)">
+            @for(var i=0;i<input.OriginalRefunds.Count;i++){
+                var tender=input.OriginalRefunds[i];
+                <input type="hidden" name="OriginalRefunds[@i].PaymentTypeId" value="@tender.PaymentTypeId">
+                <input type="hidden" name="OriginalRefunds[@i].PaymentCode" value="@tender.PaymentCode">
+                <input type="hidden" name="OriginalRefunds[@i].Amount" value="@tender.Amount.ToString(culture)">
+                <span class="muted">@tender.PaymentCode: KD @tender.Amount.ToString("N3") · </span>
+            }
+            <p>@UiText.Pick("Original paid / refund required (KD)","المدفوع الأصلي / الرد المطلوب (د.ك)") <strong>@input.OriginalPaid.ToString("N3")</strong>. @UiText.Pick("Use original payment methods for the actual refund. Select the new payment separately. Current prices apply; stock is validated after reversal at posting. Both documents commit together.","رد المبلغ فعلياً بطرق الدفع الأصلية واختر الدفع الجديد منفصلاً. تطبق الأسعار الحالية ويفحص المخزون بعد العكس عند الترحيل. يرحل المستندان معاً.")</p>
+            <div class="field"><label for="correction-reason">@UiText.Pick("Correction reason","سبب التصحيح")</label><input id="correction-reason" name="CorrectionReason" value="@input.CorrectionReason" maxlength="250" required></div>
+            <label class="check-field"><input type="checkbox" name="CorrectionConfirmed" value="true" checked="@input.CorrectionConfirmed" required> @UiText.Pick("Confirm correction, original refund if any, and new payment amounts; no external payment is initiated.","أكد التصحيح والرد الأصلي إن وجد ومبالغ الدفع الجديدة؛ لا يتم دفع خارجي.")</label>
+        </div>
+    }
+    <p class="validation" id="sale-error" role="alert" hidden></p>
+    <p class="validation" id="sale-status" aria-live="polite"></p>
+    <div class="pos-workspace pos-with-catalog">
+    <section class="pos-catalog" id="sale-catalog" aria-label="@UiText.Pick("Products","الأصناف")"
+        data-url="@Url.Action("Catalog")"
+        data-empty="@UiText.Pick("No products found.","لا توجد أصناف.")"
+        data-loading="@UiText.Pick("Loading…","جار التحميل…")"
+        data-error="@UiText.Pick("Unable to load products. Try again.","تعذر تحميل الأصناف. حاول مرة أخرى.")"
+        data-barcode-label="@UiText.Pick("Barcode","الباركود")"
+        data-currency="KD">
+        <div class="pos-catalog-toolbar">
+            <input id="sale-catalog-search" type="search" data-enter-native maxlength="150" autocomplete="off" autofocus="@(!customerMode)"
+                aria-label="@(barcodeMode?UiText.Pick("Scan barcode","مسح الباركود"):UiText.Pick("Search products","بحث الأصناف"))"
+                placeholder="@(barcodeMode?UiText.Pick("Scan barcode and press Enter","امسح الباركود واضغط إدخال"):UiText.Pick("Search name, code, barcode or OEM","بحث بالاسم أو الرمز أو الباركود أو رقم القطعة"))">
+            <button type="button" class="button secondary pos-icon-btn" id="sale-catalog-retry" aria-label="@UiText.Pick("Search","بحث")" title="@UiText.Pick("Search","بحث")">⌕</button>
+            <button hidden="@(customerMode || barcodeMode)" type="button" class="button secondary pos-icon-btn" data-catalog-view="grid" aria-pressed="true" title="@UiText.Pick("Grid view","عرض شبكي")" aria-label="@UiText.Pick("Grid view","عرض شبكي")">▦</button>
+            <button hidden="@(customerMode || barcodeMode)" type="button" class="button secondary pos-icon-btn" data-catalog-view="list" aria-pressed="false" title="@UiText.Pick("List view","عرض قائمة")" aria-label="@UiText.Pick("List view","عرض قائمة")">☰</button>
+        </div>
+        <div id="sale-catalog-status" class="pos-catalog-status" role="status" aria-live="polite" hidden></div>
+        <div class="pos-catalog-grid @(customerMode?"is-list":"")" id="sale-catalog-grid" hidden="@barcodeMode"></div>
+        <div class="pos-catalog-pages" hidden="@barcodeMode">
+            <button type="button" class="button secondary" id="sale-catalog-first" disabled>@UiText.Pick("First","الأولى")</button>
+            <button type="button" class="button secondary" id="sale-catalog-prev" disabled>@UiText.Pick("Previous","السابق")</button>
+            <span id="sale-catalog-page" aria-live="polite">1</span>
+            <button type="button" class="button secondary" id="sale-catalog-next" disabled>@UiText.Pick("Next","التالي")</button>
+            <button type="button" class="button secondary" id="sale-catalog-last" disabled>@UiText.Pick("Last","الأخيرة")</button>
+        </div>
+    </section>
+    <div class="pos-order-area" id="pos-order-area">
+    <section class="pos-customer" id="pos-customer-sale">
+        <div class="pos-panel-heading"><h2>@ViewData["Title"]</h2>
+        @if(canViewSales){<div class="pos-previous"><a class="button secondary" asp-action="Index" target="_blank" rel="noopener">@UiText.Pick("Sales history","سجل المبيعات")</a></div>}
+        </div>
+        <div id="pos-historical-customer" hidden></div>
+        <div class="form-grid pos-customer-fields @(canViewSales && Model.Settings.Customer ? "pos-two-fields" : "")">
+            @if(Model.Terminals.Count==1){
+                <input type="hidden" id="terminal" name="TerminalId" value="@Model.Terminals[0].Id">
+            }else{
+                <details class="pos-terminal-settings" open="@(input.TerminalId<=0 || !Model.Terminals.Any(t=>t.Id==input.TerminalId))">
+                    <summary>@UiText.Pick("Billing counter","نقطة البيع") — @(Model.Terminals.FirstOrDefault(t=>t.Id==input.TerminalId)?.Code??UiText.Get("Select"))</summary>
+                    <div class="field"><label for="terminal">@UiText.Pick("POS terminal","جهاز نقطة البيع")</label><select id="terminal" name="TerminalId" required><option value="">@UiText.Get("Select")</option>@foreach(var t in Model.Terminals){<option value="@t.Id" selected="@(input.TerminalId==t.Id)">@t.Code — @t.Name</option>}</select></div>
+                </details>
+            }
+            @if(Model.Settings.Customer){<partial name="_ReferenceField" model='new ReferenceField("CustomerId",UiText.Pick("Customer name / mobile","اسم العميل / الجوال"),"SalesCustomer",input.CustomerId,Model.RequireCustomer)' />}
+            @if(canViewCustomerAccounts){<div class="pos-customer-account" id="pos-customer-account" hidden data-url="@Url.Action("PosCustomerAccount")" data-ledger="@Url.Action("Ledger")" data-accounts="@Url.Action("Accounts")" data-history="@Url.Action("Index")" data-loading="@UiText.Pick("Loading…","جار التحميل…")" data-error="@UiText.Pick("Unable to load balance. Try again.","تعذر تحميل الرصيد. حاول مرة أخرى.")">
+                <div><strong>@UiText.Pick("Previous outstanding (KD)","المستحقات السابقة (د.ك)")</strong><p id="pos-customer-outstanding" aria-live="polite">—</p></div>
+                <div class="pos-account-links"><a data-customer-account-link="ledger" class="button secondary" target="_blank" rel="noopener">@UiText.Pick("Customer ledger","كشف حساب العميل")</a><a data-customer-account-link="accounts" class="button secondary" target="_blank" rel="noopener">@UiText.Pick("Outstanding invoices","الفواتير المستحقة")</a>@if(canViewSales && await Access.CanAsync("Customers","View")){<a data-customer-account-link="history" class="button secondary" target="_blank" rel="noopener">@UiText.Pick("Invoice history","سجل الفواتير")</a>}</div>
+                <button type="button" id="pos-customer-account-retry" class="button secondary" hidden>@UiText.Pick("Retry","إعادة المحاولة")</button>
+            </div>}
+            @if(canViewSales){<div class="field pos-previous-field"><label for="pos-previous-query">@UiText.Pick("Previous invoice no.","رقم الفاتورة السابقة")</label><div class="pos-dialog-search"><input id="pos-previous-query" type="search" data-enter-native maxlength="150" autocomplete="off" placeholder="@UiText.Pick("Invoice no. / mobile","رقم الفاتورة / الجوال")"><button class="button secondary" type="button" id="pos-find-invoice">@UiText.Get("Search")</button></div></div>}
+        </div>
+    </section>
+    <section class="pos-items" aria-labelledby="pos-items-title">
+    <div class="pos-panel-heading"><h2 id="pos-items-title">@UiText.Pick("Invoice Items","أصناف الفاتورة") <span id="sale-count" class="pos-count">0</span></h2><div class="pos-invoice-number"><span>@UiText.Pick("Expected invoice:","الفاتورة المتوقعة:")</span> <strong dir="ltr">@(ViewData["NextInvoiceNumber"]??UiText.Pick("Not configured","غير مهيأ"))</strong></div></div>
+    <div class="pos-cart-scroll @(Model.CanDiscount?"with-discount":"") @(Model.Taxes.Count>0?"with-tax":"")">
+    <div class="pos-cart-head" aria-hidden="true">
+        <span>@UiText.Pick("Product","الصنف")</span><span>@UiText.Pick("Qty","الكمية")</span><span>@UiText.Pick("Rate","السعر")</span>
+        @if(Model.CanDiscount){<span>@UiText.Pick("Discount","الخصم")</span>}
+        @if(Model.Taxes.Count>0){<span>@UiText.Pick("VAT","الضريبة")</span>}
+        <span>@UiText.Pick("Total","الإجمالي")</span><span></span>
+    </div>
+    <div id="pos-historical-lines" hidden></div>
+    <div id="sale-lines">
+        @for(var i=0;i<input.Lines.Count;i++){<partial name="_SaleLine" model="new SaleLineEditor(i.ToString(culture),input.Lines[i],Model.CanDiscount,Model.Taxes)" />}
+    </div>
+    </div>
+    <template id="sale-template"><partial name="_SaleLine" model='new SaleLineEditor("__index__",new SaleLineInput(),Model.CanDiscount,Model.Taxes)' /></template>
+    </section>
+    <section class="pos-checkout" aria-labelledby="pos-checkout-title">
+    <div class="pos-panel-heading"><h2 id="pos-checkout-title">@UiText.Pick("Order Summary","ملخص الطلب")</h2></div>
+    <div id="pos-historical-summary" hidden></div>
+    <div class="form-grid pos-summary">
+        <div><strong>@UiText.Pick("Subtotal (KD)","المجموع الفرعي (د.ك)")</strong><p id="sale-subtotal">0.000</p></div>
+        <div><strong>@UiText.Pick("Discount (KD)","الخصم (د.ك)")</strong><p id="sale-discount-total">0.000</p></div>
+        <div><strong>@UiText.Pick("Taxable amount (KD)","المبلغ قبل الضريبة (د.ك)")</strong><p id="sale-taxable">0.000</p></div>
+        <div><strong>@UiText.Pick("VAT (KD)","الضريبة (د.ك)")</strong><p id="sale-vat">0.000</p></div>
+        <div class="field pos-grand-total"><label for="sale-total">@UiText.Pick("Invoice total (KD)","إجمالي الفاتورة (د.ك)")</label><input id="sale-total" name="ConfirmedTotal" type="text" value="0.000" readonly dir="ltr"></div>
+        <div><strong>@UiText.Pick("Paid","المدفوع")</strong><p id="sale-paid">0.000</p></div>
+        <div><strong>@UiText.Pick("Due","المتبقي")</strong><p id="sale-due">0.000</p></div>
+        <div id="sale-received-summary" hidden><strong>@UiText.Pick("Cash received (KD)","النقد المستلم (د.ك)")</strong><p id="sale-received-value"></p></div>
+        <div id="sale-change-summary" hidden><strong>@UiText.Pick("Change return (KD)","الباقي للعميل (د.ك)")</strong><p id="sale-change-value"></p></div>
+    </div>
+    <h3 class="pos-payment-heading">@UiText.Pick("Payment method","طريقة الدفع")</h3>
+    <div class="pos-payment-options" id="sale-payment-options" role="group" aria-label="@UiText.Pick("Payment method","طريقة الدفع")">
+        @for(var i=0;i<Model.PaymentTypes.Count;i++)
+        {
+            var p=Model.PaymentTypes[i];
+            <button type="button" class="button secondary pos-payment-choice" data-pay-method="@i" data-cash-method="@(string.Equals(p.Code,"CASH",StringComparison.OrdinalIgnoreCase)?"true":"false")" aria-pressed="false"><span aria-hidden="true">@(p.Code.Equals("CASH",StringComparison.OrdinalIgnoreCase)?"▤":"▣")</span> @(UiText.Arabic && !string.IsNullOrEmpty(p.ArabicName)?p.ArabicName:p.Name)</button>
+        }
+        @if(Model.Settings.CreditSales && Model.Settings.Customer){<button type="button" class="button secondary pos-credit" id="sale-credit-choice" data-credit-choice>@UiText.Pick("Credit Sale","بيع آجل")</button>}
+        @if(Model.Settings.SplitPayment && Model.PaymentTypes.Count>=2){
+            <button type="button" class="button secondary pos-split-choice" id="sale-split-choice" aria-pressed="false">@UiText.Pick("Split Payment","الدفع المجزأ")</button>
+        }
+        @if(Model.Settings.CreditSales && Model.Settings.Customer && Model.PaymentTypes.Count>0){
+            <button type="button" class="button secondary pos-split-choice" id="sale-partial-choice" aria-pressed="false">@UiText.Pick("Partial payment","دفع جزئي")</button>
+        }
+    </div>
+    <div id="sale-payment-details" hidden>
+        @for(var i=0;i<Model.PaymentTypes.Count;i++)
+        {
+            var p=Model.PaymentTypes[i];var amount=input.Payments.FirstOrDefault(x=>x.PaymentTypeId==p.Id)?.Amount??0;
+            <input type="hidden" name="Payments[@i].PaymentTypeId" value="@p.Id">
+            <input id="pay-@i" name="Payments[@i].Amount" data-tender type="hidden" value="@amount.ToString(culture)">
+            @if(p.Code.Equals("CASH",StringComparison.OrdinalIgnoreCase)){<input id="cash-received-@i" name="Payments[@i].CashReceived" type="hidden" value="@(input.Payments.FirstOrDefault(x=>x.PaymentTypeId==p.Id)?.CashReceived?.ToString(culture))">}
+        }
+    </div>
+
+    <div class="form-actions transaction-actions">
+        <button type="submit" class="button primary" id="sale-save" disabled data-sale-submit>@(input.CorrectsInvoiceId.HasValue?UiText.Pick("Save correction","حفظ التصحيح"):UiText.Pick("Save invoice","حفظ الفاتورة"))</button>
+        @if(await Access.CanAsync("Sales","Print")){<button type="submit" class="button secondary" name="print" value="true" id="sale-save-print" disabled data-sale-submit>@UiText.Pick("Save & print","حفظ وطباعة")</button>}
+        <a class="button secondary" asp-action="Index">@UiText.Get("Cancel")</a>
+    </div>
+    </section>
+    </div>
+    </div>
+</form>
+<dialog id="sale-payment-dialog" class="pos-payment-dialog" aria-labelledby="sale-payment-dialog-title"
+    data-cash-title="@UiText.Pick("Cash payment","دفع نقدي")"
+    data-split-title="@UiText.Pick("Split Payment","الدفع المجزأ")"
+    data-partial-title="@UiText.Pick("Partial payment","دفع جزئي")"
+    data-split-min="@UiText.Pick("Enter amounts for at least two different payment methods.","أدخل مبالغ لطريقتي دفع مختلفتين على الأقل.")"
+    data-split-total="@UiText.Pick("Split payment must equal the invoice total.","يجب أن يساوي الدفع المجزأ إجمالي الفاتورة.")"
+    data-partial-valid="@UiText.Pick("Choose one payment method and an amount below the invoice total.","اختر طريقة دفع واحدة ومبلغاً أقل من إجمالي الفاتورة.")"
+    data-cash-short="@UiText.Pick("Received amount must cover the total.","المبلغ المستلم يجب أن يغطي الإجمالي.")"
+    data-invalid="@UiText.Pick("Enter valid amounts with up to 3 decimals.","أدخل مبالغ صحيحة حتى ٣ منازل عشرية.")">
+    <div class="pos-dialog-heading"><h2 id="sale-payment-dialog-title">@UiText.Pick("Payment","الدفع")</h2><button type="button" class="button secondary" id="sale-payment-close">@UiText.Get("Cancel")</button></div>
+    <div class="pos-payment-total"><strong>@UiText.Pick("Invoice total (KD)","إجمالي الفاتورة (د.ك)")</strong><strong id="sale-modal-total">0.000</strong></div>
+    <div id="sale-cash-panel" hidden>
+        <div class="field"><label for="sale-cash-received">@UiText.Pick("Cash received (KD)","النقد المستلم (د.ك)")</label><input id="sale-cash-received" type="number" inputmode="decimal" min="0" max="999999999999999.999" step="0.001" autocomplete="off"></div>
+        <button type="button" class="button secondary" id="sale-cash-exact">@UiText.Pick("Exact amount","المبلغ بالضبط")</button>
+        <div class="pos-payment-total pos-change"><strong>@UiText.Pick("Change return (KD)","الباقي للعميل (د.ك)")</strong><strong id="sale-cash-change">0.000</strong></div>
+    </div>
+    <div id="sale-split-panel" hidden>
+        <div class="pos-split-drafts">
+        @for(var i=0;i<Model.PaymentTypes.Count;i++)
+        {
+            var p=Model.PaymentTypes[i];
+            <div class="field"><label for="sale-draft-@i">@(UiText.Arabic && !string.IsNullOrEmpty(p.ArabicName)?p.ArabicName:p.Name)</label>
+                <input id="sale-draft-@i" data-split-draft type="number" inputmode="decimal" min="0" max="999999999999999.999" step="0.001" value="0.000">
+                <button type="button" class="button secondary" data-draft-fill="@i">@UiText.Pick("Pay balance","دفع المتبقي")</button>
+            </div>
+        }
+        </div>
+        <div class="pos-payment-total"><strong>@UiText.Pick("Paid","المدفوع")</strong><strong id="sale-modal-paid">0.000</strong></div>
+        <div class="pos-payment-total"><strong>@UiText.Pick("Due","المتبقي")</strong><strong id="sale-modal-due">0.000</strong></div>
+    </div>
+    <p id="sale-payment-message" class="validation" role="alert" hidden></p>
+    <button type="button" class="button primary" id="sale-payment-apply">@UiText.Pick("Confirm payment","تأكيد الدفع")</button>
+</dialog>
+@if(canViewSales){
+<dialog id="pos-invoice-dialog" class="pos-invoice-dialog" aria-labelledby="pos-invoice-title"
+    data-search-url="@Url.Action("PreviousInvoices")" data-detail-url="@Url.Action("PreviousInvoice")"
+    data-loading="@UiText.Pick("Loading…","جار التحميل…")"
+    data-error="@UiText.Pick("Unable to load invoice. Try again.","تعذر تحميل الفاتورة. حاول مرة أخرى.")">
+    <div class="pos-dialog-heading"><h2 id="pos-invoice-title">@UiText.Pick("Find previous invoice","بحث عن فاتورة سابقة")</h2><button type="button" class="button secondary" id="pos-invoice-close">@UiText.Get("Close")</button></div>
+    <div class="pos-dialog-search">
+        <input type="search" id="pos-invoice-query" maxlength="150" autocomplete="off" aria-label="@UiText.Get("Search")" placeholder="@UiText.Pick("Invoice number, customer name or mobile","رقم الفاتورة أو اسم العميل أو الجوال")">
+        <button type="button" class="button primary" id="pos-invoice-search">@UiText.Get("Search")</button>
+    </div>
+    <p id="pos-invoice-message" role="status" aria-live="polite" hidden></p>
+    <div id="pos-invoice-results" class="pos-dialog-results"></div>
+</dialog>
+}
+@section Scripts { <script src="~/js/sales.js" asp-append-version="true" defer></script><script src="~/js/pos-invoice-history.js" asp-append-version="true" defer></script><script src="~/js/pos-save.js" asp-append-version="true" defer></script> }

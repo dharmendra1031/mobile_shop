@@ -1,0 +1,27 @@
+@model StockPage<StockMovementRow>
+@{
+    ViewData["Title"]=UiText.Pick("Stock ledger","دفتر المخزون");
+    ViewData["InlineListPager"]=true;
+    ViewData["StockRunning"]=true;
+    ViewData["StockBranch"]=Model.Filter?.Branch;
+    var summary=Model.LedgerSummary;
+    var ledgerInfo=summary is null
+        ? UiText.Pick("Select a product to see its opening balance, total in/out and closing balance. Each row shows its own product balance.","اختر صنفاً لعرض رصيده الافتتاحي وإجمالي الوارد والصادر والرصيد الختامي. يعرض كل صف رصيد صنفه.")
+        : UiText.Pick("Balances and totals include all movements for the selected product and date range; search and voucher type only filter the displayed rows.","تشمل الأرصدة والإجماليات جميع حركات الصنف والفترة المحددين؛ البحث ونوع السند يرشحان الصفوف المعروضة فقط.");
+}
+<div class="page-heading"><div class="inventory-report-heading"><h1>@ViewData["Title"]</h1><details class="inventory-report-info"><summary aria-label="@UiText.Pick("Report information","معلومات التقرير")" title="@UiText.Pick("Report information","معلومات التقرير")">ⓘ</summary><p>@ledgerInfo</p></details></div><partial name="_Navigation" /></div>
+<section class="form-panel stock-ledger-panel">
+    <partial name="_Filters" model="Model.Pager" />
+    @if(summary is not null)
+    {
+        <section class="stock-ledger-summary" aria-label="@UiText.Pick("Stock balance summary","ملخص رصيد المخزون")">
+            <strong class="stock-ledger-product">@summary.Product (@summary.Unit)</strong>
+            <div><span>@UiText.Pick("Opening balance","الرصيد الافتتاحي")</span><strong>@summary.Opening.ToString("N3")</strong></div>
+            <div><span>@UiText.Pick("Total quantity in","إجمالي الوارد")</span><strong>@summary.QuantityIn.ToString("N3")</strong></div>
+            <div><span>@UiText.Pick("Total quantity out","إجمالي الصادر")</span><strong>@summary.QuantityOut.ToString("N3")</strong></div>
+            <div><span>@UiText.Pick("Closing balance","الرصيد الختامي")</span><strong>@summary.Closing.ToString("N3")</strong></div>
+        </section>
+    }
+    <partial name="_Movements" model="Model.Rows" />
+    <partial name="_ListPager" />
+</section>

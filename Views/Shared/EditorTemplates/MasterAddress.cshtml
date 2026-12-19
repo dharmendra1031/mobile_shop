@@ -1,0 +1,6 @@
+@model string
+<div class="field wide">
+    @Html.Label("", UiText.Get("Address"))
+    @Html.TextArea("", Model, new { rows = 1, maxlength = 250, @class = "master-address" })
+    @Html.ValidationMessage("")
+</div>

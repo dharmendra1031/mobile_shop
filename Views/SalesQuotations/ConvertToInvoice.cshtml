@@ -1,0 +1,29 @@
+@model QuotationConversionEditor
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Convert approved quotation","تحويل العرض المعتمد");var h=Model.Quotation.Header;var input=Model.Input;var culture=System.Globalization.CultureInfo.InvariantCulture;}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Details" asp-route-id="@h.Id">@UiText.Get("Cancel")</a></div>
+<form method="post" asp-action="ConvertToInvoice" class="form-panel transaction-workspace" data-enter-next>
+<div asp-validation-summary="All" class="validation"></div>
+<input type="hidden" name="Id" value="@h.Id"><input type="hidden" name="Token" value="@input.Token">
+<div class="form-grid">
+<div><strong>@UiText.Pick("Quotation","عرض السعر"):</strong> @h.Number</div><div><strong>@UiText.Get("Customer"):</strong> @h.CustomerName</div>
+<div class="field"><label for="terminal">@UiText.Pick("POS terminal","جهاز نقطة البيع")</label><select id="terminal" name="TerminalId" required><option value="">@UiText.Get("Select")</option>@foreach(var t in Model.Terminals){<option value="@t.Id" selected="@(input.TerminalId==t.Id)">@t.Code — @t.Name</option>}</select></div>
+</div>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Get("Product")</th><th>@UiText.Pick("Quantity","الكمية")</th><th>@UiText.Pick("Unit price (KD)","سعر الوحدة (د.ك)")</th><th>@UiText.Pick("Discount (KD)","الخصم (د.ك)")</th><th>@UiText.Pick("VAT (KD)","الضريبة (د.ك)")</th><th>@UiText.Pick("Total (KD)","الإجمالي (د.ك)")</th></tr></thead><tbody>
+@foreach(var l in Model.Quotation.Lines){<tr><td>@l.ProductCode — @(UiText.Arabic&&!string.IsNullOrWhiteSpace(l.ArabicName)?l.ArabicName:l.ProductName)</td><td>@l.Quantity.ToString("N3")</td><td>@l.Rate.ToString("N3")</td><td>@((l.Discount+l.QuoteDiscount).ToString("N3"))</td><td>@l.TaxAmount.ToString("N3")</td><td>@l.Total.ToString("N3")</td></tr>}
+</tbody></table></div>
+<div class="field"><label for="confirmed">@UiText.Pick("Confirmed invoice total (KD)","إجمالي الفاتورة المؤكد (د.ك)")</label><input id="confirmed" name="ConfirmedTotal" value="@Model.Quotation.Lines.Sum(x=>x.Total).ToString("0.000",culture)" readonly></div>
+<h2>@UiText.Pick("Actual payments (KD)","الدفعات الفعلية (د.ك)")</h2>
+<div class="form-grid">
+@for(var i=0;i<Model.PaymentTypes.Count;i++){
+var p=Model.PaymentTypes[i];var amount=input.Payments.FirstOrDefault(x=>x.PaymentTypeId==p.Id)?.Amount??0;
+<div class="field"><label for="quote-pay-@i">@(UiText.Arabic&&!string.IsNullOrWhiteSpace(p.ArabicName)?p.ArabicName:p.Name)</label>
+<input type="hidden" name="Payments[@i].PaymentTypeId" value="@p.Id"><input id="quote-pay-@i" name="Payments[@i].Amount" type="number" min="0" max="999999999999999.999" step="0.001" value="@amount.ToString(culture)" required></div>
+}
+</div>
+<p class="muted">@UiText.Pick("Approved prices and discounts are fixed. The invoice will be posted once. Enter actual received amounts only; no external payment is executed.","الأسعار والخصومات المعتمدة ثابتة. ترحل الفاتورة مرة واحدة. أدخل المبالغ المقبوضة فعلياً فقط؛ لا يتم تنفيذ دفع خارجي.")</p>
+<p>@(Model.Settings.CreditSales?UiText.Pick("Credit is enabled; unpaid balance remains due.","الآجل مفعل؛ يبقى الرصيد غير المدفوع مستحقاً."):UiText.Pick("Credit is disabled; full payment required.","الآجل معطل؛ يجب الدفع بالكامل.")) · @(Model.Settings.SplitPayment?UiText.Pick("Split payment enabled.","الدفع المجزأ مفعل."):UiText.Pick("Only one payment method allowed.","يسمح بطريقة دفع واحدة فقط."))</p>
+<div class="form-actions transaction-actions"><button type="submit" class="button primary">@UiText.Pick("Post invoice","ترحيل الفاتورة")</button>
+@if(await Access.CanAsync("Sales","Print")){<button type="submit" name="print" value="true" class="button secondary">@UiText.Pick("Post & print","ترحيل وطباعة")</button>}
+<a class="button secondary" asp-action="Details" asp-route-id="@h.Id">@UiText.Get("Cancel")</a></div>
+</form>

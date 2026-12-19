@@ -1,0 +1,7 @@
+> **Historical implementation and test specification only.** The earlier isolated database creation/reset workflow and all `Test-FreshSetup.ps1` commands are retired. Do not execute these fixture tests on the sole business database. Follow root `DATABASE_SETUP.md` for the existing database upgrade and read-only verification. Earlier runtime statements describe their original checkpoint, not current acceptance.
+
+# Source candidate — local acceptance required
+
+Guarded Development-only database creation and migration are implemented, with a SQL application lock, known migration history checks and explicit authorization before existing schema changes. Ordinary startup no longer checks the original fixture password against a changed account. Fresh setup seeds missing company, branch, roles, settings, units, payment methods, numbering, terminal and print profiles using private development credentials. English/Arabic switches and shared navigation are available.
+
+No .NET SDK or SQL Server was available for this change. Test compilation and missing database initialization on an isolated SQL database. Verify repeated startup, credential rotation, incompatible migration history and rollback. Do not merge until tested. Numeric key conversion source and incremental migration have been added but are not executed or accepted. Existing database startup refuses the pending numeric conversion; use the offline backup/rehearsal process in 07_NumericIdentityMigration.md. No current database was changed.

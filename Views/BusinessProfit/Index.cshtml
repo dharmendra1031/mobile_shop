@@ -1,0 +1,16 @@
+@model CombinedProfitPage
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Business Operating Profit Report","تقرير الربح التشغيلي");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-controller="Reports" asp-action="Index">@UiText.Get("Reports")</a></div>
+<section class="form-panel"><form asp-action="Index" method="get" class="form-grid" data-enter-next>
+<div class="field"><label>@UiText.Pick("From date","من تاريخ")<input type="date" name="from" value="@Model.From.ToString("yyyy-MM-dd")" required></label></div>
+<div class="field"><label>@UiText.Pick("To date","إلى تاريخ")<input type="date" name="to" value="@Model.To.ToString("yyyy-MM-dd")" required></label></div>
+<div class="field"><label>@UiText.Get("Branch")<select name="branchId">@foreach(var b in Model.Branches){<option value="@b.Id" selected="@(b.Id==Model.BranchId)">@b.Name</option>}</select></label></div>
+<div class="field"><label>@UiText.Pick("Business scope","نطاق العمل")<select name="mode">
+@if(Model.SpareParts){<option value="parts" selected="@(Model.Mode=="parts")">@UiText.Pick("Spare parts only","قطع الغيار فقط")</option>}
+@if(Model.Garage){<option value="garage" selected="@(Model.Mode=="garage")">@UiText.Pick("Garage only","الورشة فقط")</option>}
+@if(Model.SpareParts&&Model.Garage){<option value="combined" selected="@(Model.Mode=="combined")">@UiText.Pick("Combined","مجمع")</option>}</select></label></div>
+<div class="form-actions"><button class="button primary" type="submit">@UiText.Get("Search")</button>@if(await Access.CanAsync("Reports","Print")){<button formtarget="_blank" class="button secondary" name="output" value="pdf">PDF</button>}@if(await Access.CanAsync("Reports","Export")){<button class="button secondary" name="output" value="csv">CSV</button>}</div>
+</form><details class="report-info"><summary>@UiText.Pick("Report information","معلومات التقرير")</summary><p>@Model.Scope</p></details><p>@UiText.Pick("Invoices with incomplete costs","فواتير بتكاليف غير مكتملة"): @Model.UnknownCosts · @UiText.Pick("Unclassified expenses","مصروفات غير مصنفة"): @Model.UnclassifiedExpenses</p>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Pick("Metric","المؤشر")</th><th>KD</th></tr></thead><tbody>
+@foreach(var m in Model.Metrics){<tr><td>@m.Label</td><td>@(m.Value?.ToString("N3")??UiText.Pick("Unknown","مجهول"))</td></tr>}</tbody></table></div></section>

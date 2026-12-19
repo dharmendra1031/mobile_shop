@@ -1,0 +1,39 @@
+@model SalesQuotationInput
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Spare parts quotation","عرض سعر قطع الغيار");var settings=(await Access.SettingsAsync())!;var taxes=ViewData["QuoteTaxes"] as IReadOnlyList<LookupItem> ?? Array.Empty<LookupItem>();var canDiscount=await Access.CanAsync("SalesQuotations","Approve");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index">@UiText.Pick("History","السجل")</a></div>
+<form asp-action="Edit" method="post" class="form-panel transaction-workspace" data-enter-next id="quotation-form">
+<div asp-validation-summary="All" class="validation"></div>
+<input asp-for="RevisionOfId" type="hidden"><input asp-for="Id" type="hidden">
+@if(Model.RevisionOfId.HasValue){<p class="muted">@UiText.Pick("Revision draft: review active products, current prices, discounts and taxes. Original quotation is retained.","مسودة مراجعة: تحقق من الأصناف والأسعار الحالية والخصومات والضرائب. يبقى العرض الأصلي محفوظاً.")</p>}<input asp-for="Token" type="hidden"><input asp-for="Version" type="hidden">
+<div class="form-grid">
+<partial name="_ReferenceField" model='new ReferenceField("CustomerId","Customer","QuoteCustomer",Model.CustomerId,true)' />
+@if(settings.Vehicle){<partial name="_ReferenceField" model='new ReferenceField("VehicleId","Vehicle","QuoteVehicle",Model.VehicleId,false,"CustomerId")' />}
+<div class="field"><label asp-for="DocumentDate">@UiText.Get("Date")</label><input asp-for="DocumentDate" type="date" required></div>
+<div class="field"><label asp-for="ValidUntil">@UiText.Pick("Valid until","صالح حتى")</label><input asp-for="ValidUntil" type="date" required></div>
+<div class="field"><label asp-for="QuoteDiscount">@UiText.Pick("Quotation discount (KD)","خصم العرض (د.ك)")</label><input asp-for="QuoteDiscount" type="number" step="0.001" min="0" max="999999999999" readonly="@(!canDiscount)" required></div>
+<div class="field"><label asp-for="Note">@UiText.Get("Notes")</label><textarea asp-for="Note" maxlength="500"></textarea></div>
+<div class="field"><label asp-for="Terms">@UiText.Pick("Terms and conditions","الشروط والأحكام")</label><textarea asp-for="Terms" maxlength="500"></textarea></div>
+</div>
+<div class="section-heading"><h2>@UiText.Get("Products")</h2><button type="button" class="button secondary" id="purchase-add">@UiText.Pick("Add row","إضافة سطر")</button></div>
+    <div class="transaction-item-grid @((taxes.Count>0 || Model.Lines.Any(l=>l.TaxId.HasValue))?"has-item-tax":"")">
+        <div class="transaction-item-row transaction-item-head" aria-hidden="true"><span>#</span><span>@UiText.Pick("Barcode / search","الباركود / البحث")</span><span>@UiText.Get("Code")</span><span>@UiText.Get("Product")</span><span>@UiText.Get("Unit")</span><span>@UiText.Pick("Qty","الكمية")</span><span>@UiText.Pick("Rate (KD)","السعر (د.ك)")</span><span>@UiText.Pick("Discount (KD)","الخصم (د.ك)")</span><span class="item-tax-cell">@UiText.Pick("Tax / VAT","الضريبة")</span><span>@UiText.Pick("Total (KD)","الإجمالي (د.ك)")</span><span></span></div>
+        <div id="purchase-lines" data-product-grid data-source="QuoteProduct" data-url="@Url.Action("ProductGrid","References")" data-barcode-enabled="@(settings.BarcodeScanning.ToString().ToLowerInvariant())" data-price-url="@Url.Action("Item")"
+             data-duplicate="@UiText.Pick("Product already added.","الصنف مضاف بالفعل.")" data-required="@UiText.Pick("Select a product.","اختر صنفاً.")" data-error="@UiText.Pick("Unable to load products. Try again.","تعذر تحميل الأصناف. حاول مرة أخرى.")">
+@for(var i=0;i<Model.Lines.Count;i++){<partial name="_Line" model="new SalesQuotationLineEditor(i.ToString(System.Globalization.CultureInfo.InvariantCulture),Model.Lines[i],taxes,canDiscount)" />}
+        </div>
+    </div>
+<template id="purchase-template"><partial name="_Line" model='new SalesQuotationLineEditor("__index__",new SalesQuotationLineInput(),taxes,canDiscount)' /></template>
+<div class="form-grid" aria-live="polite">
+<div><strong>@UiText.Pick("Subtotal (KD)","الإجمالي قبل الخصم")</strong><p data-quote-total="gross">—</p></div>
+<div><strong>@UiText.Pick("Discount (KD)","الخصم (د.ك)")</strong><p data-quote-total="discount">—</p></div>
+<div><strong>@UiText.Pick("Taxable (KD)","الخاضع للضريبة (د.ك)")</strong><p data-quote-total="net">—</p></div>
+<div><strong>@UiText.Pick("VAT (KD)","الضريبة (د.ك)")</strong><p data-quote-total="tax">—</p></div>
+<div><strong>@UiText.Pick("Grand total (KD)","الإجمالي النهائي (د.ك)")</strong><p data-quote-total="total">—</p></div>
+</div>
+<p class="muted" id="quote-preview-message" hidden>@UiText.Pick("Check item prices, quantities, discounts and tax selections.","تحقق من أسعار الأصناف والكميات والخصومات والضرائب.")</p>
+<p class="validation" data-product-grid-error role="alert" hidden></p>
+<div class="form-actions"><button class="button primary" type="submit">@UiText.Pick("Save draft","حفظ مسودة")</button><a class="button secondary" asp-action="Index">@UiText.Get("Cancel")</a></div>
+</form>
+<partial name="_TransactionProductDialog" model="false" />
+@section Scripts {<script src="~/js/purchase.js" asp-append-version="true" defer></script><script src="~/js/sales-quotation.js" asp-append-version="true" defer></script><script src="~/js/transaction-products.js" asp-append-version="true" defer></script>}

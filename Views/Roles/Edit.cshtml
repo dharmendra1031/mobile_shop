@@ -1,0 +1,40 @@
+@model RoleInput
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ ViewData["Title"] = Model.Id == 0 ? UiText.Get("New role") : UiText.Get("Role permissions"); }
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index">@UiText.Get("Back to roles")</a></div>
+<form asp-action="Edit" method="post" class="form-panel role-permissions" data-enter-next data-master-keyboard>
+    <div asp-validation-summary="All" class="validation"></div>
+    <input asp-for="Id" type="hidden"><input asp-for="Version" type="hidden">
+    <div class="field"><label asp-for="Name">@UiText.Get("Role name")</label><input asp-for="Name" required maxlength="80"><span asp-validation-for="Name"></span></div>
+    <div class="field">
+        <label title="@UiText.Pick("Includes all listed permissions. Module and branch restrictions still apply.", "يشمل جميع الصلاحيات المدرجة. تبقى قيود الوحدات والفروع سارية.")"><input type="checkbox" id="all-permissions"> @UiText.Pick("Select all permissions", "تحديد جميع الصلاحيات")</label>
+    </div>
+    @{var settings=await Access.SettingsAsync();}
+    <div class="table-scroll" role="region" aria-label="@UiText.Get("Role permissions")"><table class="data-table">
+        <thead><tr><th>@UiText.Get("Module")</th>@foreach (var action in new[] { "View", "Add", "Edit", "Delete", "Settings", "Post", "Reverse", "Print", "Approve", "Receive", "Export", "Consolidated" }) { <th>@(action == "Delete" ? UiText.Pick("Delete / restore", "حذف / استعادة") : action == "Post" ? UiText.Pick("Post", "ترحيل") : action == "Reverse" ? UiText.Pick("Reverse", "عكس") : action == "Approve" ? UiText.Pick("Approve", "اعتماد") : action == "Receive" ? UiText.Pick("Receive", "استلام") : action == "Export" ? UiText.Pick("Export","تصدير") : action == "Consolidated" ? UiText.Pick("Consolidated","مجمع") : UiText.Get(action))</th> }</tr></thead>
+        <tbody>
+        @foreach (var row in PermissionCatalog.Rows)
+        {
+            <tr><td>@(row.Module switch { "Expenses"=>UiText.Pick("Expenses","المصروفات"), "CashBook"=>UiText.Pick("Daily cash book","دفتر النقد اليومي"), "Reports"=>UiText.Pick("Reports","التقارير"), "SupplierAccounts"=>UiText.Pick("Supplier accounts","حسابات الموردين"), "Sales"=>UiText.Pick("Sales / POS","المبيعات / نقطة البيع"), "CustomerAccounts"=>UiText.Pick("Customer accounts","حسابات العملاء"), _=>UiText.Get(row.Label) })
+            @if(settings!=null && !PermissionCatalog.Enabled(row.Module,settings)){<small class="muted"> — @UiText.Pick("Module OFF","الوحدة معطلة")</small>}</td>
+            @foreach (var action in new[] { "View", "Add", "Edit", "Delete", "Settings", "Post", "Reverse", "Print", "Approve", "Receive", "Export", "Consolidated" })
+            {
+                var permission = row.Module + "." + action;
+                <td>
+                @if (row.Actions.Contains(action))
+                {
+                    <input type="checkbox" name="Permissions" value="@permission" checked="@Model.Permissions.Contains(permission)" aria-label="@UiText.Get(row.Label) @UiText.Get(action)">
+                }
+                else { <span>—</span> }
+                </td>
+            }
+            </tr>
+        }
+        </tbody>
+    </table></div>
+    <div class="form-actions"><button class="button primary" type="submit">@UiText.Get("Save role")</button><a class="button secondary" asp-action="Index">@UiText.Get("Cancel")</a></div>
+</form>
+
+@section Scripts {
+    <script src="~/js/role-permissions.js" asp-append-version="true" defer></script>
+}

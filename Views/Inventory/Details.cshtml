@@ -1,0 +1,62 @@
+@model StockDetail
+@{ViewData["Title"]=Model.Voucher.Number; var stockError=TempData["StockError"] as string;}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><partial name="_Navigation" /></div>
+@if(Model.CanPrint)
+{
+    <form data-document-preview target="_blank" rel="noopener" asp-action="Print" method="post" class="form-actions">
+        <input type="hidden" name="id" value="@Model.Voucher.Id">
+        <input type="hidden" name="branch" value="@Model.Branch">
+        <button class="button secondary" type="submit">@UiText.Pick("Print voucher","طباعة السند")</button>
+    </form>
+}
+@if(stockError is not null){<p class="validation" role="alert">@stockError</p>}
+<section class="form-panel">
+    <div class="responsive-grid">
+        <div><strong>@UiText.Get("Type")</strong><p>@StockText.Name(Model.Voucher.Kind)</p></div>
+        @if(Model.Voucher.HasOutgoing)
+        {
+            <div><strong>@UiText.Pick("Transaction source","مصدر الحركة")</strong><p>@Model.Voucher.SourceLabel</p></div>
+            <div><strong>@UiText.Pick("Reference no.","رقم المرجع")</strong><p>@(Model.Voucher.SourceReference??"—")</p></div>
+        }
+        <div><strong>@UiText.Get("Branch")</strong><p>@Model.Voucher.BranchName</p></div>
+        <div><strong>@UiText.Pick("Date & time","التاريخ والوقت")</strong><p>@Model.Voucher.PostedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")</p></div>
+        <div><strong>@UiText.Get("User name")</strong><p>@Model.Voucher.UserName</p></div>
+        <div><strong>@UiText.Get("Status")</strong><p>@Model.Voucher.StatusLabel</p></div>
+        <div><strong>@UiText.Pick("Reason / notes","السبب / الملاحظات")</strong><p>@Model.Voucher.Note</p></div>
+    </div>
+    @if(Model.Voucher.DestinationName is not null){<p>@UiText.Pick("Destination","الوجهة"): @Model.Voucher.DestinationName</p>}
+    @if(Model.Voucher.OriginalId is int original){<a class="table-link" asp-action="Details" asp-route-id="@original" asp-route-branch="@Model.Branch">@UiText.Pick("Original voucher","السند الأصلي")</a>}
+    @{ ViewData["StockBranch"] = Model.Branch; ViewData["StockAdjustment"] = Model.Voucher.Kind is StockKind.AdjustmentIn or StockKind.AdjustmentOut; ViewData["StockVoucherBalances"] = true; }
+    <partial name="_Movements" model="Model.Movements" />
+    @if(Model.ReversalHistory is { Count: > 0 })
+    {
+        <div class="form-actions"><strong>@UiText.Pick("Reversal vouchers","سندات العكس"):</strong>
+        @foreach(var item in Model.ReversalHistory){<a class="table-link" asp-action="Details" asp-route-id="@item.Id" asp-route-branch="@Model.Branch">@item.Number</a>}</div>
+    }
+</section>
+@if(Model.CanReverse){
+    <details open="@(stockError is not null)">
+        <summary class="button secondary">@UiText.Pick("Reverse voucher","عكس السند")</summary>
+        <form asp-action="Reverse" method="post" class="form-panel" data-enter-next>
+            <input type="hidden" name="id" value="@Model.Voucher.Id"><input type="hidden" name="token" value="@Guid.NewGuid()">
+            <div class="field"><label for="reason">@UiText.Pick("Reversal reason","سبب العكس")</label><input id="reason" name="note" required maxlength="250"></div>
+            <p>@UiText.Pick("Enter quantities only for products to reverse. Leave other quantities at zero. A full reversal reverses all remaining items.","أدخل كميات الأصناف المراد عكسها فقط واترك الباقي صفراً. العكس الكامل يعكس جميع الكميات المتبقية.")</p>
+            <div class="table-scroll"><table class="data-table"><thead><tr>
+                <th>@UiText.Get("Product")</th><th>@UiText.Get("Unit")</th><th>@UiText.Pick("Original qty","الكمية الأصلية")</th>
+                <th>@UiText.Pick("Already reversed","المعكوسة سابقاً")</th><th>@UiText.Pick("Remaining qty","الكمية المتبقية")</th><th>@UiText.Pick("Reverse qty","كمية العكس")</th>
+            </tr></thead><tbody>
+            @{var reverseRows=Model.ReverseLines!.ToList(); var invariant=System.Globalization.CultureInfo.InvariantCulture;}
+            @for(int i=0;i<reverseRows.Count;i++)
+            {
+                var line=reverseRows[i];
+                <tr><td>@line.Code — @line.Name</td><td>@line.Unit</td><td>@line.OriginalQuantity.ToString("N3")</td><td>@line.ReversedQuantity.ToString("N3")</td><td>@line.RemainingQuantity.ToString("N3")</td>
+                    <td><input type="hidden" name="lines[@i].ProductId" value="@line.ProductId"><input type="number" name="lines[@i].Quantity" value="0" min="0" step="0.001" max="@line.RemainingQuantity.ToString("0.000",invariant)" readonly="@(line.RemainingQuantity<=0)" required aria-label="@UiText.Pick("Reverse qty","كمية العكس") @line.Name"></td></tr>
+            }
+            </tbody></table></div>
+            <div class="form-actions">
+                <button class="button primary" type="submit" name="mode" value="partial">@UiText.Pick("Reverse selected quantities","عكس الكميات المحددة")</button>
+                <button class="button secondary" type="submit" name="mode" value="full">@UiText.Pick("Reverse all remaining","عكس كل المتبقي")</button>
+            </div>
+        </form>
+    </details>
+}

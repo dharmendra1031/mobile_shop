@@ -1,0 +1,25 @@
+@{
+    var currentPage=ViewData["ListPage"] is int p?p:1;
+    var last=ViewData["ListPages"] is int l?l:1;
+    var count=ViewData["ListCount"] is int c?c:0;
+    string PageUrl(int target) {
+        var values=ViewContext.HttpContext.Request.Query.Where(x=>!string.Equals(x.Key,"page",StringComparison.OrdinalIgnoreCase))
+            .SelectMany(x=>x.Value.Select(v=>new KeyValuePair<string,string?>(x.Key,v))).ToList();
+        values.Add(new("page",target.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        return ViewContext.HttpContext.Request.PathBase.ToString()+ViewContext.HttpContext.Request.Path.ToString()+Microsoft.AspNetCore.Http.QueryString.Create(values).ToString();
+    }
+}
+<nav class="pager list-pager" aria-label="@UiText.Pick("Pagination","ترقيم الصفحات")">
+    <span class="muted">@UiText.Pick("Records","السجلات"): @count</span>
+    @foreach(var link in new[]{(Label:UiText.Pick("First","الأولى"),Target:1,Enabled:currentPage>1),(Label:UiText.Pick("Previous","السابق"),Target:currentPage-1,Enabled:currentPage>1)})
+    {
+        if(link.Enabled){<a class="button secondary" href="@PageUrl(link.Target)">@link.Label</a>}
+        else{<span class="button secondary pager-disabled" aria-disabled="true">@link.Label</span>}
+    }
+    <span class="pager-current">@UiText.Pick("Page","صفحة") @currentPage / @last</span>
+    @foreach(var link in new[]{(Label:UiText.Pick("Next","التالي"),Target:currentPage+1,Enabled:currentPage<last),(Label:UiText.Pick("Last","الأخيرة"),Target:last,Enabled:currentPage<last)})
+    {
+        if(link.Enabled){<a class="button secondary" href="@PageUrl(link.Target)">@link.Label</a>}
+        else{<span class="button secondary pager-disabled" aria-disabled="true">@link.Label</span>}
+    }
+</nav>

@@ -1,0 +1,11 @@
+@model ServicePackageList
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Service packages","باقات الخدمة");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1>@if(await Access.CanAsync("GarageServices","Add")){<a class="button primary" asp-action="Edit">@UiText.Pick("New package","باقة جديدة")</a>}</div>
+<section class="form-panel">
+<form method="get" class="form-grid" data-enter-next data-live-list-search><div class="field"><label for="q">@UiText.Get("Search")</label><input id="q" name="q" value="@Model.Search" maxlength="150"></div><div><button class="button primary" type="submit">@UiText.Get("Search")</button></div></form>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Get("Code")</th><th>@UiText.Get("Name")</th><th>@UiText.Pick("Fixed pre-tax price (KD)","السعر الثابت قبل الضريبة (د.ك)")</th><th>@UiText.Get("Status")</th></tr></thead>
+<tbody>@foreach(var p in Model.Rows){<tr><td><a asp-action="Edit" asp-route-id="@p.Id">@p.Code</a></td><td>@p.Name / @p.ArabicName</td><td>@(p.FixedPrice?.ToString("N3")??UiText.Pick("Calculated","محسوب"))</td><td>@(p.Active?UiText.Pick("Active","نشط"):UiText.Pick("Inactive","غير نشط"))</td></tr>}
+@if(Model.Rows.Count==0){<tr><td colspan="4">@UiText.Get("No records found.")</td></tr>}</tbody></table></div>
+<div class="form-actions">@if(Model.Page>1){<a class="button secondary" asp-route-page="@(Model.Page-1)" asp-route-q="@Model.Search">@UiText.Get("Previous")</a>}@if(Model.HasNext){<a class="button secondary" asp-route-page="@(Model.Page+1)" asp-route-q="@Model.Search">@UiText.Get("Next")</a>}</div>
+</section>

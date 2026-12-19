@@ -1,0 +1,26 @@
+@model Branch
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ ViewData["Title"] = Model.Id == 0 ? UiText.Get("New branch") : UiText.Get("Edit branch"); }
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index">@UiText.Get("Back to list")</a></div>
+<form asp-action="Edit" method="post" class="form-panel compact-contact-form branch-contact-form" data-enter-next data-master-keyboard>
+    <div asp-validation-summary="All" class="validation"></div>
+    <input asp-for="Id" type="hidden">
+    <input type="hidden" name="RowVersion" value="@(Model.RowVersion == null ? "" : Convert.ToBase64String(Model.RowVersion))">
+    <div class="form-grid">
+        <div class="field"><label asp-for="Code">@UiText.Get("Code")</label><input id="Code" type="text" value="@(Model.Id==0 ? ViewData["BranchCodePreview"] : Model.Code)" readonly tabindex="-1" dir="ltr" title="@(Model.Id==0 ? UiText.Pick("Next available code; confirmed on save.","الرمز التالي المتاح؛ يؤكد عند الحفظ.") : UiText.Get("Code"))"><span asp-validation-for="Code"></span></div>
+        <div class="field"><label asp-for="Name">@UiText.Get("Branch name")</label><input asp-for="Name" type="text" maxlength="150" required><span asp-validation-for="Name"></span></div>
+        <div class="field"><label asp-for="ArabicName">@UiText.Get("Arabic name")</label><input asp-for="ArabicName" type="text" maxlength="150"><span asp-validation-for="ArabicName"></span></div>
+        <div class="field"><label asp-for="Phone">@UiText.Get("Phone")</label><input asp-for="Phone" type="tel" inputmode="numeric" minlength="8" maxlength="8" pattern="[0-9]{8}" data-local-contact title="@UiText.Pick("Enter exactly 8 digits.", "أدخل ٨ أرقام فقط.")"><span asp-validation-for="Phone"></span></div>
+        @Html.EditorFor(x => x.Address, "MasterAddress")
+        @if(Model.Id==0 || !PermissionCatalog.Valid("Branches"+".Delete") || await Access.CanAsync("Branches","Delete"))
+        {
+            <label class="check-field"><input asp-for="Active"> @UiText.Get("Active")</label>
+        }
+        else
+        {
+            <input asp-for="Active" type="hidden">
+            <p class="muted" title="@UiText.Pick("Delete / restore permission required to change status.","صلاحية التعطيل والاستعادة مطلوبة لتغيير الحالة.")">@UiText.Get("Status"): @(Model.Active?UiText.Pick("Active","نشط"):UiText.Pick("Inactive","غير نشط"))</p>
+        }
+    </div>
+    <div class="form-actions"><button type="submit" class="button primary">@UiText.Get("Save")</button><a class="button secondary" asp-action="Index">@UiText.Get("Cancel")</a></div>
+</form>

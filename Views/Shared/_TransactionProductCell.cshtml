@@ -1,0 +1,11 @@
+@model ReferenceField
+<span data-item-seq></span>
+<div class="item-picker" data-reference="@Model.Source">
+    <select name="@Model.Name" data-native-select hidden tabindex="-1" aria-hidden="true">
+        <option value=""></option>
+        @if(Model.Value is >0){<option value="@Model.Value" selected>@Model.Value</option>}
+    </select>
+    <input type="text" data-item-barcode data-enter-native maxlength="150" autocomplete="off" aria-label="@UiText.Pick("Barcode or product search","الباركود أو بحث الصنف")" placeholder="@UiText.Pick("Barcode / search","الباركود / البحث")">
+    <button type="button" class="button secondary" data-item-search aria-label="@UiText.Get("Search")" title="@UiText.Get("Search")"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
+</div>
+<span data-item-code></span><span data-item-name></span><span data-item-unit></span>

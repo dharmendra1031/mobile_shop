@@ -1,0 +1,33 @@
+@model JobCardRow
+@inject Garage_spare_parts.Data.AccessControl Access
+@if(ViewData["WorkSessions"] is IReadOnlyList<TechnicianWorkRow> sessions)
+{
+    var running=sessions.FirstOrDefault(x=>x.EndedUtc is null);
+    var version=Convert.ToBase64String(Model.RowVersion);
+    <section class="form-panel">
+        <h2>@UiText.Pick("Technician work time","وقت عمل الفني")</h2>
+        <div class="form-grid">
+            <div><strong>@UiText.Pick("Assigned technician","الفني المكلف")</strong><p>@Model.Technician</p></div>
+            <div><strong>@UiText.Pick("Estimated hours (current service masters)","الساعات المقدرة (بيانات الخدمات الحالية)")</strong><p>@(((decimal)(ViewData["EstimatedMinutes"]??0m)/60m).ToString("N3"))</p></div>
+            <div><strong>@UiText.Pick("Recorded closed hours","الساعات المسجلة المغلقة")</strong><p>@(((long)(ViewData["WorkSeconds"]??0L)/3600m).ToString("N3"))</p></div>
+            <div><strong>@UiText.Pick("Current timer","المؤقت الحالي")</strong><p>@(running is null?UiText.Pick("Stopped","متوقف"):UiText.Pick("Running","قيد التشغيل"))</p></div>
+        </div>
+        @if(Model.Status==6 && await Access.CanAsync("JobCards","Approve") && (running!=null || !string.IsNullOrWhiteSpace(Model.Technician)))
+        {
+            <form asp-action="TechnicianWork" method="post" class="form-grid" data-enter-next>
+                <input type="hidden" name="Id" value="@Model.Id"><input type="hidden" name="Version" value="@version">
+                <input type="hidden" name="Start" value="@(running is null?"true":"false")">
+                @if(running!=null){<div class="field"><label>@UiText.Pick("Pause reason / technician note","سبب التوقف / ملاحظة الفني")<input name="Note" maxlength="250" required></label></div>}
+                <div><button class="button primary" type="submit">@(running!=null?UiText.Pick("Pause work timer","إيقاف مؤقت العمل"):UiText.Pick("Start / resume work timer","بدء / استئناف مؤقت العمل"))</button></div>
+            </form>
+        }
+        <p class="muted">@UiText.Pick("Supervisor-recorded sessions only. Waiting for parts and completing service close a running timer. Historical jobs have no fabricated hours. Open timers are excluded from totals.","جلسات يسجلها المشرف فقط. انتظار القطع وإكمال الصيانة يغلقان المؤقت. لا ساعات مختلقة للأعمال السابقة. المؤقتات المفتوحة مستبعدة من الإجمالي.")</p>
+        <div class="table-scroll"><table class="data-table"><thead><tr>
+            <th>@UiText.Pick("Technician","الفني")</th><th>@UiText.Pick("Started","بدأ")</th><th>@UiText.Pick("Ended","انتهى")</th><th>@UiText.Pick("Hours","الساعات")</th><th>@UiText.Pick("Reason","السبب")</th><th>@UiText.Pick("Recorded by","سجل بواسطة")</th>
+        </tr></thead><tbody>
+        @foreach(var s in sessions){<tr><td>@s.Technician</td><td>@MobileDispatchRow.LocalTime(s.StartedUtc)</td><td>@MobileDispatchRow.LocalTime(s.EndedUtc)</td><td>@s.Hours?.ToString("N3")</td><td>@s.EndReason</td><td>@s.StartedBy / @(s.EndedBy??"—")</td></tr>}
+        @if(sessions.Count==0){<tr><td colspan="6">@UiText.Get("No records found.")</td></tr>}
+        </tbody></table></div>
+        @if(sessions.Count==100){<p class="muted">@UiText.Pick("Showing latest 100 sessions; total includes all closed sessions.","عرض آخر ١٠٠ جلسة؛ الإجمالي يشمل كل الجلسات المغلقة.")</p>}
+    </section>
+}

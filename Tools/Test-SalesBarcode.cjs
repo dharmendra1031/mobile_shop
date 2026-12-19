@@ -1,0 +1,164 @@
+// Asynchronous barcode lookup regression against production sales.js. No database.
+async function run(source) {
+    function setup(stockCheck=false,cashTracking=false,mode="",accountTracking=false) {
+        const scan={value:"",focus(){},addEventListener(n,fn){this[n]=fn;}};
+        const button={disabled:false,addEventListener(n,fn){this[n]=fn;}}; // Catalogue retry, not barcode submit.
+        const error={hidden:true};
+        const select={value:"",append(option){this.value=String(option.value);}};
+        const qty={value:"1"},rate={value:"0.000"},lineTotal={},discount={value:"0"},tax={selectedOptions:[{dataset:{rate:"0"}}]};
+        const row={dataset:{},querySelector:key=>({'[name$=".ProductId"]':select,"[data-qty]":qty,"[data-rate]":rate,"[data-line-total]":lineTotal,"[data-discount]":discount,"[data-tax]":tax})[key]};
+        const lineHandlers={};const lines={children:[row],querySelectorAll:()=>[],addEventListener(k,fn){lineHandlers[k]=fn;}};
+        const focus=[],moves=[],submit={focus(){focus.push("save")}},tender={value:"0",focus(){focus.push("payment")}},handlers={};
+        const customer={value:"1"};
+        const form={dataset:{posMode:mode,barcodeNotFound:"Barcode not found.",priceError:"Selling price is not configured.",barcodeEnabled:"true",stockCheck:String(stockCheck),itemUrl:"/Sales/Item",error:"Invalid",scanBusy:"Wait for the current barcode lookup, then try again.",stockError:"Insufficient stock balance.",credit:"true",split:"true",invalid:"Invalid"},
+            querySelectorAll:key=>key==="[data-tender]"?[tender]:[submit],querySelector:()=>customer,addEventListener(n,fn){handlers[n]=fn;}};
+        const els={"sales-form":form,"sale-lines":lines,"sale-template":{},"sale-add":{addEventListener(){},click(){focus.push("add")}},"sale-error":error,
+            "sale-total":{},"sale-paid":{},"sale-due":{},"sale-status":{},"sale-catalog-search":scan,"sale-catalog-retry":button,"sale-subtotal":{},"sale-discount-total":{},"sale-taxable":{},"sale-vat":{},"sale-save":submit,"sale-save-print":{focus(){focus.push("print")}}};
+        // Actual POS now scans on catalogue search Enter. Mock catalogue requests separately.
+        const catalog={dataset:{url:"/Sales/Catalog",loading:"Loading",empty:"Empty",error:"Catalogue error"},querySelectorAll:()=>[]};
+        const grid={classList:{toggle(){}},replaceChildren(){},addEventListener(){}};
+        const pageButton=()=>({disabled:false,addEventListener(){}});
+        Object.assign(els,{"sale-catalog":catalog,"sale-catalog-grid":grid,"sale-catalog-status":{},
+            "sale-catalog-prev":pageButton(),"sale-catalog-next":pageButton(),"sale-catalog-page":{}});
+        if(cashTracking)Object.assign(els,{"cash-received-0":{value:""},"sale-received-summary":{},"sale-change-summary":{},"sale-received-value":{},"sale-change-value":{}});
+        const requests=[],accountRequests=[];let catalogRequests=0;
+        const accountLink={dataset:{customerAccountLink:"ledger"},removeAttribute(){delete this.href;}};
+        if(accountTracking)Object.assign(els,{"CustomerId":customer,"pos-customer-account":{dataset:{url:"/Sales/PosCustomerAccount",ledger:"/Sales/Ledger",loading:"Loading",error:"Account error"},querySelectorAll:()=>[accountLink]},"pos-customer-outstanding":{},"pos-customer-account-retry":{addEventListener(n,fn){this[n]=fn;}}});
+        const fetch=url=>url.path==="/Sales/Catalog"
+            ?(catalogRequests++,Promise.resolve({ok:true,json:async()=>({items:[],hasMore:false})}))
+            :url.path==="/Sales/PosCustomerAccount"?new Promise(resolve=>accountRequests.push({id:url.searchParams.get("customerId"),resolve})):new Promise(resolve=>requests.push({barcode:url.searchParams.get("barcode"),resolve}));
+        const doc={getElementById:id=>els[id]??null,activeElement:scan};
+        scan.focus=()=>focus.push("barcode");
+        const window={jQuery:node=>({on(name,...args){if(node===customer)customer[name]=args.at(-1);},trigger(){}}),focusNext:(field,open,direction)=>moves.push(direction)};
+        const Option=function(text,value){this.value=value;};
+        const RequestUrl=function(path){this.path=path;this.searchParams=new Map();Object.defineProperty(this,"href",{get:()=>path+"?"+[...this.searchParams].map(([k,v])=>k+"="+v).join("&")});};
+        new Function("document","window","fetch","location","URL","Option","AbortController","clearTimeout","setTimeout",source)(doc,window,fetch,{origin:"http://localhost"},RequestUrl,Option,class{constructor(){this.signal={}}abort(){}},()=>{},()=>{});
+        const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve();};
+        return {scan,button,error,select,qty,rate,discount,tax,els,focus,moves,form,customer,tender,requests,submit,flush,get catalogRequests(){return catalogRequests;},accountRequests,accountLink, adjust:n=>lineHandlers.click({target:{closest:k=>k==="[data-qty-change]"?{dataset:{qtyChange:String(n)},closest:()=>row}:null}}), sync:()=>handlers.input(),
+            key:(key,props={})=>{const e={key,prevented:false,preventDefault(){this.prevented=true;},stopPropagation(){},...props};handlers.keydown(e);return e.prevented;},
+            enter:()=>scan.keydown({key:"Enter",preventDefault(){},repeat:false}),
+            complete:(i,ok=true,available="99.000",rate="5.000")=>requests[i].resolve({ok,status:ok?200:mode==="barcode"?404:500,json:async()=>({id:1,text:"Part",unit:"PCS",rate,available})})};
+    }
+    const eq=(actual,expected)=>{if(actual!==expected)throw Error("Expected "+expected+"; got "+actual);};
+    const cases={
+        "confirmed cash preserves gross received and net amount; changed cart invalidates confirmation":async()=>{
+            const s=setup(false,true);s.scan.value="A";s.enter();s.complete(0,true,"99.000","34.500");await s.flush();
+            s.tender.value="34.500";s.els["cash-received-0"].value="35.000";s.sync();
+            eq(s.tender.value,"34.500");eq(s.els["sale-received-value"].textContent,"35.000");eq(s.els["sale-change-value"].textContent,"0.500");eq(s.submit.disabled,false);
+            s.qty.value="2";s.sync();eq(s.els["cash-received-0"].value,"");eq(s.tender.value,"0.000");eq(s.els["sale-change-summary"].hidden,true);
+        },
+        "exact confirmed cash shows zero change":async()=>{
+            const s=setup(false,true);s.scan.value="A";s.enter();s.complete(0);await s.flush();s.tender.value="5.000";s.els["cash-received-0"].value="5.000";s.sync();eq(s.els["sale-change-value"].textContent,"0.000");eq(s.submit.disabled,false);
+        },
+        "branch required customer blocks even fully paid walk-in invoice":async()=>{
+            const s=setup();s.scan.value="A";s.enter();s.complete(0);await s.flush();
+            s.tender.value="5.000";s.customer.value="";s.form.dataset.requireCustomer="true";s.sync();eq(s.submit.disabled,true);
+            s.customer.value="1";s.sync();eq(s.submit.disabled,false);
+            s.customer.value="";s.form.dataset.requireCustomer="false";s.sync();eq(s.submit.disabled,false);
+        },
+        "barcode-only mode avoids catalogue calls and keeps scanning after adding":async()=>{
+            const s=setup(false,false,"barcode");eq(s.catalogRequests,0);s.scan.value="A";s.enter();s.complete(0);await s.flush();eq(s.select.value,"1");eq(s.scan.value,"");eq(s.catalogRequests,0);s.scan.value="A";s.enter();s.complete(1);await s.flush();eq(s.qty.value,"2");eq(s.catalogRequests,0);
+        },
+        "barcode-only mode rejects empty barcode without lookup":async()=>{
+            const s=setup(false,false,"barcode");s.enter();await s.flush();eq(s.requests.length,0);eq(s.error.textContent,"Barcode not found.");
+        },
+        "customer account ignores outdated responses and clears old links":async()=>{
+            const s=setup(false,false,"customer",true);eq(s.accountRequests[0].id,"1");s.customer.value="2";s.customer.change();eq(s.accountRequests[1].id,"2");
+            s.accountRequests[1].resolve({ok:true,json:async()=>({customerId:2,outstanding:"15.000"})});await s.flush();eq(s.els["pos-customer-outstanding"].textContent,"15.000");eq(s.accountLink.href,"/Sales/Ledger?customerId=2");
+            s.accountRequests[0].resolve({ok:true,json:async()=>({customerId:1,outstanding:"99.000"})});await s.flush();eq(s.els["pos-customer-outstanding"].textContent,"15.000");
+            s.customer.value="";s.customer.change();eq(s.els["pos-customer-account"].hidden,true);eq(s.accountLink.href,undefined);
+        },
+        "customer account failure is not shown as zero and permits retry":async()=>{
+            const s=setup(false,false,"customer",true);s.accountRequests[0].resolve({ok:false});await s.flush();eq(s.els["pos-customer-outstanding"].textContent,"Account error");eq(s.els["pos-customer-account-retry"].hidden,false);eq(s.accountLink.href,undefined);
+            s.els["pos-customer-account-retry"].click();s.accountRequests[1].resolve({ok:true,json:async()=>({customerId:1,outstanding:"0.000"})});await s.flush();eq(s.els["pos-customer-outstanding"].textContent,"0.000");eq(s.els["pos-customer-account-retry"].hidden,true);
+        },
+        "customer sale requires customer before saving":async()=>{
+            const s=setup(false,false,"customer");s.form.dataset.requireCustomer="true";s.scan.value="A";s.enter();s.complete(0);await s.flush();s.tender.value="5.000";s.customer.value="";s.sync();eq(s.submit.disabled,true);s.customer.value="1";s.sync();eq(s.submit.disabled,false);
+        },
+        "barcode mode reports unknown barcode and leaves cart unchanged":async()=>{
+            const s=setup(false,false,"barcode");s.scan.value="BAD";s.enter();s.complete(0,false);await s.flush();eq(s.error.textContent,"Barcode not found.");eq(s.select.value,"");eq(s.scan.value,"BAD");
+        },
+        "barcode mode search button scans actual barcode":async()=>{
+            const s=setup(false,false,"barcode");s.scan.value="A";s.button.click();eq(s.requests.length,1);s.complete(0);await s.flush();eq(s.select.value,"1");eq(s.scan.value,"");
+        },
+        "repeated Enter does not duplicate barcode lookup":async()=>{
+            const s=setup();s.scan.value="A";s.enter();s.enter();eq(s.requests.length,1);s.complete(0);await s.flush();eq(s.qty.value,"1");
+        },
+        "new input survives prior successful response":async()=>{
+            const s=setup();s.scan.value="A";s.enter();s.scan.value="B";s.complete(0);await s.flush();eq(s.scan.value,"B");eq(s.select.value,"1");
+        },
+        "busy Enter retains next barcode and allows retry":async()=>{
+            const s=setup();s.scan.value="A";s.enter();s.scan.value="B";s.enter();eq(s.requests.length,1);eq(s.scan.value,"B");eq(s.error.hidden,false);s.complete(0);await s.flush();s.enter();eq(s.requests.length,2);eq(s.requests[1].barcode,"B");s.complete(1);await s.flush();
+        },
+        "failed lookup keeps barcode for retry":async()=>{
+            const s=setup();s.scan.value="BAD";s.enter();s.complete(0,false);await s.flush();eq(s.scan.value,"BAD");eq(s.error.hidden,false);
+        },
+        "failed lookup does not overwrite newer input":async()=>{
+            const s=setup();s.scan.value="BAD";s.enter();s.scan.value="B";s.complete(0,false);await s.flush();eq(s.scan.value,"B");eq(s.error.hidden,false);
+        },
+        "intentional repeated scan increments quantity exactly once":async()=>{
+            const s=setup();s.scan.value="A";s.enter();s.complete(0);await s.flush();s.scan.value="A";s.enter();s.complete(1);await s.flush();eq(s.qty.value,"2");
+        },
+        "PCS quantity plus minus changes one unit and keeps one row":async()=>{
+            const s=setup();s.scan.value="A";s.enter();s.complete(0);await s.flush();
+            s.adjust(1);eq(s.qty.value,"2");s.adjust(-1);eq(s.qty.value,"1");s.adjust(-1);eq(s.qty.value,"1");
+            eq(s.els["sale-total"].value,"5.000");
+        },
+        "zero selling price is rejected before cart insertion":async()=>{
+            const f=setup(true);f.scan.value="A";f.enter();f.complete(0,true,"10.000","0.000");await f.flush();
+            eq(f.select.value,"");eq(f.error.textContent,"Selling price is not configured.");
+        },
+        "zero stock is rejected before cart insertion":async()=>{
+            const f=setup(true);f.scan.value="A";f.enter();f.complete(0,true,"0.000");await f.flush();
+            eq(f.select.value,"");eq(f.error.textContent,"Insufficient stock balance.");
+        },
+        "repeat scan and increment cannot exceed stock":async()=>{
+            const s=setup(true);s.scan.value="A";s.enter();s.complete(0,true,"1.000");await s.flush();
+            eq(s.select.value,"1");s.adjust(1);eq(s.qty.value,"1");eq(s.error.textContent,"Insufficient stock balance.");
+            s.scan.value="A";s.enter();s.complete(1,true,"1.000");await s.flush();eq(s.qty.value,"1");
+            s.qty.value="2";s.sync();eq(s.submit.disabled,true);eq(s.els["sale-status"].textContent,"Insufficient stock balance.");
+        },
+        "inventory off allows zero balance":async()=>{
+            const s=setup();s.scan.value="A";s.enter();s.complete(0,true,"0.000");await s.flush();eq(s.select.value,"1");
+        },
+        "PCS fractional quantity cannot be posted":async()=>{
+            const s=setup();s.scan.value="A";s.enter();s.complete(0);await s.flush();
+            s.qty.value="1.001";s.sync();eq(s.submit.disabled,true);
+        },
+        "posting stays disabled during lookup and recovers":async()=>{
+            const s=setup();s.scan.value="A";s.enter();eq(s.submit.disabled,true);s.complete(0);await s.flush();eq(s.submit.disabled,false);
+        },
+        "empty input never sends request":async()=>{const s=setup();s.enter();eq(s.requests.length,0);},
+        "invoice summary reconciles subtotal discount VAT and total":async()=>{
+            const s=setup();s.scan.value="A";s.enter();s.complete(0);await s.flush();
+            s.qty.value="2.000";s.discount.value="0.750";s.tax.selectedOptions[0].dataset.rate="5.000";s.sync();
+            eq(s.els["sale-subtotal"].textContent,"10.000");eq(s.els["sale-discount-total"].textContent,"0.750");
+            eq(s.els["sale-taxable"].textContent,"9.250");eq(s.els["sale-vat"].textContent,"0.463");eq(s.els["sale-total"].value,"9.713");
+        },
+        "invalid lines hide summary and disable saving":async()=>{
+            const s=setup();s.scan.value="A";s.enter();s.complete(0);await s.flush();
+            s.discount.value="9";s.sync();eq(s.els["sale-taxable"].textContent,"—");eq(s.submit.disabled,true);
+        },
+        "shortcuts focus controls without posting or repeating actions":async()=>{
+            const s=setup();eq(s.key("F9"),false);s.key("F2");s.key("F4");s.key("F8");
+            s.scan.value="A";s.enter();s.complete(0);await s.flush();s.key("F9");s.key("F10");s.key("F4",{repeat:true});
+            eq(s.focus.join(","),"barcode,add,payment,save,print");eq(s.requests.length,1);
+            eq(s.key("F2",{ctrlKey:true}),false);
+        },
+        "POS arrow navigation uses shared next and previous, not scanner Enter":async()=>{
+            const s=setup(),field={form:s.form,matches:()=>true,closest:()=>null};
+            eq(s.key("ArrowDown",{target:field}),true);eq(s.key("ArrowUp",{target:field}),true);
+            eq(s.moves.join(","),"1,-1");eq(s.key("ArrowDown",{target:s.scan}),false);eq(s.key("Enter",{target:field}),false);
+        }
+    };
+    const results=[];
+    for(const [name,fn] of Object.entries(cases)){try{await fn();results.push({name,pass:true});}catch(e){results.push({name,pass:false,error:e.message});}}
+    return results;
+}
+const fs=require("node:fs");
+const path=require("node:path");
+run(fs.readFileSync(path.join(__dirname,"..","wwwroot","js","sales.js"),"utf8")).then(results=>{
+    for(const r of results)console.log((r.pass?"PASS ":"FAIL ")+r.name+(r.error?": "+r.error:""));
+    console.log(results.filter(r=>r.pass).length+"/"+results.length+" barcode lookup checks passed");
+    if(results.some(r=>!r.pass))process.exitCode=1;
+});

@@ -1,0 +1,43 @@
+@model PartWarrantyDetail
+@inject Garage_spare_parts.Data.AccessControl Access
+@{var w=Model.Warranty;ViewData["Title"]=UiText.Pick("Part warranty claim","مطالبة ضمان القطعة");var decide=await Access.CanAsync("Sales","Reverse");var post=decide&&await Access.CanAsync("Inventory","Post");var issue=post&&await Access.CanAsync("Inventory","Add");var reverse=post&&await Access.CanAsync("Inventory","Reverse");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index">@UiText.Get("Back to list")</a></div>
+<section class="form-panel">
+@if(TempData["ClaimError"] is string error){<p class="validation" role="alert">@error</p>}
+<p><a asp-controller="Sales" asp-action="Details" asp-route-id="@w.InvoiceId">@w.InvoiceNumber</a> — @w.Customer</p>
+<h2>@w.ProductCode — @w.ProductName</h2><p>@w.Quantity.ToString("N3") | @w.WarrantyDays @UiText.Pick("days","أيام") | @MobileDispatchRow.LocalTime(w.ExpiresUtc) | @w.Coverage</p>
+<div class="responsive-grid"><div><strong>@UiText.Pick("Claimed quantity","الكمية المطالب بها")</strong><p>@w.ClaimedQuantity.ToString("N3")</p></div><div><strong>@UiText.Pick("Remaining claim quantity","كمية الضمان المتبقية")</strong><p>@w.RemainingClaimQuantity.ToString("N3")</p></div></div>
+@if(w.CanClaim&&await Access.CanAsync("Sales","Add")){
+<form asp-action="Claim" method="post" class="form-grid" data-enter-next>
+<input type="hidden" name="LineId" value="@w.LineId"><input type="hidden" name="Action" value="1"><input type="hidden" name="Token" value="@Guid.NewGuid()">
+<div class="field"><label>@UiText.Get("Quantity")<input name="Quantity" type="number" min="0.001" max="@w.RemainingClaimQuantity.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture)" step="0.001" required></label></div>
+<div class="field"><label>@UiText.Pick("Complaint / item identity","الشكوى وهوية الصنف")<textarea name="Note" maxlength="1000" required></textarea></label></div>
+<div><button class="button primary" type="submit">@UiText.Pick("Record claim","تسجيل المطالبة")</button></div></form>}
+@foreach(var claim in Model.Claims){
+<section class="form-panel"><h3>#@claim.Id — @PartWarrantyClaimRow.Label(claim.Status)</h3>
+<p>@MobileDispatchRow.LocalTime(claim.ReportedUtc) | @UiText.Get("Quantity"): @claim.Quantity.ToString("N3")</p><p>@claim.Complaint</p><p>@claim.DecisionNote</p>
+@if(claim.Status==4 && (await Access.SettingsAsync())?.Battery==true && await Access.CanAsync("JobCards","Edit") && decide){<a class="button secondary" asp-controller="BatteryCores" asp-action="Index" asp-route-claimId="@claim.Id">@UiText.Pick("Track old battery (battery job only)","تتبع البطارية القديمة (عمل بطارية فقط)")</a>}
+@if(claim.StockVoucherId.HasValue){
+<p>@UiText.Pick("Replacement stock voucher","سند صرف البديل"): @claim.StockNumber | @MobileDispatchRow.LocalTime(claim.ReplacedUtc)</p>
+<p>@UiText.Pick("Defective / replacement identity","هوية التالف والبديل"): @claim.DefectiveIdentity / @claim.ReplacementIdentity</p><p>@claim.ReplacementNote</p>
+@if(Model.ShowCost){<p>@UiText.Pick("Replacement carrying cost (KD)","تكلفة البديل الدفترية (د.ك)"): @(claim.ReplacementCost?.ToString("N3")??UiText.Pick("Unknown","مجهول"))</p>}}
+@if(claim.ReverseVoucherId.HasValue){<p>@UiText.Pick("Reversal stock voucher","سند العكس"): @claim.ReverseNumber</p><p>@claim.ReversalNote</p>}
+@if(claim.Status==6){<p>@claim.CancellationNote</p>}
+@if(decide&&claim.Status is 1 or 2){
+<form asp-action="Claim" method="post" class="form-grid" data-enter-next><input type="hidden" name="LineId" value="@w.LineId"><input type="hidden" name="Id" value="@claim.Id"><input type="hidden" name="Version" value="@Convert.ToBase64String(claim.RowVersion)">
+<div class="field"><label>@UiText.Pick("Decision / cancellation reason","سبب القرار أو الإلغاء")<textarea name="Note" maxlength="1000" required></textarea></label></div>
+<div class="form-actions">@if(claim.Status==1){@if(!w.Returned){<button class="button primary" name="Action" value="2" type="submit">@UiText.Pick("Approve","اعتماد")</button>}<button class="button secondary" name="Action" value="3" type="submit">@UiText.Pick("Reject","رفض")</button>}<button class="button secondary" name="Action" value="6" type="submit">@UiText.Get("Cancel")</button></div></form>}
+@if(issue&&claim.Status==2&&!w.Returned){
+<form asp-action="Claim" method="post" class="form-grid" data-enter-next><input type="hidden" name="LineId" value="@w.LineId"><input type="hidden" name="Id" value="@claim.Id"><input type="hidden" name="Version" value="@Convert.ToBase64String(claim.RowVersion)"><input type="hidden" name="Action" value="4"><input type="hidden" name="Token" value="@Guid.NewGuid()">
+<div class="field"><label>@UiText.Pick("Defective item / old battery identity","هوية القطعة التالفة أو البطارية القديمة")<input name="DefectiveIdentity" maxlength="150" required></label></div>
+<div class="field"><label>@UiText.Pick("Replacement identity","هوية البديل")<input name="ReplacementIdentity" maxlength="150" required></label></div>
+<div class="field"><label>@UiText.Pick("Custody location / handover notes","مكان حفظ التالف وملاحظات التسليم")<textarea name="Note" maxlength="1000" required></textarea></label></div>
+<label class="check-field"><input type="checkbox" name="Confirmed" value="true" required> @UiText.Pick("Defective item received outside sellable stock; replacement handed over.","استلم التالف خارج المخزون القابل للبيع وسلم البديل.")</label>
+<div><button class="button primary" type="submit">@UiText.Pick("Post free replacement","ترحيل الاستبدال المجاني")</button></div></form>}
+@if(reverse&&claim.Status==4){
+<form asp-action="Claim" method="post" class="form-grid" data-enter-next><input type="hidden" name="LineId" value="@w.LineId"><input type="hidden" name="Id" value="@claim.Id"><input type="hidden" name="Version" value="@Convert.ToBase64String(claim.RowVersion)"><input type="hidden" name="Action" value="5"><input type="hidden" name="Token" value="@Guid.NewGuid()">
+<div class="field"><label>@UiText.Pick("Physical return and release reason","سبب إعادة البديل وتسليم التالف")<textarea name="Note" maxlength="1000" required></textarea></label></div>
+<label class="check-field"><input type="checkbox" name="Confirmed" value="true" required> @UiText.Pick("Replacement returned sellable; defective item released to customer.","أعيد البديل بحالة قابلة للبيع وسلم التالف للعميل.")</label>
+<div><button class="button secondary" type="submit">@UiText.Pick("Reverse replacement","عكس الاستبدال")</button></div></form>}
+</section>}
+</section>

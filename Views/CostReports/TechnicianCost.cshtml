@@ -1,0 +1,21 @@
+@model TechnicianCostPage
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Technician Labour Cost Report","تقرير تكلفة عمل الفنيين");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-controller="JobCards" asp-action="TechnicianPerformance">@UiText.Pick("Technician performance","أداء الفنيين")</a></div>
+<section class="form-panel">
+<details class="report-info"><summary>@UiText.Pick("Report information","معلومات التقرير")</summary><p>@Model.Scope</p></details>
+<form asp-action="TechnicianCost" method="get" class="form-grid" data-enter-next>
+<div class="field"><label>@UiText.Pick("From date","من تاريخ")<input name="from" type="date" value="@Model.From.ToString("yyyy-MM-dd")" required></label></div>
+<div class="field"><label>@UiText.Pick("To date","إلى تاريخ")<input name="to" type="date" value="@Model.To.ToString("yyyy-MM-dd")" required></label></div>
+<div class="form-actions"><button class="button primary" type="submit">@UiText.Get("Search")</button>
+@if(await Access.CanAsync("Reports","Print")){<button formtarget="_blank" class="button secondary" name="output" value="pdf" type="submit">PDF</button>}
+@if(await Access.CanAsync("Reports","Export")){<button class="button secondary" name="output" value="csv" type="submit">CSV</button>}</div></form>
+<h2>@UiText.Pick("Known subtotal (KD)","المجموع المعروف (د.ك)") @Model.KnownCost.ToString("N3")</h2>
+<p>@UiText.Pick("Sessions with unknown cost","جلسات بتكلفة مجهولة"): @Model.UnknownSessions</p>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Get("Code")</th><th>@UiText.Pick("Technician","الفني")</th><th>@UiText.Pick("Hours","الساعات")</th><th>@UiText.Pick("Known cost (KD)","التكلفة المعروفة (د.ك)")</th><th>@UiText.Pick("Unknown sessions","جلسات مجهولة")</th><th>@UiText.Pick("Total cost (KD)","إجمالي التكلفة (د.ك)")</th></tr></thead>
+<tbody>@foreach(var row in Model.Rows){<tr><td>@row.Code</td><td>@row.Name</td><td>@row.Hours.ToString("N3")</td><td>@row.KnownCost.ToString("N3")</td><td>@row.UnknownSessions</td><td>@(row.Cost?.ToString("N3")??UiText.Pick("Unknown","مجهول"))</td></tr>}
+@if(Model.Rows.Count==0){<tr><td colspan="6">@UiText.Get("No records found.")</td></tr>}</tbody></table></div>
+<div class="pager">
+@if(Model.Page>1){<a class="button secondary" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-page="@(Model.Page-1)">@UiText.Get("Previous")</a>}
+@if(Model.HasNext){<a class="button secondary" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-page="@(Model.Page+1)">@UiText.Get("Next")</a>}
+</div></section>

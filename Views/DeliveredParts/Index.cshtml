@@ -1,0 +1,18 @@
+@model DeliveredPartReturnPage
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Delivered job — physical parts correction","تصحيح قطع العمل المسلم");var canPost=await Access.CanAsync("JobCards","Approve")&&await Access.CanAsync("Sales","Reverse")&&await Access.CanAsync("Inventory","Add")&&await Access.CanAsync("Inventory","Post")&&await Access.CanAsync("Inventory","Reverse");}
+<div class="page-heading"><h1>@ViewData["Title"] — @Model.ReturnNumber</h1><a class="button secondary" asp-controller="Sales" asp-action="ReturnDocument" asp-route-id="@Model.ReturnId">@UiText.Pick("Original credit document","مستند المرتجع الأصلي")</a></div>
+<section class="form-panel"><p class="muted">@UiText.Pick("Financial return must already be posted. Receive only a physically returned sellable part, against its original issue and remaining credited quantity. This posts stock at the original issue's allocated cost; no new credit, refund or invoice. Damaged or installed parts must not be returned as sellable stock.","يجب ترحيل المرتجع المالي أولاً. استلم فقط قطعة مرتجعة فعلياً قابلة للبيع وفق سند الصرف والكمية المعتمدة المتبقية. ترحل بالتكلفة المخصصة من الصرف الأصلي دون رصيد أو رد مبلغ أو فاتورة جديدة. لا تستلم القطع التالفة أو المركبة كمخزون صالح للبيع.")</p>
+@if(TempData["CorrectionError"] is string error){<p class="validation" role="alert">@error</p>}
+@foreach(var row in Model.Options){
+<section class="form-panel"><h3>@row.ProductCode — @row.ProductName</h3><p>@UiText.Pick("Original issue","الصرف الأصلي") @row.IssueNumber — @UiText.Pick("Maximum remaining","الحد المتبقي") @row.Remaining.ToString("N3")</p>
+@if(canPost){<form asp-action="Record" method="post" class="form-grid" data-enter-next>
+<input type="hidden" name="ReturnId" value="@Model.ReturnId"><input type="hidden" name="LineId" value="@row.LineId"><input type="hidden" name="IssueVoucherId" value="@row.IssueVoucherId"><input type="hidden" name="Token" value="@Guid.NewGuid()">
+<div class="field"><label>@UiText.Get("Quantity")<input name="Quantity" type="number" min="0.001" max="@row.Remaining.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture)" step="0.001" required></label></div>
+<div class="field"><label>@UiText.Pick("Correction reason / inspection reference","سبب التصحيح ومرجع الفحص")<input name="Note" maxlength="250" required></label></div>
+<label class="check-field"><input type="checkbox" name="Confirmed" value="true" required>@UiText.Pick("Physically received and inspected as sellable","استلمت وفحصت فعلياً كقطعة صالحة للبيع")</label><div><button class="button primary" type="submit">@UiText.Pick("Post linked stock receipt","ترحيل استلام المخزون المرتبط")</button></div>
+</form>}</section>}
+@if(Model.Options.Count==0){<p>@UiText.Pick("No eligible remaining credited parts.","لا توجد قطع معتمدة متبقية مؤهلة.")</p>}
+<h2>@UiText.Pick("Physical correction history","سجل التصحيح الفعلي")</h2><div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Pick("Stock voucher","سند المخزون")</th><th>@UiText.Pick("Original issue","الصرف الأصلي")</th><th>@UiText.Get("Product")</th><th>@UiText.Get("Quantity")</th><th>@UiText.Get("Date")</th><th>@UiText.Get("Notes")</th></tr></thead><tbody>
+@foreach(var row in Model.History){<tr><td>@row.VoucherNumber</td><td>@row.IssueNumber</td><td>@row.ProductName</td><td>@row.Quantity.ToString("N3")</td><td>@row.PostedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")</td><td>@row.Note</td></tr>}
+@if(Model.History.Count==0){<tr><td colspan="6">@UiText.Get("No records found.")</td></tr>}</tbody></table></div></section>

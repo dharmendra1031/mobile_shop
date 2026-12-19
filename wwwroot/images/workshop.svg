@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 300" width="560" height="300" fill="none">
+  <defs>
+    <linearGradient id="body" x1="100" y1="90" x2="440" y2="240" gradientUnits="userSpaceOnUse"><stop stop-color="#a9b8c6"/><stop offset=".55" stop-color="#596c7f"/><stop offset="1" stop-color="#344454"/></linearGradient>
+    <linearGradient id="glass" x1="190" y1="85" x2="330" y2="155" gradientUnits="userSpaceOnUse"><stop stop-color="#62778b"/><stop offset="1" stop-color="#1b2632"/></linearGradient>
+  </defs>
+  <path d="M38 249V42l242-24 242 24v207M38 76h484M70 58h420M280 18v51M70 249h420" stroke="#607487" stroke-opacity=".42" stroke-width="2"/>
+  <path d="M82 83v152m396-152v152M89 83v152m382-152v152" stroke="#f59e0b" stroke-width="4" stroke-linecap="round" opacity=".85"/>
+  <path d="M68 237h35m354 0h35M82 171h52m292 0h52" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>
+  <path d="M105 46h110m130 0h110" stroke="#dde7ef" stroke-width="5" stroke-linecap="round" opacity=".75"/>
+  <ellipse cx="280" cy="253" rx="204" ry="19" fill="#0f151c" opacity=".7"/>
+  <path d="M105 201l9-35 45-19 46-52q12-12 31-12h84q20 0 32 12l47 52 40 15 15 35v24H105z" fill="url(#body)" stroke="#c7d4df" stroke-width="2"/>
+  <path d="M175 145l39-44q8-9 23-9h81q14 0 24 11l38 42z" fill="url(#glass)" stroke="#a8bdce" stroke-width="2"/>
+  <path d="M279 93v52M165 148h221M127 171h43m221 0h38M116 194h328" stroke="#c0cfdb" stroke-width="2" opacity=".65"/>
+  <path d="M111 173l48-7 10 17-52 4m332-14-48-7-10 17 52 4" fill="#e7eef6" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M189 184h182l-12 26H201z" fill="#18222d" stroke="#8da1b3" stroke-width="2"/>
+  <path d="M205 193h150m-146 7h142" stroke="#62778b" stroke-width="2"/>
+  <rect x="244" y="205" width="72" height="15" rx="2" fill="#d3dee7"/>
+  <path d="M258 212h44" stroke="#344454" stroke-width="2" stroke-dasharray="5 3"/>
+  <rect x="127" y="208" width="37" height="36" rx="8" fill="#111922" stroke="#687c8d" stroke-width="2"/>
+  <rect x="396" y="208" width="37" height="36" rx="8" fill="#111922" stroke="#687c8d" stroke-width="2"/>
+  <path d="M123 222h314M220 256h120" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+  <path d="M19 278h522M45 265h42m386 0h42" stroke="#70879a" stroke-width="1.5" opacity=".5"/>
+</svg>

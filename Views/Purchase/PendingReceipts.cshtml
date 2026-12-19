@@ -1,0 +1,20 @@
+@model PurchaseList
+@{ViewData["Title"]=UiText.Pick("New goods receipt","سند استلام جديد");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Receipts">@UiText.Pick("Receipt history","سجل الاستلام")</a></div>
+<section class="form-panel">
+    <form method="get" asp-action="Receive" asp-route-id="0" data-enter-next>
+        <div class="form-grid">
+            <partial name="_ReferenceField" model='new ReferenceField("supplierId","Supplier","PurchaseSupplier",Model.SupplierId,false)' />
+            <div class="field"><label for="q">@UiText.Pick("Purchase order / supplier","أمر الشراء / المورد")</label><input id="q" name="q" maxlength="150" value="@Model.Search"></div>
+        </div>
+        <div class="form-actions"><button type="submit" class="button primary">@UiText.Get("Search")</button><a asp-action="Receive" asp-route-id="0" class="button secondary">@UiText.Get("Clear")</a></div>
+    </form>
+    <div class="table-scroll" tabindex="0"><table class="data-table">
+        <thead><tr><th>@UiText.Pick("Purchase order","أمر الشراء")</th><th>@UiText.Get("Supplier")</th><th>@UiText.Get("Date")</th><th>@UiText.Get("Status")</th><th>@UiText.Get("Action")</th></tr></thead>
+        <tbody>
+        @foreach(var row in Model.Rows){<tr><td><a asp-action="Details" asp-route-id="@row.Id">@row.Number</a></td><td>@row.SupplierName</td><td style="white-space:nowrap">@row.DocumentDate.ToString("dd-MM-yyyy")</td><td style="white-space:nowrap">@row.DisplayStatus()</td><td><a class="button primary" asp-action="Receive" asp-route-id="@row.Id">@(row.ReceiptState==1?UiText.Pick("Receive remaining goods","استلام البضاعة المتبقية"):UiText.Pick("Receive goods","استلام البضاعة"))</a></td></tr>}
+        @if(Model.Rows.Count==0){<tr><td colspan="5">@UiText.Pick("No pending purchase orders.","لا توجد أوامر شراء بانتظار الاستلام.")</td></tr>}
+        </tbody>
+    </table></div>
+    <partial name="_ListPager" />
+</section>

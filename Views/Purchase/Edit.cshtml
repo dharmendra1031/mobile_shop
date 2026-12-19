@@ -1,0 +1,39 @@
+@model PurchaseInput
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=PurchaseText.Kind(Model.Kind);var settings=await Access.SettingsAsync();var vat=settings?.Vat==true;var barcodeEnabled=settings?.BarcodeScanning==true;}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index" asp-route-kind="@Model.Kind">@UiText.Pick("History","السجل")</a></div>
+<form asp-action="Edit" method="post" class="form-panel" data-enter-next id="purchase-form">
+    <div asp-validation-summary="All" class="validation"></div>
+    <input asp-for="Id" type="hidden"><input asp-for="Kind" type="hidden"><input asp-for="Token" type="hidden"><input asp-for="Version" type="hidden">
+    <div class="form-grid">
+        <partial name="_ReferenceField" model='new ReferenceField("SupplierId","Supplier","PurchaseSupplier",Model.SupplierId,true)' />
+        <div class="field"><label asp-for="DocumentDate">@UiText.Get("Date")</label><input asp-for="DocumentDate" type="date" required></div>
+        @if(Model.Kind==PurchaseKind.Quotation){<div class="field"><label asp-for="ValidUntil">@UiText.Pick("Valid until","صالح حتى")</label><input asp-for="ValidUntil" type="date"></div>}
+        <div class="field"><label asp-for="SupplierReference">@UiText.Pick("Supplier reference","مرجع المورد")</label><input asp-for="SupplierReference" maxlength="100"></div>
+        <div class="field"><label asp-for="PaymentTerms">@UiText.Pick("Payment terms","شروط الدفع")</label><input asp-for="PaymentTerms" maxlength="100"></div>
+        <div class="field wide"><label asp-for="Note">@UiText.Get("Notes")</label><textarea asp-for="Note" maxlength="500"></textarea></div>
+    </div>
+    <div class="section-heading"><h2>@UiText.Get("Products")</h2></div>
+    <div class="transaction-item-grid @((vat)?"has-item-tax":"")">
+        <div class="transaction-item-row transaction-item-head" aria-hidden="true"><span>#</span><span>@UiText.Pick("Barcode / search","الباركود / البحث")</span><span>@UiText.Get("Code")</span><span>@UiText.Get("Product")</span><span>@UiText.Get("Unit")</span><span>@UiText.Pick("Qty","الكمية")</span><span>@UiText.Pick("Rate (KD)","السعر (د.ك)")</span><span>@UiText.Pick("Discount (KD)","الخصم (د.ك)")</span><span class="item-tax-cell">@UiText.Pick("Tax / VAT","الضريبة")</span><span>@UiText.Pick("Net (KD)","الصافي (د.ك)")</span><span></span></div>
+        <div id="purchase-lines" data-product-grid data-source="PurchaseProduct" data-url="@Url.Action("ProductGrid","References")" data-barcode-enabled="@(barcodeEnabled.ToString().ToLowerInvariant())" 
+             data-duplicate="@UiText.Pick("Product already added.","الصنف مضاف بالفعل.")" data-required="@UiText.Pick("Select a product.","اختر صنفاً.")" data-error="@UiText.Pick("Unable to load products. Try again.","تعذر تحميل الأصناف. حاول مرة أخرى.")">
+        @for(var i=0;i<Model.Lines.Count;i++){
+            <partial name="_Line" model="new PurchaseLineEditor(i.ToString(System.Globalization.CultureInfo.InvariantCulture),Model.Lines[i],vat)" />
+        }
+        </div>
+        <div class="transaction-item-row" id="purchase-entry" data-limit="@UiText.Pick("Maximum 100 products per document.","الحد الأقصى 100 صنف لكل مستند.")">
+            <span data-entry-seq>@(Model.Lines.Count+1)</span>
+            <div class="item-picker">
+                <input type="text" data-entry-barcode data-enter-native maxlength="150" autocomplete="off" aria-label="@UiText.Pick("Add product by barcode or search","إضافة صنف بالباركود أو البحث")" placeholder="@UiText.Pick("Barcode / search","الباركود / البحث")">
+                <button type="button" class="button secondary" data-entry-search aria-label="@UiText.Get("Search")" title="@UiText.Get("Search")"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
+            </div>
+            <span></span><span></span><span></span><span></span><span></span><span></span><span class="item-tax-cell"></span><span></span><span></span>
+        </div>
+    </div>
+    <template id="purchase-template"><partial name="_Line" model='new PurchaseLineEditor("__index__",new PurchaseLineInput(),vat)' /></template>
+    <p class="validation" data-product-grid-error role="alert" hidden></p>
+    <div class="form-actions"><button class="button primary" type="submit" data-busy-text="@UiText.Pick("Saving…","جارٍ الحفظ…")">@UiText.Pick("Save draft","حفظ مسودة")</button><a class="button secondary" asp-action="Index" asp-route-kind="@Model.Kind">@UiText.Get("Cancel")</a></div>
+</form>
+<partial name="_TransactionProductDialog" model="true" />
+@section Scripts { <script src="~/js/purchase.js" asp-append-version="true" defer></script><script src="~/js/transaction-products.js" asp-append-version="true" defer></script> }

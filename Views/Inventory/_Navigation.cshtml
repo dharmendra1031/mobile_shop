@@ -1,0 +1,12 @@
+@inject Garage_spare_parts.Data.AccessControl Access
+@{var action=ViewContext.RouteData.Values["action"]?.ToString(); StockKind? kind=action=="History" && Enum.TryParse<StockKind>(Context.Request.Query["kind"].ToString(),true,out var parsed) && Enum.IsDefined(parsed) && parsed!=StockKind.Reversal?parsed:null;}
+<div class="transaction-actions">
+    <a class="button secondary" asp-action="Index">@UiText.Pick("Current stock","المخزون الحالي")</a>
+    <a class="button secondary" asp-action="History">@UiText.Pick("Voucher history","سجل السندات")</a>
+    <a class="button secondary" asp-action="Ledger">@UiText.Pick("Stock ledger","حركات المخزون")</a>
+    @if(await Access.CanAsync("Reports","View")){<a class="button secondary" asp-controller="CostReports" asp-action="Valuation">@UiText.Pick("Stock valuation","تقييم المخزون")</a>}
+    @if(await Access.CanAsync("Inventory","Add") && await Access.CanAsync("Inventory","Post"))
+    {
+        <a class="button primary" asp-action="Create" asp-route-kind="@kind">@(kind.HasValue?UiText.Pick("New","جديد")+" — "+StockText.Name(kind.Value):UiText.Pick("New stock voucher","سند مخزون جديد"))</a>
+    }
+</div>

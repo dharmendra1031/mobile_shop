@@ -1,0 +1,6 @@
+@model IReadOnlyList<PurchaseInvoiceLine>
+<div class="table-scroll"><table class="data-table">
+<thead><tr><th>@UiText.Get("Product")</th><th>@UiText.Get("Unit")</th><th>@UiText.Pick("Quantity","الكمية")</th><th>@UiText.Pick("Net (KD)","الصافي (د.ك)")</th><th>@UiText.Pick("VAT (KD)","الضريبة (د.ك)")</th><th>@UiText.Pick("Total (KD)","الإجمالي (د.ك)")</th></tr></thead>
+<tbody>@foreach(var l in Model){<tr><td>@l.ProductCode — @l.ProductName</td><td>@l.UnitCode</td><td>@l.Quantity.ToString("N3")</td><td>@l.NetAmount.ToString("N3")</td><td>@l.TaxAmount.ToString("N3")</td><td>@l.Total.ToString("N3")</td></tr>}</tbody>
+</table></div>
+<h2>@UiText.Pick("Total (KD)","الإجمالي (د.ك)") @Model.Sum(x=>x.Total).ToString("N3")</h2>

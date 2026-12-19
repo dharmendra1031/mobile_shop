@@ -1,0 +1,9 @@
+@model bool
+<dialog id="transaction-product-dialog" class="stock-product-dialog" aria-labelledby="transaction-product-title"
+        data-empty="@UiText.Pick("No products found.","لا توجد أصناف.")" data-loading="@UiText.Pick("Loading…","جار التحميل…")">
+    <div class="stock-dialog-heading"><h2 id="transaction-product-title">@UiText.Pick("Select product","اختر صنفاً")</h2><button type="button" data-picker-close class="button secondary" aria-label="@UiText.Get("Close")">×</button></div>
+    <div class="stock-dialog-search"><input data-picker-query type="search" maxlength="150" autocomplete="off" aria-label="@UiText.Get("Search")" placeholder="@UiText.Pick("Name, code, barcode or OEM","الاسم أو الرمز أو الباركود أو رقم القطعة")"><button type="button" data-picker-go class="button primary">@UiText.Get("Search")</button></div>
+    <p data-picker-status role="status" aria-live="polite" hidden></p>
+    <div class="table-scroll stock-dialog-results"><table class="data-table"><thead><tr><th>#</th><th>@UiText.Get("Barcode")</th><th>@UiText.Get("Code")</th><th>@UiText.Get("Product")</th><th>@UiText.Get("Unit")</th><th>@(Model?UiText.Pick("Cost price (KD)","سعر التكلفة (د.ك)"):UiText.Pick("Sale price (KD)","سعر البيع (د.ك)"))</th></tr></thead><tbody data-picker-results></tbody></table></div>
+    <div class="pager"><button type="button" data-picker-prev class="button secondary" disabled>@UiText.Pick("Previous","السابق")</button><span data-picker-page>1</span><button type="button" data-picker-next class="button secondary" disabled>@UiText.Pick("Next","التالي")</button></div>
+</dialog>

@@ -1,0 +1,47 @@
+@model JobCardRow
+@inject Garage_spare_parts.Data.AccessControl Access
+@{
+    var edit=await Access.CanAsync("JobCards","Edit");
+    var print=await Access.CanAsync("Reports","Print");
+    var version=Convert.ToBase64String(Model.RowVersion);
+    var mobile=ViewData["MobileDispatch"] as MobileDispatchRow;
+}
+@if(ViewData["MobileSelected"] is true)
+{
+<section class="form-panel">
+<h2>@UiText.Pick("Emergency / mobile dispatch","إرسال الورشة المتنقلة")</h2>
+<p class="muted">@UiText.Pick("Record actual dispatch and arrival before starting approved work. Add labour and call-out charges through the existing estimate services.","سجل الإرسال والوصول الفعلي قبل بدء العمل المعتمد. أضف الأجور ورسوم الزيارة من خدمات التقدير الحالية.")</p>
+@if(edit && Model.Status is >=3 and <=5 && mobile?.DispatchedUtc is null)
+{
+    <form asp-action="MobileDispatch" method="post" class="form-grid" data-enter-next>
+    <input type="hidden" name="Id" value="@Model.Id"><input type="hidden" name="Version" value="@version"><input type="hidden" name="Action" value="1">
+    <div class="field"><label>@UiText.Pick("Request type","نوع الطلب")<input name="RequestType" maxlength="100" value="@mobile?.RequestType" required></label></div>
+    <div class="field"><label>@UiText.Pick("Customer location","موقع العميل")<input name="CustomerLocation" maxlength="250" value="@mobile?.CustomerLocation" required></label></div>
+    <div class="field"><label>@UiText.Pick("Vehicle location","موقع المركبة")<input name="VehicleLocation" maxlength="250" value="@mobile?.VehicleLocation" required></label></div>
+    <div class="field"><label>@UiText.Pick("Emergency contact","هاتف الطوارئ")<input type="tel" name="EmergencyContact" maxlength="30" value="@mobile?.EmergencyContact" required></label></div>
+    <div class="field"><label>@UiText.Pick("Mobile team","الفريق المتنقل")<input name="MobileTeam" maxlength="100" value="@mobile?.MobileTeam"></label></div>
+    <div><button class="button primary" type="submit">@UiText.Get("Save")</button></div>
+    </form>
+}
+@if(mobile is not null)
+{
+    <div class="form-grid">
+    <div><strong>@UiText.Pick("Request type","نوع الطلب")</strong><p>@mobile.RequestType</p></div>
+    <div><strong>@UiText.Pick("Customer location","موقع العميل")</strong><p>@mobile.CustomerLocation</p></div>
+    <div><strong>@UiText.Pick("Vehicle location","موقع المركبة")</strong><p>@mobile.VehicleLocation</p></div>
+    <div><strong>@UiText.Pick("Emergency contact","هاتف الطوارئ")</strong><p>@mobile.EmergencyContact</p></div>
+    <div><strong>@UiText.Pick("Mobile team","الفريق المتنقل")</strong><p>@mobile.MobileTeam</p></div>
+    @foreach(var item in mobile.Times()){<div><strong>@item.Label</strong><p>@MobileDispatchRow.LocalTime(item.Time)</p></div>}
+    </div>
+    @if(edit && Model.Status==5 && mobile.ArrivedUtc is null)
+    {
+        <form asp-action="MobileDispatch" method="post" class="form-actions">
+        <input type="hidden" name="Id" value="@Model.Id"><input type="hidden" name="Version" value="@version">
+        <button type="submit" name="Action" value="@(mobile.DispatchedUtc is null?2:3)" class="button primary">@(mobile.DispatchedUtc is null?UiText.Pick("Dispatch team","إرسال الفريق"):UiText.Pick("Record arrival","تسجيل الوصول"))</button>
+        </form>
+    }
+    @if(print){<a class="button secondary" asp-action="PrintServiceRecord" asp-route-id="@Model.Id" asp-route-kind="mobile" target="_blank" rel="noopener">@UiText.Pick("Dispatch PDF","تقرير الإرسال PDF")</a>}
+}
+</section>
+}
+<partial name="_DiagnosticRecords" model="new DiagnosticPanel(Model.Id,Model.Status,Model.RowVersion)" />

@@ -1,0 +1,8 @@
+@model PriceCheckerPage
+@{ViewData["Title"]=UiText.Pick("Price checker","فحص الأسعار");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-controller="Products" asp-action="Index">@UiText.Pick("Products","المنتجات")</a></div>
+<div class="form-panel"><form method="get" class="search-bar"><input type="search" name="q" value="@Model.Query" autofocus maxlength="150" required placeholder="@UiText.Pick("Scan barcode or enter code/name","امسح الباركود أو أدخل الرمز أو الاسم")"><button class="button primary">@UiText.Get("Search")</button><a asp-action="PriceChecker" class="button secondary">@UiText.Pick("Clear","مسح")</a></form>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>SKU</th><th>@UiText.Get("Barcode")</th><th>@UiText.Get("Product name")</th><th>@UiText.Pick("Purchase price (KD)","سعر الشراء")</th><th>@UiText.Pick("Selling price (KD)","سعر البيع")</th><th>@UiText.Get("Status")</th></tr></thead><tbody>
+@foreach(var p in Model.Rows){<tr><td>@p.Code</td><td>@p.Barcode</td><td>@p.Name @p.ArabicName</td><td>@p.PurchasePrice.ToString("N3")</td><td><strong>@p.SellingPrice.ToString("N3")</strong></td><td>@(p.Active?UiText.Pick("Active","نشط"):UiText.Pick("Inactive","غير نشط"))</td></tr>}
+@if(Model.Rows.Count==0){<tr><td colspan="6">@UiText.Pick("No matching products.","لا توجد أصناف مطابقة.")</td></tr>}</tbody></table></div>
+<div class="pager">@if(Model.Page>1){<a asp-route-q="@Model.Query" asp-route-page="@(Model.Page-1)" class="button secondary">@UiText.Get("Previous")</a>}@if(Model.HasNext){<a asp-route-q="@Model.Query" asp-route-page="@(Model.Page+1)" class="button secondary">@UiText.Get("Next")</a>}</div></div>

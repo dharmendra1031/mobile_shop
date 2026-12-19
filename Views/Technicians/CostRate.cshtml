@@ -1,0 +1,13 @@
+@model TechnicianCostRateInput
+@{ViewData["Title"]=UiText.Pick("Technician hourly cost","تكلفة ساعة الفني");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Edit" asp-route-id="@Model.Id">@UiText.Get("Back to list")</a></div>
+<section class="form-panel"><h2>@Model.Name</h2>
+<p class="muted">@UiText.Pick("Enter the approved direct cost per hour in KD. Leave blank if unknown; enter zero only if confirmed. A new work session captures this rate at start. Changing the master does not change existing sessions, payroll or payments.","أدخل تكلفة الساعة المباشرة المعتمدة بالدينار. اتركها فارغة إذا كانت مجهولة؛ أدخل صفراً فقط إذا كان مؤكداً. تحفظ الجلسة الجديدة السعر عند البدء. لا يغير تعديل السعر الجلسات السابقة أو الرواتب أو المدفوعات.")</p>
+@if(TempData["RateError"] is string error){<p class="validation">@error</p>}
+<form asp-action="CostRate" method="post" class="form-grid" data-enter-next>
+<input asp-for="Id" type="hidden"><input type="hidden" name="Version" value="@(Model.Version is null?"":Convert.ToBase64String(Model.Version))">
+<div class="field"><label asp-for="HourlyCost">@UiText.Pick("Cost per hour (KD)","تكلفة الساعة (د.ك)")</label><input asp-for="HourlyCost" type="number" min="0" max="999999.999" step="0.001"><span asp-validation-for="HourlyCost"></span></div>
+<div class="field"><label asp-for="CommissionBasis">@UiText.Pick("Commission basis for future invoices","أساس العمولة للفواتير المستقبلية")</label><select asp-for="CommissionBasis"><option value="">@UiText.Pick("Not configured","غير محدد")</option><option value="1">@UiText.Pick("Net labour excluding VAT","صافي الأجور دون الضريبة")</option><option value="2">@UiText.Pick("Net service and labour excluding VAT","صافي الخدمات والأجور دون الضريبة")</option></select></div>
+<p class="muted">@UiText.Pick("Uses the percentage on the technician master. Captured only for future invoices with one assigned technician and no work by a different technician. Calculated amount after returns is not a posted payable or payment.","تستخدم نسبة العمولة في بيانات الفني. تحفظ للفواتير المستقبلية لفني واحد دون عمل فني آخر. المبلغ بعد المرتجعات ليس مستحقاً مرحلاً أو دفعة.")</p>
+<div class="form-actions"><button type="submit" class="button primary">@UiText.Get("Save")</button></div>
+</form></section>

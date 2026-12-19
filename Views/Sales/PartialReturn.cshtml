@@ -1,0 +1,62 @@
+@model ReturnEditor
+@{ViewData["Title"]=UiText.Pick("Sales return","مرتجع مبيعات");var culture=System.Globalization.CultureInfo.InvariantCulture;}
+<h1>@(ViewData["FullReturnPreview"] is true?UiText.Pick("Full return / cancel remaining invoice","مرتجع كامل / إلغاء المتبقي من الفاتورة"):ViewData["Title"]) — @Model.Invoice.Number</h1>
+@if(ViewData["FullReturnPreview"] is true){<p class="notice">@UiText.Pick("This posts an audited return of all remaining items. It does not delete or overwrite the original invoice. Confirm the physical return and actual refund before posting.","يتم ترحيل مرتجع مدقق لكل الأصناف المتبقية دون حذف أو استبدال الفاتورة الأصلية. أكد استلام الأصناف ورد المبلغ فعلياً قبل الترحيل.")</p>}
+<p>@UiText.Pick("Remaining invoice value (KD)","قيمة الفاتورة المتبقية (د.ك)") @Model.Invoice.NetTotal.ToString("N3")</p>
+@if(Model.Selected is null){
+<form asp-action="PreviewReturn" method="post" class="form-panel" data-enter-next data-return-preview>
+<input type="hidden" name="id" value="@Model.Invoice.Id">
+<div class="table-scroll"><table class="data-table return-amount-table"><thead><tr>
+<th>@UiText.Pick("Item / service","الصنف / الخدمة")</th>
+<th>@UiText.Pick("Sold","المباع")</th>
+<th>@UiText.Pick("Rate (KD)","السعر (د.ك)")</th>
+<th>@UiText.Pick("Discount (KD)","الخصم (د.ك)")</th>
+<th>@UiText.Pick("VAT (KD)","الضريبة (د.ك)")</th>
+<th>@UiText.Pick("Original amount (KD)","المبلغ الأصلي (د.ك)")</th>
+<th>@UiText.Pick("Already returned","المرتجع سابقاً")</th>
+<th>@UiText.Pick("Remaining qty","الكمية المتبقية")</th>
+<th>@UiText.Pick("Return quantity","كمية المرتجع")</th>
+<th>@UiText.Pick("Return amount (KD)","مبلغ المرتجع (د.ك)")</th>
+</tr></thead><tbody>
+@for(var i=0;i<Model.Lines.Count;i++)
+{
+    var line=Model.Lines[i];
+    <tr data-return-line data-sold="@line.Quantity.ToString(culture)" data-prior="@line.PriorQuantity.ToString(culture)" data-net="@line.NetAmount.ToString(culture)" data-tax="@line.TaxAmount.ToString(culture)" data-prior-net="@line.PriorNet.ToString(culture)" data-prior-tax="@line.PriorTax.ToString(culture)">
+        <td>@line.ProductCode — @line.ProductName</td><td>@line.Quantity.ToString("N3")</td><td>@line.Rate.ToString("N3")</td><td>@line.Discount.ToString("N3")</td><td>@line.TaxAmount.ToString("N3")</td><td>@((line.NetAmount+line.TaxAmount).ToString("N3"))</td>
+        <td>@line.PriorQuantity.ToString("N3")</td><td>@line.Remaining.ToString("N3")</td>
+        <td><input type="hidden" name="lines[@i].LineId" value="@line.LineId"><input name="lines[@i].Quantity" class="return-qty" data-return-qty type="number" min="0" max="@line.Remaining.ToString(culture)" step="0.001" value="0" required aria-label="@UiText.Pick("Return quantity","كمية المرتجع") — @line.ProductName"></td>
+        <td class="amount-cell" data-return-amount>0.000</td>
+    </tr>
+}
+</tbody><tfoot><tr><th colspan="9">@UiText.Pick("Total return amount (KD)","إجمالي مبلغ المرتجع (د.ك)")</th><th class="amount-cell" data-return-total aria-live="polite">0.000</th></tr></tfoot></table></div>
+<div class="transaction-actions"><button class="button primary" type="submit">@UiText.Pick("Calculate return","حساب المرتجع")</button></div>
+</form>
+}else{
+<form asp-action="ReturnSelected" method="post" class="form-panel" data-enter-next>
+<input type="hidden" name="id" value="@Model.Invoice.Id"><input type="hidden" name="token" value="@Model.Token">
+<input type="hidden" name="cancelInvoice" value="@(ViewData["FullReturnPreview"] is true?"true":"false")">
+<input type="hidden" name="confirmedReturnAmount" value="@Model.Value.ToString(culture)"><input type="hidden" name="confirmedRefund" value="@Model.Refund.ToString(culture)">
+<div class="table-scroll"><table class="data-table return-amount-table"><thead><tr><th>@UiText.Pick("Item / service","الصنف / الخدمة")</th><th>@UiText.Pick("Return quantity","كمية المرتجع")</th><th>@UiText.Pick("Rate (KD)","السعر (د.ك)")</th><th>@UiText.Pick("Return amount (KD)","مبلغ المرتجع (د.ك)")</th></tr></thead><tbody>
+@for(var i=0;i<Model.Selected.Count;i++)
+{
+    var line=Model.Selected[i];
+    var original=Model.Lines.Single(x=>x.LineId==line.LineId);
+    var cumulative=original.PriorQuantity+line.Quantity;
+    var amount=ReturnAllocation.Allocate(original.NetAmount,original.Quantity,cumulative)-original.PriorNet+
+        ReturnAllocation.Allocate(original.TaxAmount,original.Quantity,cumulative)-original.PriorTax;
+    <tr><td>@original.ProductName<input type="hidden" name="lines[@i].LineId" value="@line.LineId"><input type="hidden" name="lines[@i].Quantity" value="@line.Quantity.ToString(culture)"></td><td>@line.Quantity.ToString("N3")</td><td>@original.Rate.ToString("N3")</td><td class="amount-cell">@amount.ToString("N3")</td></tr>
+}
+</tbody></table></div>
+<p>@UiText.Pick("Return value (KD)","قيمة المرتجع (د.ك)") <strong>@Model.Value.ToString("N3")</strong></p>
+<p>@UiText.Pick("Required refund (KD)","المبلغ الواجب رده (د.ك)") <strong>@Model.Refund.ToString("N3")</strong></p>
+<p>@UiText.Pick("Return reduces unpaid balance first. Allocate actual refunds only to original methods.","يخفض المرتجع المبلغ غير المدفوع أولاً. وزع الرد الفعلي على طرق الدفع الأصلية فقط.")</p>
+@for(var i=0;i<Model.Tenders.Count;i++){var tender=Model.Tenders[i];<div class="field"><label>@tender.PaymentCode — @UiText.Pick("Available","المتاح") @tender.Amount.ToString("N3") KD</label><input type="hidden" name="refunds[@i].PaymentTypeId" value="@tender.PaymentTypeId"><input type="hidden" name="refunds[@i].PaymentCode" value="@tender.PaymentCode"><input type="number" name="refunds[@i].Amount" min="0" max="@tender.Amount.ToString(culture)" step="0.001" value="@(ViewData["FullReturnPreview"] is true?tender.Amount.ToString(culture):Model.Tenders.Count==1?Model.Refund.ToString(culture):"0")" readonly="@(ViewData["FullReturnPreview"] is true)" required></div>}
+<div class="field"><label for="note">@UiText.Pick("Return reason","سبب المرتجع")</label><input name="note" id="note" maxlength="250" required></div>
+<label class="check-field"><input type="checkbox" name="confirmed" value="true" required>@(Model.Invoice.JobCardId.HasValue?UiText.Pick("Confirm financial correction and actual refund; installed parts are not automatically restocked.","أكد التصحيح المالي ورد المبلغ فعلياً؛ لا تعاد القطع المركبة إلى المخزون تلقائياً."):UiText.Pick("Items received and actual refunds confirmed; no external payment initiated.","تم استلام القطع وتأكيد رد المبالغ فعلياً؛ لا يتم تنفيذ دفع خارجي."))</label>
+<button class="button primary" type="submit">@(ViewData["FullReturnPreview"] is true?UiText.Pick("Confirm cancellation","تأكيد الإلغاء"):UiText.Pick("Post return","ترحيل المرتجع"))</button>
+<a asp-action="PartialReturn" asp-route-id="@Model.Invoice.Id" class="button secondary">@UiText.Pick("Recalculate","إعادة الحساب")</a>
+</form>
+}
+<a asp-action="Details" asp-route-id="@Model.Invoice.Id">@UiText.Get("Back")</a>
+
+@section Scripts { <script src="~/js/sales-return.js" asp-append-version="true" defer></script> }

@@ -1,0 +1,22 @@
+@model BarcodeLabelPage
+@{ViewData["Title"]=UiText.Pick("Print barcode","طباعة الباركود");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index">@UiText.Get("Back to list")</a></div>
+<form data-document-preview target="_blank" rel="noopener" asp-action="Barcode" method="post" class="form-panel" data-enter-next>
+    <div asp-validation-summary="All" class="validation"></div>
+    <input type="hidden" asp-for="Input.ProductId">
+    <h2>@Model.Product.Code — @Model.Product.Name</h2>
+    <p dir="ltr">@Model.Product.Barcode · @Model.Product.BarcodeFormat</p>
+    @if(Model.Profiles.Count==0){<p class="validation">@UiText.Pick("No active barcode profile. Ask an authorized user to configure one in Operations settings.","لا يوجد ملف باركود نشط. اطلب من مسؤول إعدادات التشغيل تكوين ملف.")</p>}
+    <div class="form-grid">
+        <div class="field"><label asp-for="Input.ProfileId">@UiText.Pick("Barcode profile","ملف الباركود")</label><select asp-for="Input.ProfileId" required><option value="">@UiText.Get("Select")</option>@foreach(var p in Model.Profiles){<option value="@p.Id">@p.Code — @p.Name @(string.IsNullOrWhiteSpace(p.DeviceName)?"":" · "+p.DeviceName) (@p.Copies)</option>}</select></div>
+        <div class="field"><label asp-for="Input.Quantity">@UiText.Pick("Label quantity","عدد الملصقات")</label><input asp-for="Input.Quantity" type="number" min="1" max="100" required></div>
+        <div class="field"><label asp-for="Input.WidthMm">@UiText.Pick("Width (mm)","العرض (مم)")</label><input asp-for="Input.WidthMm" type="number" min="15" max="120" required></div>
+        <div class="field"><label asp-for="Input.HeightMm">@UiText.Pick("Height (mm)","الارتفاع (مم)")</label><input asp-for="Input.HeightMm" type="number" min="10" max="100" required></div>
+        <div class="field"><label asp-for="Input.MarginMm">@UiText.Pick("Margins (mm)","الهوامش (مم)")</label><input asp-for="Input.MarginMm" type="number" min="0" max="5" required></div>
+        <label class="check-field"><input asp-for="Input.ShowCompany">@UiText.Pick("Company name","اسم الشركة")</label>
+        <label class="check-field"><input asp-for="Input.ShowArabic">@UiText.Pick("Arabic name","الاسم العربي")</label>
+        <label class="check-field"><input asp-for="Input.ShowPrice">@UiText.Pick("Selling price","سعر البيع")</label>
+    </div>
+    <p class="muted">@UiText.Pick("Select the physical label printer in the browser print dialog. Match paper size and use actual-size scaling.","اختر طابعة الملصقات من نافذة الطباعة. طابق حجم الورق واستخدم الحجم الفعلي.")</p>
+    <div class="form-actions"><button type="submit" class="button primary" disabled="@(Model.Profiles.Count==0)">@UiText.Pick("Prepare labels","تجهيز الملصقات")</button></div>
+</form>

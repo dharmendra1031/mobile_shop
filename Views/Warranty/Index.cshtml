@@ -1,0 +1,18 @@
+@model WarrantyList
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Workshop Warranty Claims","مطالبات ضمان الورشة");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-controller="JobCards" asp-action="Index">@UiText.Pick("Job cards","بطاقات العمل")</a></div>
+<section class="form-panel">
+<p class="muted">@UiText.Pick("Warranty days are captured at invoice posting; coverage starts at recorded vehicle delivery. Historical invoices without captured terms are not backfilled.","تسجل أيام الضمان عند ترحيل الفاتورة؛ تبدأ التغطية عند تسليم المركبة. لا تضاف شروط مختلقة للفواتير السابقة.")</p>
+<form method="get" class="form-grid" data-enter-next>
+<input type="hidden" name="jobId" value="@Model.JobId">
+<div class="field"><label for="q">@UiText.Get("Search")</label><input id="q" name="q" value="@Model.Search" maxlength="150"></div>
+<div class="field"><label for="state">@UiText.Get("Status")</label><select id="state" name="state">
+@foreach(var x in new[]{("all",UiText.Get("All")),("active",UiText.Pick("Active","ساري")),("expired",UiText.Pick("Expired","منتهي")),("pending",UiText.Pick("Awaiting delivery","بانتظار التسليم")),("claimed",UiText.Pick("With claim","مع مطالبة")),("returned",UiText.Pick("Returned","مرتجع"))}){<option value="@x.Item1" selected="@(Model.State==x.Item1)">@x.Item2</option>}</select></div>
+<div class="form-actions"><button type="submit" class="button primary">@UiText.Get("Search")</button>@if(await Access.CanAsync("Reports","View")&&await Access.CanAsync("Reports","Print")){<button type="submit" name="pdf" value="true" formtarget="_blank" class="button secondary">@UiText.Pick("Print / PDF","طباعة / PDF")</button>}<a class="button secondary" asp-action="Index">@UiText.Pick("Reset filters","إعادة ضبط المرشحات")</a></div>
+</form>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Pick("Invoice / job","الفاتورة / البطاقة")</th><th>@UiText.Get("Customer")</th><th>@UiText.Get("Vehicle")</th><th>@UiText.Pick("Service","الخدمة")</th><th>@UiText.Pick("Expires","انتهاء الضمان")</th><th>@UiText.Get("Status")</th><th>@UiText.Pick("Claim","المطالبة")</th></tr></thead>
+<tbody>@foreach(var w in Model.Rows){<tr><td><a asp-action="Details" asp-route-id="@w.LineId">@w.InvoiceNumber / @w.JobNumber</a></td><td>@w.Customer</td><td>@w.Vehicle</td><td>@w.Service</td><td>@MobileDispatchRow.LocalTime(w.ExpiresUtc)</td><td>@w.Coverage</td><td>@(w.ClaimStatus.HasValue?WarrantyClaimRow.Label(w.ClaimStatus.Value):"—")</td></tr>}
+@if(Model.Rows.Count==0){<tr><td colspan="7">@UiText.Get("No records found.")</td></tr>}</tbody></table></div>
+<div class="form-actions">@if(Model.Page>1){<a class="button secondary" asp-route-page="@(Model.Page-1)" asp-route-q="@Model.Search" asp-route-state="@Model.State" asp-route-jobId="@Model.JobId">@UiText.Get("Previous")</a>}@if(Model.HasNext){<a class="button secondary" asp-route-page="@(Model.Page+1)" asp-route-q="@Model.Search" asp-route-state="@Model.State" asp-route-jobId="@Model.JobId">@UiText.Get("Next")</a>}</div>
+</section>

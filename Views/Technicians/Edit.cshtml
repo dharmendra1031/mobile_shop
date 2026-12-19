@@ -1,0 +1,22 @@
+@model Technician
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ ViewData["Title"] = Model.Id == 0 ? UiText.Get("New technician") : UiText.Get("Edit technician"); }
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index">@UiText.Get("Back to list")</a></div>
+@if(Model.Id>0 && await Access.IsAdminAsync()){<div class="form-actions"><a class="button secondary" asp-action="AccountLink" asp-route-id="@Model.Id">@UiText.Pick("Link login account","ربط حساب الدخول")</a><a class="button secondary" asp-action="CostRate" asp-route-id="@Model.Id">@UiText.Pick("Hourly labour cost","تكلفة العمل بالساعة")</a></div>}
+<form asp-action="Edit" method="post" class="form-panel" data-enter-next data-master-keyboard>
+    <div asp-validation-summary="All" class="validation"></div>
+    <input asp-for="Id" type="hidden">
+    <input type="hidden" name="RowVersion" value="@(Model.RowVersion == null ? "" : Convert.ToBase64String(Model.RowVersion))">
+    <div class="form-grid">
+        <div class="field"><label asp-for="Code">@UiText.Get("Technician code")</label>@await Component.InvokeAsync("MasterCodePreview", new { scope = "Technicians", creating = Model.Id == 0, code = Model.Code, kind = (LookupKind?)null })<span asp-validation-for="Code"></span></div>
+        <div class="field"><label asp-for="Name">@UiText.Pick("Technician name (English)","اسم الفني بالإنجليزية")</label><input asp-for="Name" type="text" maxlength="150" required><span asp-validation-for="Name"></span></div>
+        <div class="field"><label asp-for="ArabicName">@UiText.Pick("Name (Arabic)","الاسم بالعربية")</label><input asp-for="ArabicName" type="text" maxlength="150" dir="auto"><span asp-validation-for="ArabicName"></span></div>
+        <div class="field"><label asp-for="Mobile">@UiText.Get("Mobile")</label><input asp-for="Mobile" type="tel" inputmode="numeric" minlength="8" maxlength="8" pattern="[0-9]{8}" data-local-contact title="@UiText.Pick("Enter exactly 8 digits.", "أدخل ٨ أرقام فقط.")"><span asp-validation-for="Mobile"></span></div>
+        <div class="field"><label asp-for="Specialization">@UiText.Get("Specialization")</label><input asp-for="Specialization" type="text" maxlength="150"><span asp-validation-for="Specialization"></span></div>
+        <div class="field"><label asp-for="CommissionRate">@UiText.Get("Commission (%)")</label><input asp-for="CommissionRate" type="number" step="0.001" min="0" max="100"><span asp-validation-for="CommissionRate"></span></div>
+        @if(Model.Id==0 || await Access.CanAsync("Technicians","Delete"))
+        {<label class="check-field"><input asp-for="Active"> @UiText.Get("Active")</label>}
+        else{<input asp-for="Active" type="hidden"><span>@UiText.Get("Status"): @(Model.Active?UiText.Get("Active"):UiText.Get("Inactive"))</span>}
+    </div>
+    <div class="form-actions"><button type="submit" class="button primary">@UiText.Get("Save")</button><a class="button secondary" asp-action="Index">@UiText.Get("Cancel")</a></div>
+</form>

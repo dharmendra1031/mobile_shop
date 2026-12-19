@@ -1,0 +1,47 @@
+@inject Garage_spare_parts.Data.AccessControl Access
+<header class="topbar">
+    <button class="menu-toggle" id="menu-toggle" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="@UiText.Get("Toggle navigation")">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <span class="topbar-title">@UiText.Pick("Workspace", "مساحة العمل") <span>/</span> @ViewData["Title"]</span>
+    @{
+        var masterController = ViewContext.RouteData.Values["controller"]?.ToString();
+        var masterAction = ViewContext.RouteData.Values["action"]?.ToString();
+        var masterPage = masterController is "Branches" or "Customers" or "Suppliers" or "Products" or "Lookups" or "Vehicles" or "Technicians" or "GarageServices" or "ServicePackages" or "ProductTools";
+    }
+    @{ var pageHasMasterAction = (masterAction == "Index" && masterController is ("Branches" or "Customers" or "Suppliers" or "Products" or "Lookups" or "Vehicles" or "Technicians" or "GarageServices")) || (masterController == "Customers" && masterAction == "Edit") || (masterController == "Company" && masterAction == "Edit"); }
+    @if (masterPage && !pageHasMasterAction && (masterAction is "Index" or "Edit" or "Bulk" or "PriceChecker") && User.Identity?.IsAuthenticated == true && await Access.CanSeeMastersAsync())
+    {
+        <a class="button secondary" asp-controller="Masters" asp-action="Index">@UiText.Pick("Back to Master","العودة إلى البيانات الأساسية")</a>
+    }
+    <div class="topbar-account">
+        <partial name="_LanguageChooser" />
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <span>@User.Identity.Name</span>
+            @if (await Access.CurrentBranchAsync() is string branch)
+            {
+                <span>@branch</span>
+            }
+            <details class="topbar-settings" id="topbar-settings">
+                <summary class="button secondary">@UiText.Pick("Account & settings","الحساب والإعدادات") <span aria-hidden="true">▾</span></summary>
+                <div class="topbar-settings-menu">
+            <a class="button secondary" asp-controller="Account" asp-action="ChangePassword">@UiText.Pick("Change password", "تغيير كلمة المرور")</a>
+            @if (await Access.CanAsync("Settings", "Settings"))
+            {
+                <a class="button secondary" asp-controller="Operations" asp-action="Index">@UiText.Pick("Currency, Numbering & Printing", "العملة والترقيم والطباعة")</a>
+            }
+            @if (await Access.IsAdminAsync())
+            {
+                <a class="button secondary" asp-controller="Account" asp-action="LoginHistory">@UiText.Pick("Login history", "سجل تسجيل الدخول")</a>
+            }
+                </div>
+            </details>
+            <form asp-controller="Account" asp-action="Logout" method="post"><button class="button secondary" type="submit">@UiText.Pick("Sign out", "تسجيل الخروج")</button></form>
+        }
+        else
+        {
+            <a class="button primary" asp-controller="Account" asp-action="Login">@UiText.Pick("Sign in", "تسجيل الدخول")</a>
+        }
+    </div>
+</header>

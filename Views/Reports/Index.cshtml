@@ -1,0 +1,80 @@
+@model ReportSummaryPage
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=ReportText.Title(Model.Kind); var vatEnabled=(await Access.SettingsAsync())?.Vat==true;}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><div class="form-actions">
+@if(await Access.CanAsync("Purchase","View"))
+{
+    <a class="button secondary" asp-action="Index" asp-route-kind="purchase">@ReportText.Title("purchase")</a>
+    <a class="button secondary" asp-action="Index" asp-route-kind="purchase-return">@ReportText.Title("purchase-return")</a>
+    @if(vatEnabled){<a class="button secondary" asp-action="Index" asp-route-kind="purchase-vat">@ReportText.Title("purchase-vat")</a>}
+}
+@if(await Access.CanAsync("SupplierAccounts","View")){<a class="button secondary" asp-action="Index" asp-route-kind="supplier-payment">@ReportText.Title("supplier-payment")</a>}
+@if(await Access.CanAsync("Expenses","View")){<a class="button secondary" asp-action="Index" asp-route-kind="expense">@ReportText.Title("expense")</a>}
+@if(await Access.CanAsync("Sales","View"))
+{
+    @if((await Access.SettingsAsync())!.SpareParts)
+    {
+        <a class="button secondary" asp-action="Index" asp-route-kind="sales">@ReportText.Title("sales")</a>
+        <a class="button secondary" asp-action="ProductMovement" asp-route-mode="fast">@UiText.Pick("Fast moving products","الأصناف سريعة الحركة")</a>
+        <a class="button secondary" asp-action="ProductMovement" asp-route-mode="slow">@UiText.Pick("Slow moving products","الأصناف بطيئة الحركة")</a>
+        <a class="button secondary" asp-action="Index" asp-route-kind="sales-return">@ReportText.Title("sales-return")</a>
+    }
+    @if(await Access.CanAsync("JobCards","View")){
+        @foreach(var module in (await Access.SettingsAsync())!.EnabledServices()){<a class="button secondary" asp-controller="ServiceReports" asp-action="Index" asp-route-module="@((int)module)">@WorkshopReportPage.ModuleLabel(module) @UiText.Get("Report")</a>}
+        <a class="button secondary" asp-action="Index" asp-route-kind="garage-revenue">@ReportText.Title("garage-revenue")</a>
+        @if(await Access.CanAsync("Expenses","View") && (!(await Access.SettingsAsync())!.SpareParts || await Access.CanAsync("Inventory","View"))){<a class="button secondary" asp-controller="JobMargin" asp-action="Index">@UiText.Pick("Job Revenue, Cost & Commission Report","تقرير إيراد وتكلفة وعمولة العمل")</a>}
+        @if((await Access.SettingsAsync())!.MobileGarage){<a class="button secondary" asp-action="Index" asp-route-kind="mobile-revenue">@ReportText.Title("mobile-revenue")</a>}
+        @if((await Access.SettingsAsync())!.EnabledServices().Length>0){<a class="button secondary" asp-action="Index" asp-route-kind="garage-category-revenue">@UiText.Pick("Service category revenue","إيراد فئات الخدمات")</a>}
+    }
+    @if(await Access.CanAsync("Expenses","View") && ((await Access.SettingsAsync())!.SpareParts ? await Access.CanAsync("Inventory","View") : await Access.CanAsync("JobCards","View"))){<a class="button secondary" asp-controller="BusinessProfit" asp-action="Index">@UiText.Pick("Business operating profit","الربح التشغيلي للأعمال")</a>}
+    <a class="button secondary" asp-action="Index" asp-route-kind="daily-sales">@ReportText.Title("daily-sales")</a>
+    <a class="button secondary" asp-action="Index" asp-route-kind="collection">@ReportText.Title("collection")</a>
+    <a class="button secondary" asp-action="Index" asp-route-kind="cashier-collection">@ReportText.Title("cashier-collection")</a>
+    <a class="button secondary" asp-action="Index" asp-route-kind="refund">@ReportText.Title("refund")</a>
+    @if(vatEnabled){<a class="button secondary" asp-action="Index" asp-route-kind="sales-vat">@ReportText.Title("sales-vat")</a>}
+}
+@if(await Access.CanAsync("Reports","Consolidated"))
+{
+    @if(await Access.CanAsync("Sales","View")){<a class="button secondary" asp-action="Index" asp-route-kind="branch-sales">@ReportText.Title("branch-sales")</a><a class="button secondary" asp-action="Index" asp-route-kind="branch-collection">@ReportText.Title("branch-collection")</a>}
+    @if(await Access.CanAsync("Purchase","View")){<a class="button secondary" asp-action="Index" asp-route-kind="branch-purchase">@ReportText.Title("branch-purchase")</a>}
+    @if(await Access.CanAsync("Expenses","View")){<a class="button secondary" asp-action="Index" asp-route-kind="branch-expense">@ReportText.Title("branch-expense")</a>}
+}
+</div></div>
+<section class="form-panel">
+<form method="get" asp-action="Index" data-enter-next>
+<input type="hidden" name="kind" value="@Model.Kind">
+<div class="form-grid">
+<div class="field"><label for="from">@UiText.Pick("From date","من تاريخ")</label><input type="date" id="from" name="from" value="@Model.From.ToString("yyyy-MM-dd")" required></div>
+<div class="field"><label for="to">@UiText.Pick("To date","إلى تاريخ")</label><input type="date" id="to" name="to" value="@Model.To.ToString("yyyy-MM-dd")" required></div>
+</div>
+<div class="form-actions">
+    <button class="button primary" type="submit">@UiText.Get("Search")</button>
+    @if(await Access.CanAsync("Reports","Export")){<button class="button secondary" type="submit" name="csv" value="true">@UiText.Pick("Export CSV","تصدير CSV")</button>}
+    @if(await Access.CanAsync("Reports","Print"))
+    {
+        <button formtarget="_blank" class="button secondary" type="submit" name="pdf" value="true">@UiText.Pick("Print / PDF","طباعة / PDF")</button>
+    }
+</div>
+</form>
+<details class="report-info"><summary>@UiText.Pick("Report information","معلومات التقرير")</summary>
+@if(ReportText.Consolidated(Model.Kind)){<p class="muted">@UiText.Pick("All active authorized branches, including zero activity. Posted transactions only; returns and reversals use their own dates.","جميع الفروع النشطة المصرح بها، بما فيها غير النشطة حسابياً. معاملات مرحلة فقط؛ المرتجعات والعكس في تواريخها.")</p>}
+else if(Model.Kind=="mobile-revenue"){<p class="muted">@UiText.Pick("Posted mobile-dispatch job invoices, net of returns on their posting dates. Call-out, travel and on-site service use saved charge types. Labour and parts are separate across the entire mobile job; old unclassified mobile services remain unclassified. Excludes VAT; do not add this subset again to total workshop revenue.","فواتير الأعمال المتنقلة المرحلة بعد خصم المرتجعات حسب تاريخها. تستخدم رسوم الزيارة والتنقل والعمل الميداني الأنواع المحفوظة. الأجور والقطع منفصلة للعمل بالكامل؛ الخدمات السابقة غير المصنفة تبقى كذلك. دون الضريبة؛ لا تضف هذا الجزء مرة أخرى لإيراد الورشة.")</p>}
+else if(Model.Kind=="garage-category-revenue"){<p class="muted">@UiText.Pick("Current branch · current enabled service master categories · posted service and labour amounts excluding VAT, less returns on their own dates. Historical reclassification follows the current master. Parts are excluded because a part may serve multiple categories; this is not total workshop revenue or profit.","الفرع الحالي · فئات الخدمات النشطة الحالية · مبالغ الخدمات والأجور المرحلة دون الضريبة ناقص المرتجعات في تواريخها. يعتمد التصنيف التاريخي على البيانات الأساسية الحالية. تستثنى القطع لأنها قد تخدم عدة فئات؛ ليس هذا إجمالي إيراد أو ربح الورشة.")</p>}
+else if(Model.Kind=="garage-revenue"){<p class="muted">@UiText.Pick("Current branch · posted workshop invoices and returns on their own dates · net amounts exclude VAT · service and labour split proportionally using saved invoice rates after discounts and returns. Not profit or payment collection.","الفرع الحالي · فواتير ومرتجعات الورشة المرحلة في تواريخها · صافي دون الضريبة · توزع الخدمات والأجور نسبياً حسب أسعار الفاتورة المحفوظة بعد الخصم والمرتجعات. ليس ربحاً أو تحصيلاً.")</p>}
+else{<p class="muted">@(ReportText.IsVat(Model.Kind)?UiText.Pick("Current branch · up to 366 days · posted tax only, returns on their own dates. Operational summary, not a tax filing.","الفرع الحالي · حتى 366 يوماً · الضريبة المرحلة فقط والمرتجعات في تواريخها. ملخص تشغيلي وليس إقراراً ضريبياً."):UiText.Pick("Current branch · up to 366 days · returns/reversals counted on their own dates. Amounts include tax where applicable.","الفرع الحالي · حتى 366 يوماً · تحسب المرتجعات والعكس في تواريخها. المبالغ تشمل الضريبة عند تطبيقها."))</p>}
+@if(Model.Kind=="purchase-return"){<p class="muted">@UiText.Pick("Positive returned amounts, not cash refunds. Full and partial purchase returns.","مبالغ المرتجعات موجبة وليست مبالغ رد نقدي. مرتجعات الشراء الكاملة والجزئية.")</p>}
+@if(Model.Kind=="sales-return"){<p class="muted">@UiText.Pick("Posted full and partial sales-return amounts, not necessarily cash refunds.","مبالغ مرتجعات المبيعات الكاملة والجزئية المرحلة، وليست بالضرورة مبالغ رد نقدي.")</p>}
+@if(Model.Kind=="refund"){<p class="muted">@UiText.Pick("Actual recorded return refunds only; excludes receipt corrections and unpaid credit reductions.","المبالغ المستردة المسجلة للمرتجعات فقط، دون تصحيحات القبض أو تخفيض الآجل غير المدفوع.")</p>}
+@if(Model.Kind=="cashier-collection"){<p class="muted">@UiText.Pick("Actual posting user and payment method. Refunds and receipt corrections reduce net collections on their posting dates. This is not a till opening/closing reconciliation.","المستخدم المرحل وطريقة الدفع. تخصم المبالغ المستردة وتصحيحات القبض في تواريخ ترحيلها. هذا ليس تسوية افتتاح وإغلاق الصندوق.")</p>}
+</details>
+<h2>@ReportText.NetTotal(Model.Kind) @Model.NetTotal.ToString("N3")</h2>
+<div class="table-scroll"><table class="data-table">
+<thead><tr><th>@ReportText.Code(Model.Kind)</th><th>@ReportText.Party(Model.Kind)</th><th>@ReportText.Count(Model.Kind)</th><th>@ReportText.Gross(Model.Kind)</th><th>@ReportText.Reversals(Model.Kind)</th><th>@ReportText.Net(Model.Kind)</th></tr></thead>
+<tbody>@foreach(var row in Model.Rows){<tr><td><bdi>@row.Code</bdi></td><td dir="auto">@row.Name</td><td class="amount-cell">@row.DocumentCount</td><td class="amount-cell">@row.GrossAmount.ToString("N3")</td><td class="amount-cell">@row.ReversalAmount.ToString("N3")</td><td class="amount-cell">@row.NetAmount.ToString("N3")</td></tr>}
+@if(Model.Rows.Count==0){<tr><td colspan="6">@UiText.Get("No records found.")</td></tr>}</tbody><tfoot><tr><th colspan="5">@ReportText.NetTotal(Model.Kind)</th><th class="amount-cell">@Model.NetTotal.ToString("N3")</th></tr></tfoot></table></div>
+<div class="pager">
+@if(Model.Page>1){<a class="button secondary" asp-action="Index" asp-route-kind="@Model.Kind" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-page="@(Model.Page-1)">@UiText.Get("Previous")</a>}
+<span>@UiText.Get("Page") @Model.Page</span>
+@if(Model.HasNext){<a class="button secondary" asp-action="Index" asp-route-kind="@Model.Kind" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-page="@(Model.Page+1)">@UiText.Get("Next")</a>}
+</div>
+</section>

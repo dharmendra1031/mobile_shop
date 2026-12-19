@@ -1,0 +1,104 @@
+name: ERP cloud checks
+
+on:
+  push:
+    branches: ['development-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: erp-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Release build
+        id: build
+        run: dotnet build Garage_spare_parts.csproj -c Release
+      - name: Simplified database model contract
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: ./Tools/Test-SimpleDatabase.ps1
+      - name: POS source regression
+        if: ${{ !cancelled() }}
+        run: node Tools/Test-SalesPayments.cjs
+      - name: Barcode lookup concurrency regression
+        if: ${{ !cancelled() }}
+        run: node Tools/Test-SalesBarcode.cjs
+      - name: Shared client regression
+        if: ${{ !cancelled() }}
+        run: node Tools/Test-ClientRegression.cjs
+      - name: Quotation amount preview regression
+        if: ${{ !cancelled() }}
+        run: node Tools/Test-QuotationTotals.cjs
+      - name: Quotation report contract
+        if: ${{ !cancelled() }}
+        run: node Tools/Test-QuotationReport.cjs
+      - name: Invoice PDF rendering (24 synthetic cases)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:TEMP = Join-Path $env:RUNNER_TEMP 'erp-test-results'
+          $env:TMP = $env:TEMP
+          New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
+          & ./Tools/Test-InvoiceReports.ps1
+      - name: Quotation production renderer (32 synthetic checks)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:TEMP = Join-Path $env:RUNNER_TEMP 'erp-test-results'
+          $env:TMP = $env:TEMP
+          New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
+          & ./Tools/Test-QuotationReport.ps1
+      - name: Customer receipt PDF rendering (10 synthetic checks)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:TEMP = Join-Path $env:RUNNER_TEMP 'erp-test-results'
+          $env:TMP = $env:TEMP
+          New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
+          & ./Tools/Test-CustomerReceipt.ps1
+      - name: VAT and return/payment summary PDF rendering (28 synthetic cases)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:TEMP = Join-Path $env:RUNNER_TEMP 'erp-test-results'
+          $env:TMP = $env:TEMP
+          New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
+          & ./Tools/Test-VatReports.ps1
+      - name: Save synthetic PDF evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-rdlc-pdfs
+          path: ${{ runner.temp }}/erp-test-results/**/*.pdf
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Record scope
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          @'
+          ## Acceptance scope
+          This workflow builds the MVC project and runs source regression and in-memory RDLC rendering checks.
+          Live authenticated browser interactions, SQL reconciliation, financial posting, physical printing and performance acceptance are NOT tested here.
+          No application database is created, connected or modified. No deployment or credentials are required.
+          '@ | Add-Content -Path $env:GITHUB_STEP_SUMMARY

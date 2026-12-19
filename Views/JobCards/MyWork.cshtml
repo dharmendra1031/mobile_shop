@@ -1,0 +1,47 @@
+@model TechnicianJobPage
+@inject Garage_spare_parts.Data.AccessControl Access
+@{
+    var job=Model.Job;var version=Convert.ToBase64String(job.RowVersion);
+    var canEdit=await Access.CanAsync("JobCards","Edit");
+    ViewData["Title"]=UiText.Pick("My assigned work","عملي المسند")+" — "+job.Number;
+}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="MyJobs">@UiText.Pick("My jobs","أعمالي")</a></div>
+<section class="form-panel">
+@if(TempData["JobError"] is string error){<p class="validation" role="alert">@error</p>}
+<div class="form-grid"><div><strong>@UiText.Get("Vehicle")</strong><p>@job.Vehicle</p></div>
+<div><strong>@UiText.Get("Status")</strong><p>@JobStatusText.Name(job.Status)</p></div>
+<div><strong>@UiText.Pick("Complaint","الشكوى")</strong><p>@job.Complaint</p></div>
+<div><strong>@UiText.Pick("Inspection findings","نتائج الفحص")</strong><p>@job.Inspection</p></div>
+<div><strong>@UiText.Get("Notes")</strong><p>@job.Notes</p></div>
+<div><strong>@UiText.Pick("Recorded closed hours","الساعات المغلقة المسجلة")</strong><p>@((Model.WorkSeconds/3600m).ToString("N3"))</p></div></div>
+<h2>@UiText.Pick("Work and required parts","الأعمال والقطع المطلوبة")</h2>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Get("Description")</th><th>@UiText.Pick("Type","النوع")</th><th>@UiText.Get("Quantity")</th></tr></thead><tbody>
+@foreach(var task in Model.Tasks){<tr><td>@task.Description</td><td>@(task.IsPart?UiText.Pick("Part","قطعة"):UiText.Pick("Service","خدمة"))</td><td>@task.Quantity.ToString("N3")</td></tr>}
+@if(Model.Tasks.Count==0){<tr><td colspan="3">@UiText.Get("No records found.")</td></tr>}
+</tbody></table></div>
+@if(canEdit && job.Status==6)
+{
+    <form asp-action="TechnicianWork" method="post" class="form-grid" data-enter-next>
+        <input type="hidden" name="Id" value="@job.Id"><input type="hidden" name="Version" value="@version"><input type="hidden" name="Start" value="@(Model.Running?"false":"true")">
+        @if(Model.Running){<div class="field"><label>@UiText.Pick("Pause reason","سبب التوقف")<input name="Note" maxlength="250" required></label></div>}
+        <div><button class="button primary" type="submit">@(Model.Running?UiText.Pick("Pause work timer","إيقاف مؤقت العمل"):UiText.Pick("Start / resume work timer","بدء / استئناف مؤقت العمل"))</button></div>
+    </form>
+}
+@if(canEdit && job.Status is 5 or 6 or 7)
+{
+    <form asp-action="Workflow" method="post" class="form-grid" data-enter-next>
+        <input type="hidden" name="Id" value="@job.Id"><input type="hidden" name="Version" value="@version">
+        <div class="field"><label>@UiText.Pick("Work update (optional)","تحديث العمل (اختياري)")<textarea name="Note" maxlength="1000"></textarea></label></div>
+        <div class="form-actions">
+            @if(job.Status==5){<button type="submit" name="Action" value="7" class="button primary">@UiText.Pick("Start service","بدء الصيانة")</button>}
+            @if(job.Status==6){<button type="submit" name="Action" value="8" class="button secondary">@UiText.Pick("Waiting for parts","بانتظار القطع")</button><button type="submit" name="Action" value="10" class="button primary">@UiText.Pick("Complete service","إكمال الصيانة")</button>}
+            @if(job.Status==7){<button type="submit" name="Action" value="9" class="button primary">@UiText.Pick("Resume service","استئناف الصيانة")</button>}
+        </div>
+    </form>
+    <p class="muted">@UiText.Pick("Parts must already be issued by an authorized stock user before completion. Quality approval, billing and stock posting are not technician actions.","يجب أن يصرف مستخدم مخزون مخول القطع قبل الإكمال. اعتماد الجودة والفوترة وترحيل المخزون ليست من إجراءات الفني.")</p>
+}
+</section>
+
+@if(ViewData["ServiceChecks"] is JobServiceChecksPage checks){<partial name="_SpecializedChecks" model="checks" />}
+
+<partial name="_DiagnosticRecords" model="new DiagnosticPanel(job.Id,job.Status,job.RowVersion)" />

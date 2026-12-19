@@ -1,0 +1,18 @@
+@model PostedReturnDetail
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Sales return","مرتجع مبيعات");}
+<h1>@ViewData["Title"] — @Model.Header.Number</h1>
+<p>@Model.Header.InvoiceNumber — @Model.Header.CustomerName — @Model.Header.PostedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")</p>
+<p>@Model.Header.Note</p>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Get("Product")</th><th>@UiText.Pick("Qty","الكمية")</th><th>@UiText.Get("Discount")</th><th>@UiText.Get("Net")</th><th>@UiText.Get("VAT")</th><th>@UiText.Get("Total")</th></tr></thead><tbody>
+@foreach(var l in Model.Lines){<tr><td>@l.ProductCode — @l.ProductName</td><td>@l.Quantity.ToString("N3")</td><td>@l.Discount.ToString("N3")</td><td>@l.NetAmount.ToString("N3")</td><td>@l.TaxAmount.ToString("N3")</td><td>@((l.NetAmount+l.TaxAmount).ToString("N3"))</td></tr>}
+</tbody></table></div>
+<p>@UiText.Get("Total"): @Model.Lines.Sum(l=>l.NetAmount+l.TaxAmount).ToString("N3") KD</p>
+@foreach(var r in Model.Refunds){<p>@UiText.Pick("Refund","المسترد") @r.PaymentCode: @r.Amount.ToString("N3") KD</p>}
+@if(await Access.CanAsync("Sales","Print")){<a asp-action="ReturnDocument" asp-route-id="@Model.Header.Id" asp-route-pdf="true" target="_blank" rel="noopener" class="button secondary">@UiText.Pick("A4 PDF","PDF A4")</a>}
+
+@if(ViewData["DeliveredPartCorrection"] is true && await Access.CanAsync("JobCards","View") && await Access.CanAsync("Inventory","View")){<div class="form-actions"><a class="button secondary" asp-controller="DeliveredParts" asp-action="Index" asp-route-id="@Model.Header.Id">@UiText.Pick("Physical parts correction","تصحيح قطع المخزون")</a></div>}
+
+@if(ViewData["ReplacementOptions"] is IReadOnlyList<SupplementReplacementOption> options && options.Count>0){
+<section class="form-panel"><h2>@UiText.Pick("Linked replacement jobs","أعمال الاستبدال المرتبطة")</h2><p class="muted">@UiText.Pick("Create a separately approved job for the correct part and work. The existing credit is not posted again; physically received sellable parts use the physical correction action.","أنشئ عملاً معتمداً مستقلاً للقطعة الصحيحة والعمل. لا يرحل المرتجع الحالي مرة أخرى؛ استخدم التصحيح الفعلي لاستلام القطع الصالحة للبيع.")</p>
+@foreach(var option in options){<p>@option.ProductName — @option.Quantity.ToString("N3") <a class="button secondary" asp-controller="JobCards" asp-action="Create" asp-route-originalJobId="@option.OriginalJobId" asp-route-returnId="@Model.Header.Id" asp-route-returnLineId="@option.LineId">@UiText.Pick("Create replacement job","إنشاء عمل استبدال")</a></p>}</section>}

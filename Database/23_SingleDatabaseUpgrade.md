@@ -1,0 +1,4 @@
+# Existing database upgrade
+The sole application database is Garage_spare_parts. Follow the current DATABASE_SETUP.md procedure. The explicit --upgrade-database command replaces the old startup AutoCreate/AutoMigrate/AllowExistingMigrations switches. It never creates a missing database and performs no seeding. Normal MVC startup performs no schema changes.
+
+Historical mismatch: the user's seven reported applied IDs end in 20261206062409_FeatureSettings. The branch briefly used 20261206120000_FeatureSettings; e45710e restored the recorded ID, without editing DB history. The original local migration source was unavailable; verify all 14 non-null BIT fields and any remaining unknown objects. The five following purchase/expense migrations were pending in the last provided history. Run 22_MigrationHistoryCheck.sql before the explicit upgrade, take and verify a backup, and verify afterward. No database replacement or QA fixture database.

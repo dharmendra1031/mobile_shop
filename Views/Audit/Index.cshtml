@@ -1,0 +1,50 @@
+@model AuditHistoryPage
+@{ViewData["Title"]=UiText.Pick("Audit history","سجل التدقيق");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><span class="muted">@UiText.Pick("Administrator only","للمدير فقط")</span></div>
+<div class="form-panel">
+<form method="get" asp-action="Index" data-enter-next>
+<div class="form-grid">
+<div class="field"><label for="from">@UiText.Pick("From date","من تاريخ")</label><input type="date" id="from" name="from" value="@Model.From.ToString("yyyy-MM-dd")" required></div>
+<div class="field"><label for="to">@UiText.Pick("To date","إلى تاريخ")</label><input type="date" id="to" name="to" value="@Model.To.ToString("yyyy-MM-dd")" required></div>
+<div class="field"><label for="target">@UiText.Pick("Record type","نوع السجل")</label><select id="target" name="target"><option value="">@UiText.Get("All")</option>@foreach(var t in Model.TargetTypes){<option value="@t" selected="@(Model.Target==t)">@AuditDisplay.Label(t)</option>}</select></div>
+<div class="field"><label for="actorId">@UiText.Pick("Changed by","تم التغيير بواسطة")</label><select id="actorId" name="actorId"><option value="">@UiText.Get("All")</option>@foreach(var a in Model.Actors){<option value="@a.Id" selected="@(Model.ActorId==a.Id)">@AuditDisplay.Actor(a.Id,a.UserName,a.Name,a.ArabicName)</option>}</select></div>
+<div class="field"><label for="targetId">@UiText.Pick("Record reference ID","رقم مرجع السجل")</label><input type="number" id="targetId" name="targetId" value="@Model.TargetId" min="1"></div>
+</div><div class="form-actions"><button type="submit" class="button primary">@UiText.Get("Search")</button><a asp-action="Index" class="button secondary">@UiText.Pick("Clear","مسح")</a></div>
+</form>
+<div class="table-scroll"><table class="data-table audit-table"><thead><tr>
+<th>@UiText.Pick("Date & time","التاريخ والوقت")</th>
+<th>@UiText.Pick("Changed by","تم التغيير بواسطة")</th>
+<th>@UiText.Pick("Module / record type","الوحدة / نوع السجل")</th>
+<th>@UiText.Pick("Record reference","مرجع السجل")</th>
+<th>@UiText.Pick("Activity","النشاط")</th>
+<th>@UiText.Pick("Change details","تفاصيل التغيير")</th></tr></thead>
+<tbody>
+@foreach(var r in Model.Rows)
+{
+    var fields=AuditDisplay.Fields(r.Details);
+    var reference=AuditDisplay.Reference(r.Details);
+    var summary=AuditDisplay.Summary(r.Details);
+    <tr>
+        <td class="audit-time"><span dir="ltr">@r.ChangedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm:ss")</span></td>
+        <td>@AuditDisplay.Actor(r.ActorId,r.UserName,r.ActorName,r.ActorArabicName)</td>
+        <td>@AuditDisplay.Label(r.TargetType)</td>
+        <td>@if(reference!=null){<strong>@reference</strong><br>}@if(r.TargetId.HasValue){<span class="muted">@UiText.Pick("Record #","سجل رقم ")@r.TargetId</span>}else if(reference==null){<span>—</span>}</td>
+        <td>@AuditDisplay.Label(r.Action)</td>
+        <td>
+            @if(fields.Count==0){<span>—</span>}
+            else if(fields.Count==1){<div class="audit-value">@if(fields[0].Label!=AuditDisplay.Label("Details")){<strong>@fields[0].Label: </strong>}@fields[0].Value</div>}
+            else{
+                @if(summary!=null){<div class="audit-value">@summary</div>}
+                <details class="audit-details">
+                    <summary>@UiText.Pick("View details","عرض التفاصيل")</summary>
+                    <dl>@foreach(var f in fields){<dt>@f.Label</dt><dd>@f.Value</dd>}</dl>
+                </details>
+            }
+            <small class="muted audit-log-id">@UiText.Pick("Log #","قيد رقم ")@r.Id</small>
+        </td>
+    </tr>
+}
+@if(Model.Rows.Count==0){<tr><td colspan="6">@UiText.Get("No records found.")</td></tr>}
+</tbody></table></div>
+@if(Model.Next is long cursor){<div class="pager"><a asp-action="Index" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-target="@Model.Target" asp-route-actorId="@Model.ActorId" asp-route-targetId="@Model.TargetId" asp-route-before="@cursor" class="button secondary">@UiText.Pick("Older records","سجلات أقدم")</a></div>}
+</div>

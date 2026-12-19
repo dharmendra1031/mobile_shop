@@ -1,0 +1,34 @@
+@model Supplier
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ ViewData["Title"] = Model.Id == 0 ? UiText.Get("New supplier") : UiText.Get("Edit supplier"); }
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index">@UiText.Get("Back to list")</a></div>
+<form asp-action="Edit" method="post" class="form-panel compact-contact-form supplier-contact-form" data-enter-next data-master-keyboard>
+    <div asp-validation-summary="All" class="validation"></div>
+    <input asp-for="Id" type="hidden">
+    <input type="hidden" name="RowVersion" value="@(Model.RowVersion == null ? "" : Convert.ToBase64String(Model.RowVersion))">
+    <div class="form-grid">
+        <div class="field"><label asp-for="Code">@UiText.Get("Supplier code")</label>@await Component.InvokeAsync("MasterCodePreview", new { scope = "Suppliers", creating = Model.Id == 0, code = Model.Code, kind = (LookupKind?)null })<span asp-validation-for="Code"></span></div>
+        <div class="field"><label asp-for="Name">@UiText.Pick("Supplier name / company (English)","اسم المورد / الشركة بالإنجليزية")</label><input asp-for="Name" type="text" maxlength="150" required><span asp-validation-for="Name"></span></div>
+        <div class="field"><label asp-for="ArabicName">@UiText.Pick("Name (Arabic)","الاسم بالعربية")</label><input asp-for="ArabicName" type="text" maxlength="150" dir="auto"><span asp-validation-for="ArabicName"></span></div>
+        <div class="field"><label asp-for="ContactPerson">@UiText.Get("Contact person")</label><input asp-for="ContactPerson" type="text" maxlength="100"><span asp-validation-for="ContactPerson"></span></div>
+        <div class="field"><label asp-for="Mobile">@UiText.Get("Mobile")</label><input asp-for="Mobile" type="tel" inputmode="numeric" minlength="8" maxlength="8" pattern="[0-9]{8}" data-local-contact title="@UiText.Pick("Enter exactly 8 digits.", "أدخل ٨ أرقام فقط.")"><span asp-validation-for="Mobile"></span></div>
+        <div class="field"><label asp-for="WhatsApp">@UiText.Get("WhatsApp")</label><input asp-for="WhatsApp" type="tel" inputmode="numeric" minlength="8" maxlength="8" pattern="[0-9]{8}" data-local-contact title="@UiText.Pick("Enter exactly 8 digits.", "أدخل ٨ أرقام فقط.")"><span asp-validation-for="WhatsApp"></span></div>
+        <div class="field"><label asp-for="Email">@UiText.Get("Email")</label><input asp-for="Email" type="email" maxlength="150"><span asp-validation-for="Email"></span></div>
+        @Html.EditorFor(x => x.Address, "MasterAddress")
+        <div class="field"><label asp-for="TaxNumber">@UiText.Get("Tax number")</label><input asp-for="TaxNumber" type="text" maxlength="50"><span asp-validation-for="TaxNumber"></span></div>
+        <div class="field"><label asp-for="PaymentTerms">@UiText.Get("Payment terms")</label><input asp-for="PaymentTerms" type="text" maxlength="100"><span asp-validation-for="PaymentTerms"></span></div>
+        <div class="field"><label asp-for="CreditDays">@UiText.Pick("Credit days (optional)","أيام الائتمان (اختياري)")</label><input asp-for="CreditDays" type="number" min="0" max="365" step="1" title="@UiText.Pick("Blank = no automatic due date; 0 = same day.","فارغ = دون استحقاق تلقائي؛ 0 = نفس اليوم.")"><span asp-validation-for="CreditDays"></span></div>
+        <div class="field"><label asp-for="CreditLimit">@UiText.Get("Credit limit (KD)")</label><input asp-for="CreditLimit" required type="number" step="0.001" min="0" max="999999999999999.999" title="@UiText.Pick("0 = no amount limit; overdue control still applies when accounting is enabled.","0 = دون حد مبلغ؛ يبقى ضبط المتأخرات عند تفعيل الحسابات.")"><span asp-validation-for="CreditLimit"></span></div>
+        <div class="field wide"><label asp-for="Notes">@UiText.Get("Notes")</label><textarea asp-for="Notes" rows="2" maxlength="500"></textarea><span asp-validation-for="Notes"></span></div>
+        @if(Model.Id==0 || !PermissionCatalog.Valid("Suppliers"+".Delete") || await Access.CanAsync("Suppliers","Delete"))
+        {
+            <label class="check-field"><input asp-for="Active"> @UiText.Get("Active")</label>
+        }
+        else
+        {
+            <input asp-for="Active" type="hidden">
+            <p class="muted" title="@UiText.Pick("Delete / restore permission required to change status.","صلاحية التعطيل والاستعادة مطلوبة لتغيير الحالة.")">@UiText.Get("Status"): @(Model.Active?UiText.Pick("Active","نشط"):UiText.Pick("Inactive","غير نشط"))</p>
+        }
+    </div>
+    <div class="form-actions"><button type="submit" class="button primary">@UiText.Get("Save")</button><a class="button secondary" asp-action="Index">@UiText.Get("Cancel")</a></div>
+</form>

@@ -1,0 +1,122 @@
+@model BusinessSettings
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ ViewData["Title"] = UiText.Pick("Master Setup", "إعداد البيانات الأساسية"); }
+<div class="page-heading"><div><p class="eyebrow">@UiText.Pick("ADMINISTRATION", "الإدارة")</p><h1>@UiText.Pick("Master setup", "إعداد البيانات الأساسية")</h1></div></div>
+@if((await Access.CanAsync("Company", "Settings")) || (await Access.CanAsync("Branches", "View")) || (await Access.CanAsync("Customers", "View")) || (await Access.CanAsync("Suppliers", "View")) || (await Access.CanAsync("Lookup.PaymentType", "View")) || (await Access.CanAsync("Lookup.Tax", "View")) || (await Access.CanAsync("Lookup.Discount", "View")) || (await Access.CanAsync("Lookup.ExpenseCategory", "View")))
+{
+    <section class="dashboard-section">
+        <div class="section-heading"><h2>@UiText.Pick("Common Masters","البيانات الأساسية المشتركة")</h2></div>
+        <div class="master-grid">
+    @if (await Access.CanAsync("Company", "Settings"))
+    {
+        <a class="master-tile" asp-controller="Company" asp-action="Edit"><strong>@UiText.Pick("Company Setup", "إعداد الشركة")</strong><span>@UiText.Pick("Business details", "بيانات الشركة")</span></a>
+    }
+    @if (await Access.CanAsync("Branches", "View"))
+    {
+        <a class="master-tile" asp-controller="Branches" asp-action="Index"><strong>@UiText.Pick("Branch Master", "بيانات الفروع")</strong><span>@UiText.Pick("Branch locations", "مواقع الفروع")</span></a>
+    }
+    @if (await Access.CanAsync("Customers", "View"))
+    {
+        <a class="master-tile" asp-controller="Customers" asp-action="Index"><strong>@UiText.Pick("Customer Master", "بيانات العملاء")</strong><span>@UiText.Pick("Customer contact details", "بيانات اتصال العملاء")</span></a>
+    }
+    @if (await Access.CanAsync("Suppliers", "View"))
+    {
+        <a class="master-tile" asp-controller="Suppliers" asp-action="Index"><strong>@UiText.Pick("Supplier Master", "بيانات الموردين")</strong><span>@UiText.Pick("Contacts and credit terms", "جهات الاتصال وشروط الائتمان")</span></a>
+    }
+    @if (await Access.CanAsync("Lookup.PaymentType", "View"))
+    {
+        <a class="master-tile" asp-controller="Lookups" asp-action="Index" asp-route-kind="PaymentType"><strong>@UiText.Pick("Payment Type Master", "طرق الدفع")</strong><span>@UiText.Pick("Payment methods", "وسائل الدفع")</span></a>
+    }
+    @if (await Access.CanAsync("Lookup.Tax", "View"))
+    {
+        <a class="master-tile" asp-controller="Lookups" asp-action="Index" asp-route-kind="Tax"><strong>@UiText.Pick("Tax / VAT Master", "الضريبة / القيمة المضافة")</strong><span>@UiText.Pick("Configurable percentages", "نسب قابلة للتعديل")</span></a>
+    }
+    @if (await Access.CanAsync("Lookup.Discount", "View"))
+    {
+        <a class="master-tile" asp-controller="Lookups" asp-action="Index" asp-route-kind="Discount"><strong>@UiText.Pick("Discount Master", "الخصومات")</strong><span>@UiText.Pick("Discount percentages", "نسب الخصم")</span></a>
+    }
+    @if (await Access.CanAsync("Lookup.ExpenseCategory", "View"))
+    {
+        <a class="master-tile" asp-controller="Lookups" asp-action="Index" asp-route-kind="ExpenseCategory"><strong>@UiText.Pick("Expense Category Master", "فئات المصروفات")</strong><span>@UiText.Pick("Expense classification", "تصنيف المصروفات")</span></a>
+    }
+        </div>
+    </section>
+}
+@if((await Access.CanAsync("Lookup.Unit", "View")) || (await Access.CanAsync("Lookup.ProductCategory", "View")) || (await Access.CanAsync("Lookup.Brand", "View")) || (await Access.CanAsync("Lookup.ProductSubcategory", "View")) || (await Access.CanAsync("Products", "View")) || (await Access.CanAsync("Products","View")) || (await Access.CanAsync("Products","Add")))
+{
+    <section class="dashboard-section">
+        <div class="section-heading"><h2>@UiText.Pick("Spare Parts Masters","بيانات قطع الغيار")</h2></div>
+        <div class="master-grid">
+    @if (await Access.CanAsync("Lookup.Unit", "View"))
+    {
+        <a class="master-tile" asp-controller="Lookups" asp-action="Index" asp-route-kind="Unit"><strong>@UiText.Pick("Unit of Measure Master", "وحدات القياس")</strong><span>@UiText.Pick("Units of measure", "وحدات القياس")</span></a>
+    }
+    @if (await Access.CanAsync("Lookup.ProductCategory", "View"))
+    {
+        <a class="master-tile" asp-controller="Lookups" asp-action="Index" asp-route-kind="ProductCategory"><strong>@UiText.Pick("Product Category Master", "فئات المنتجات")</strong><span>@UiText.Pick("Parts classification", "تصنيف قطع الغيار")</span></a>
+    }
+    @if (await Access.CanAsync("Lookup.Brand", "View"))
+    {
+        <a class="master-tile" asp-controller="Lookups" asp-action="Index" asp-route-kind="Brand"><strong>@UiText.Pick("Brand Master", "العلامات التجارية")</strong><span>@UiText.Pick("Parts brands", "علامات قطع الغيار")</span></a>
+    }
+    @if (await Access.CanAsync("Lookup.ProductSubcategory", "View"))
+    {
+        <a class="master-tile" asp-controller="Lookups" asp-action="Index" asp-route-kind="ProductSubcategory"><strong>@UiText.Pick("Product Subcategory Master", "الفئات الفرعية للمنتجات")</strong><span>@UiText.Pick("Category-wise parts groups", "مجموعات قطع الغيار حسب الفئة")</span></a>
+    }
+    @if (await Access.CanAsync("Products", "View"))
+    {
+        <a class="master-tile" asp-controller="Products" asp-action="Index"><strong>@UiText.Pick("Product Master", "بيانات الأصناف")</strong><span>@UiText.Pick("SKU, barcode, OEM and pricing", "رمز الصنف والباركود ورقم القطعة الأصلي والأسعار")</span></a>
+    }
+    @if(await Access.CanAsync("Products","View")) {
+        <a class="master-tile" asp-controller="ProductTools" asp-action="PriceChecker"><strong>@UiText.Pick("Price checker","فحص الأسعار")</strong><span>@UiText.Pick("Search barcode, SKU or name","بحث بالباركود أو الرمز أو الاسم")</span></a>
+    }
+    @if(await Access.CanAsync("Products","Add")) {
+        <a class="master-tile" asp-controller="ProductTools" asp-action="Bulk"><strong>@UiText.Pick("Bulk Item Upload (Excel)","استيراد الأصناف من إكسل")</strong><span>@UiText.Pick("Import Excel products","استيراد المنتجات من إكسل")</span></a>
+    }
+        </div>
+    </section>
+}
+@if((await Access.CanAsync("Lookup.VehicleMake", "View")) || (await Access.CanAsync("Lookup.VehicleModel", "View")) || (await Access.CanAsync("Vehicles", "View")) || (await Access.CanAsync("Technicians", "View")) || (await Access.CanAsync("GarageServices", "View")) || (await Access.CanAsync("GarageServices","View")))
+{
+    <section class="dashboard-section">
+        <div class="section-heading"><h2>@UiText.Pick("Garage / Workshop Masters","بيانات الورشة")</h2></div>
+        <div class="master-grid">
+    @if (await Access.CanAsync("Lookup.VehicleMake", "View"))
+    {
+        <a class="master-tile" asp-controller="Lookups" asp-action="Index" asp-route-kind="VehicleMake"><strong>@UiText.Pick("Vehicle Make Master", "ماركات المركبات")</strong><span>@UiText.Pick("Manufacturer master", "بيانات الشركات المصنعة")</span></a>
+    }
+    @if (await Access.CanAsync("Lookup.VehicleModel", "View"))
+    {
+        <a class="master-tile" asp-controller="Lookups" asp-action="Index" asp-route-kind="VehicleModel"><strong>@UiText.Pick("Vehicle Model Master", "طرازات المركبات")</strong><span>@UiText.Pick("Make-wise models", "الطرازات حسب الماركة")</span></a>
+    }
+    @if (await Access.CanAsync("Vehicles", "View"))
+    {
+        <a class="master-tile" asp-controller="Vehicles" asp-action="Index"><strong>@UiText.Pick("Vehicle Master", "بيانات المركبات")</strong><span>@UiText.Pick("Registration, VIN and service details", "التسجيل ورقم الهيكل وبيانات الصيانة")</span></a>
+    }
+    @if (await Access.CanAsync("Technicians", "View"))
+    {
+        <a class="master-tile" asp-controller="Technicians" asp-action="Index"><strong>@UiText.Pick("Technician Master", "بيانات الفنيين")</strong><span>@UiText.Pick("Specialization and commission", "التخصص والعمولة")</span></a>
+    }
+    @if (await Access.CanAsync("GarageServices", "View"))
+    {
+        <a class="master-tile" asp-controller="GarageServices" asp-action="Index"><strong>@UiText.Pick("Service Master", "بيانات خدمات الورشة")</strong><span>@UiText.Pick("Enabled services, prices and warranty", "الخدمات المفعلة والأسعار والضمان")</span></a>
+    }
+    @if(await Access.CanAsync("GarageServices","View"))
+    {
+        <a class="master-tile" asp-controller="ServicePackages" asp-action="Index"><strong>@UiText.Pick("Service Package Master","باقات الخدمة")</strong><span>@UiText.Pick("Reusable service, labour and parts bundles","باقات الخدمات والأجور والقطع")</span></a>
+    }
+        </div>
+    </section>
+}
+@if((await Access.CanAsync("Settings", "Settings")))
+{
+    <section class="dashboard-section">
+        <div class="section-heading"><h2>@UiText.Pick("System Settings","إعدادات النظام")</h2></div>
+        <div class="master-grid">
+    @if (await Access.CanAsync("Settings", "Settings"))
+    {
+        <a class="master-tile" asp-controller="Settings" asp-action="Modules"><strong>@UiText.Pick("Business modules", "وحدات الأعمال")</strong><span>@UiText.Pick("YES / NO configuration", "إعداد التفعيل والتعطيل")</span></a>
+    }
+        </div>
+    </section>
+}

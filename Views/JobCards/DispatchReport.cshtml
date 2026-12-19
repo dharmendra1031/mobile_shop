@@ -1,0 +1,35 @@
+@model DispatchReportPage
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Mobile garage dispatch report","تقرير إرسال الورشة المتنقلة");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index">@UiText.Pick("Job cards","بطاقات العمل")</a></div>
+@if(await Access.CanAsync("Sales","View")){<div class="form-actions"><a class="button secondary" asp-controller="Reports" asp-action="Index" asp-route-kind="mobile-revenue" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")">@ReportText.Title("mobile-revenue")</a></div>}
+<section class="form-panel">
+<details class="report-info"><summary>@UiText.Pick("Report information","معلومات التقرير")</summary><p>@UiText.Pick("Current branch. Dates refer to recorded requests. Missing event times remain blank; these are not measured labour hours.","الفرع الحالي. التواريخ تخص الطلبات المسجلة. الأوقات غير المسجلة تظل فارغة؛ هذه ليست ساعات عمل مقاسة.")</p></details>
+<form asp-action="DispatchReport" method="get" class="form-grid" data-enter-next>
+<div class="field"><label for="stage">@UiText.Pick("Dispatch stage","مرحلة الإرسال")</label><select id="stage" name="stage">@foreach(var s in DispatchReportPage.Stages){<option value="@s" selected="@(Model.Stage==s)">@DispatchReportPage.FilterLabel(s)</option>}</select></div>
+<div class="field"><label for="q">@UiText.Get("Search")</label><input id="q" name="q" value="@Model.Search" maxlength="150"></div>
+<div class="field"><label for="from">@UiText.Pick("From date","من تاريخ")</label><input type="date" id="from" name="from" value="@Model.From.ToString("yyyy-MM-dd")" required></div>
+<div class="field"><label for="to">@UiText.Pick("To date","إلى تاريخ")</label><input type="date" id="to" name="to" value="@Model.To.ToString("yyyy-MM-dd")" required></div>
+@if((await Access.SettingsAsync())!.TechnicianAssignment){<partial name="_ReferenceField" model='new ReferenceField("technicianId","Technician","JobTechnician",Model.TechnicianId)' />}
+<div class="form-actions"><button type="submit" class="button primary">@UiText.Get("Search")</button>
+@if(await Access.CanAsync("Reports","Print")){<button formtarget="_blank" type="submit" name="output" value="pdf" class="button secondary">PDF</button>}
+@if(await Access.CanAsync("Reports","Export")){<button type="submit" name="output" value="csv" class="button secondary">CSV</button>}
+<a class="button secondary" asp-action="DispatchReport">@UiText.Pick("Reset filters","إعادة ضبط المرشحات")</a></div>
+</form>
+<div class="table-scroll"><table class="data-table">
+<thead><tr>@foreach(var h in DispatchReportPage.Headers){<th>@h</th>}</tr></thead>
+<tbody>
+@foreach(var row in Model.Rows)
+{
+<tr><td><a asp-action="Details" asp-route-id="@row.JobCardId">@row.Number</a></td>@foreach(var cell in row.Cells().Skip(1)){<td>@cell</td>}</tr>
+}
+@if(Model.Rows.Count==0){<tr><td colspan="16">@UiText.Get("No records found.")</td></tr>}
+</tbody></table></div>
+<div class="form-actions">
+@foreach(var next in new[]{Model.Page-1,Model.Page+1})
+{
+    if(next<1 || (next>Model.Page&&!Model.HasNext))continue;
+    <a class="button secondary" asp-action="DispatchReport" asp-route-stage="@Model.Stage" asp-route-q="@Model.Search" asp-route-technicianId="@Model.TechnicianId" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-page="@next">@(next<Model.Page?UiText.Get("Previous"):UiText.Get("Next"))</a>
+}
+</div></section>
+@section Scripts { <script src="~/js/references.js" asp-append-version="true" defer></script> }

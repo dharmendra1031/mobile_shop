@@ -1,0 +1,40 @@
+@model Vehicle
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ ViewData["Title"] = Model.Id == 0 ? UiText.Get("New vehicle") : UiText.Get("Edit vehicle"); }
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index">@UiText.Get("Back to list")</a></div>
+@if(Model.Id>0 && await Access.CanAsync("JobCards","View") && await Access.CanAsync("Reports","View") && (await Access.SettingsAsync())!.ServiceHistory)
+{
+    <div class="form-actions"><a class="button secondary" asp-controller="JobCards" asp-action="WorkshopReport" asp-route-history="true" asp-route-vehicleId="@Model.Id">@UiText.Pick("Service history","سجل الصيانة")</a></div>
+}
+<form asp-action="Edit" method="post" class="form-panel" data-enter-next data-master-keyboard>
+    <div asp-validation-summary="All" class="validation"></div>
+    <input asp-for="Id" type="hidden">
+    <input type="hidden" name="RowVersion" value="@(Model.RowVersion == null ? "" : Convert.ToBase64String(Model.RowVersion))">
+    <div class="form-grid">
+        <div class="field"><label asp-for="Number">@UiText.Get("Vehicle registration number")</label><input asp-for="Number" type="text" maxlength="30" required><span asp-validation-for="Number"></span></div>
+        @if (ViewData["CustomerEnabled"] is true)
+        {
+        <partial name="_ReferenceField" model='new ReferenceField("CustomerId", "Customer", "Customer", Model.CustomerId, false)' />
+        }
+        else if (Model.CustomerId.HasValue)
+        {
+            <p class="muted">@UiText.Get("Customer management is disabled. Existing customer association is retained.")</p>
+        }
+        <partial name="_ReferenceField" model='new ReferenceField("MakeId", "Make", "VehicleMake", Model.MakeId, true)' />
+        <partial name="_ReferenceField" model='new ReferenceField("ModelId", "Model", "VehicleModel", Model.ModelId, true, "MakeId")' />
+        <div class="field"><label asp-for="Year">@UiText.Get("Year")</label><input asp-for="Year" type="number" step="1" min="1900" max="2100"><span asp-validation-for="Year"></span></div>
+        <div class="field"><label asp-for="Variant">@UiText.Get("Variant")</label><input asp-for="Variant" type="text" maxlength="100"><span asp-validation-for="Variant"></span></div>
+        <div class="field"><label asp-for="Vin">@UiText.Get("VIN / chassis number")</label><input asp-for="Vin" type="text" maxlength="50"><span asp-validation-for="Vin"></span></div>
+        <div class="field"><label asp-for="EngineNumber">@UiText.Get("Engine number")</label><input asp-for="EngineNumber" type="text" maxlength="50"><span asp-validation-for="EngineNumber"></span></div>
+        <div class="field"><label asp-for="Colour">@UiText.Get("Colour")</label><input asp-for="Colour" type="text" maxlength="50"><span asp-validation-for="Colour"></span></div>
+        <div class="field"><label asp-for="CurrentKm">@UiText.Get("Current KM")</label><input asp-for="CurrentKm" required type="number" step="1" min="0" max="2147483647"><span asp-validation-for="CurrentKm"></span></div>
+        <div class="field"><label asp-for="RegistrationExpiry">@UiText.Get("Registration expiry")</label><input asp-for="RegistrationExpiry" type="date"><span asp-validation-for="RegistrationExpiry"></span></div>
+        <div class="field"><label asp-for="InsuranceExpiry">@UiText.Get("Insurance expiry")</label><input asp-for="InsuranceExpiry" type="date"><span asp-validation-for="InsuranceExpiry"></span></div>
+        @if(Model.Id==0 || await Access.CanAsync("Vehicles","Delete"))
+        {<label class="check-field"><input asp-for="Active"> @UiText.Get("Active")</label>}
+        else{<input asp-for="Active" type="hidden"><span>@UiText.Get("Status"): @(Model.Active?UiText.Get("Active"):UiText.Get("Inactive"))</span>}
+    </div>
+    <div class="form-actions"><button type="submit" class="button primary">@UiText.Get("Save")</button><a class="button secondary" asp-action="Index">@UiText.Get("Cancel")</a></div>
+</form>
+
+@section Scripts { <script src="~/js/references.js" asp-append-version="true" defer></script> }

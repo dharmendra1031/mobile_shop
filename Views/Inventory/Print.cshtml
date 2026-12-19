@@ -1,0 +1,33 @@
+@model StockDetail
+@inject Garage_spare_parts.Data.Branding Branding
+@{
+    Layout = null;
+    var brand = await Branding.GetAsync(Context.RequestAborted);
+}
+<!doctype html>
+<html lang="@(UiText.Arabic ? "ar" : "en")" dir="@(UiText.Arabic ? "rtl" : "ltr")">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@Model.Voucher.Number · @brand.CompanyName</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    <script defer src="~/js/site.js" asp-append-version="true"></script>
+</head>
+<body>
+<main class="content stock-print">
+    <p>@brand.CompanyName</p>
+    <h1>@UiText.Pick("Stock voucher","سند مخزون") @Model.Voucher.Number</h1>
+    <p>@StockText.Name(Model.Voucher.Kind) · @Model.Voucher.BranchName @Model.Voucher.DestinationName</p>
+    <p>@Model.Voucher.PostedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm") · @Model.Voucher.UserName</p>
+    <p>@Model.Voucher.Note</p>
+    <p>@UiText.Pick("Movements shown for the selected branch only.","تُعرض حركات الفرع المحدد فقط.")</p>
+    <div class="form-actions stock-print-actions">
+        <button type="button" class="button primary" data-print-page>@UiText.Get("Print")</button>
+        <a class="button secondary" asp-action="Details" asp-route-id="@Model.Voucher.Id" asp-route-branch="@Model.Branch">@UiText.Get("Back")</a>
+    </div>
+    @{ ViewData["StockBranch"] = Model.Branch; }
+    <partial name="_Movements" model="Model.Movements" />
+</main>
+<partial name="_Copyright" />
+</body>
+</html>

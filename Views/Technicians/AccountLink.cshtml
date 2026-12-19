@@ -1,0 +1,15 @@
+@model TechnicianAccountInput
+@{ViewData["Title"]=UiText.Pick("Technician login account","حساب دخول الفني");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Edit" asp-route-id="@Model.Id">@UiText.Get("Back to list")</a></div>
+<section class="form-panel">
+<h2>@Model.Name</h2>
+<p class="muted">@UiText.Pick("Create the user with the Technician role and JobCards View/Edit permissions in User Management first. Link one account only. Leave the account blank to unlink. The technician can access only assigned jobs in the selected branch.","أنشئ المستخدم بدور الفني وصلاحيات عرض وتعديل بطاقات العمل أولاً. اربط حساباً واحداً فقط. اترك الحساب فارغاً لإلغاء الربط. يمكن للفني الوصول فقط إلى الأعمال المسندة إليه في الفرع المحدد.")</p>
+@if(TempData["LinkError"] is string error){<p class="validation" role="alert">@error</p>}
+<form asp-action="AccountLink" method="post" class="form-grid" data-enter-next>
+<input type="hidden" name="Id" value="@Model.Id">
+<input type="hidden" name="Version" value="@(Model.Version is null?"":Convert.ToBase64String(Model.Version))">
+<partial name="_ReferenceField" model='new ReferenceField("UserId","User","TechnicianAccount",Model.UserId)' />
+<div class="form-actions"><button class="button primary" type="submit">@UiText.Get("Save")</button><a class="button secondary" asp-action="Edit" asp-route-id="@Model.Id">@UiText.Get("Cancel")</a></div>
+</form>
+</section>
+@section Scripts { <script src="~/js/references.js" asp-append-version="true" defer></script> }

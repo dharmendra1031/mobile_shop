@@ -1,0 +1,106 @@
+@model JobCardRow
+@inject Garage_spare_parts.Data.AccessControl Access
+@{
+    var settings=(await Access.SettingsAsync())!;
+    var lines=(IReadOnlyList<JobEstimateLine>)ViewData["EstimateLines"]!;
+    var edit=await Access.CanAsync("JobCards","Edit");
+    var approve=await Access.CanAsync("JobCards","Approve");
+    var version=Convert.ToBase64String(Model.RowVersion);
+    var actions=new List<(int Id,string Label,bool Note)>();
+    if(edit && Model.Status==3 && lines.Any(x=>x.ServiceId.HasValue)) actions.Add((3,settings.CustomerApproval?UiText.Pick("Request approval","طلب الموافقة"):UiText.Pick("Confirm work plan","تأكيد خطة العمل"),false));
+    if(approve && Model.Status==4 && settings.CustomerApproval){actions.Add((4,UiText.Pick("Record customer approval","تسجيل موافقة العميل"),true));actions.Add((5,UiText.Pick("Record rejection","تسجيل الرفض"),true));}
+    if(edit && Model.Status==5) actions.Add((7,UiText.Pick("Start service","بدء الصيانة"),false));
+    var hasParts=lines.Any(x=>x.ProductId.HasValue);
+    var issued=ViewData["PartsReady"] is true;
+    var canIssue=edit && settings.SpareParts && settings.Inventory && await Access.CanAsync("Inventory","View") && await Access.CanAsync("Inventory","Add") && await Access.CanAsync("Inventory","Post");
+    if(canIssue && hasParts && !issued && Model.Status is 6 or 7) actions.Add((14,UiText.Pick("Issue approved parts","صرف القطع المعتمدة"),false));
+    if(edit && Model.Status==6)
+    {
+        actions.Add((8,UiText.Pick("Wait for parts","انتظار القطع"),false));
+        if(!hasParts || issued || (canIssue && settings.AutoDeductParts))
+            actions.Add((10,hasParts && !issued?UiText.Pick("Issue parts and complete service","صرف القطع وإكمال الصيانة"):UiText.Pick("Complete service","إكمال الصيانة"),false));
+    }
+    if(edit && Model.Status==7) actions.Add((9,UiText.Pick("Resume service","استئناف الصيانة"),false));
+    var latestQuality=(ViewData["QualityChecks"] as IReadOnlyList<JobQualityRow>)?.FirstOrDefault();
+    if(edit && Model.Status==9 && latestQuality?.Passed==true) actions.Add((13,UiText.Pick("Ready for delivery","جاهز للتسليم"),false));
+    if(approve && (Model.Status is >=1 and <=5 || Model.Status is 6 or 7 && ViewData["AllPartsReturned"] is true)) actions.Add((12,UiText.Pick("Cancel job","إلغاء العمل"),true));
+}
+<section class="form-panel">
+<h2>@(settings.EstimateQuotation?UiText.Pick("Estimate","التقدير"):UiText.Pick("Required work","العمل المطلوب"))</h2>
+@if(TempData["JobError"] is string error){<p class="validation">@error</p>}
+<p>@UiText.Pick("Technician","الفني"): @Model.Technician · @UiText.Pick("Notes","ملاحظات"): @Model.Notes</p>
+<div class="table-scroll"><table><thead><tr><th>@UiText.Pick("Description","الوصف")</th><th>@UiText.Pick("Qty","الكمية")</th><th>@UiText.Pick("Service / part rate (KD)","سعر الخدمة / القطعة (د.ك)")</th><th>@UiText.Pick("Labour rate (KD)","سعر الأجور (د.ك)")</th><th>@UiText.Pick("Discount (KD)","الخصم (د.ك)")</th><th>@UiText.Pick("VAT (KD)","الضريبة (د.ك)")</th><th>@UiText.Pick("Total (KD)","الإجمالي")</th><th>@UiText.Get("Action")</th></tr></thead><tbody>
+@foreach(var line in lines)
+{
+<tr><td>@line.Description</td><td>@line.Quantity.ToString("0.000")</td><td>@line.ServiceRate.ToString("0.000")</td><td>@line.LabourRate.ToString("0.000")</td><td>@line.Discount.ToString("0.000")</td><td>@line.TaxAmount.ToString("0.000")</td><td>@((line.NetAmount+line.TaxAmount).ToString("0.000"))</td><td>
+@if(edit && Model.Status==3){<form asp-action="Workflow" method="post"><input type="hidden" name="Id" value="@Model.Id"><input type="hidden" name="Version" value="@version"><input type="hidden" name="Action" value="2"><input type="hidden" name="LineId" value="@line.Id"><button class="button secondary" type="submit">@UiText.Pick("Remove","إزالة")</button></form>}
+</td></tr>
+}
+</tbody></table></div>
+@if(hasParts){<p><strong>@UiText.Pick("Parts issue","صرف القطع"):</strong> @(issued?UiText.Pick("All required quantities issued","صرفت جميع الكميات المطلوبة"):UiText.Pick("Outstanding quantities","كميات متبقية"))</p>}
+@if(ViewData["RequestedServices"] is IReadOnlyList<RequestedServiceRow> requested && requested.Count>0){
+<h3>@UiText.Pick("Requested services","الخدمات المطلوبة")</h3><p>@UiText.Pick("Estimated duration (minutes)","المدة المقدرة (دقائق)"): @requested.Sum(x=>(long)x.EstimatedMinutes)</p>
+<div class="table-scroll"><table><thead><tr><th>@UiText.Pick("Service module","وحدة الخدمة")</th><th>@UiText.Get("Service")</th><th>@UiText.Pick("Minutes","دقائق")</th><th>@UiText.Get("Action")</th></tr></thead><tbody>
+@foreach(var req in requested){
+<tr><td>@WorkshopReportPage.ModuleLabel((GarageServiceModule)req.Module)</td><td>@req.ServiceName</td><td>@req.EstimatedMinutes</td><td>
+@if(lines.Any(x=>x.ServiceId==req.ServiceId)){<span>@UiText.Pick("In estimate","في التقدير")</span>}
+else if(edit && Model.Status is >=1 and <=3 && (!settings.Vehicle || !Model.HasVehicle || !settings.VehicleInspection || Model.Status>=2) && settings.EnabledServices().Contains((GarageServiceModule)req.Module)){
+<form asp-action="Workflow" method="post" data-enter-next><input type="hidden" name="Id" value="@Model.Id"><input type="hidden" name="Version" value="@version"><input type="hidden" name="Action" value="1"><input type="hidden" name="ServiceId" value="@req.ServiceId"><input type="hidden" name="Quantity" value="1"><input type="hidden" name="Discount" value="0">
+@if(settings.Vat){<div class="field reference-field" data-reference="JobTax" data-url="@Url.Action("Search","References")"><label for="request-tax-@req.ServiceId">@UiText.Pick("VAT (if applicable)","الضريبة إن وجدت")</label><select name="TaxId" id="request-tax-@req.ServiceId" data-search-select><option value="">@UiText.Pick("No tax","دون ضريبة")</option></select></div>}
+<button class="button secondary" type="submit">@UiText.Pick("Add to estimate","إضافة للتقدير")</button></form>}
+else{<span>@UiText.Pick("Not in estimate; use service selector below to apply applicable tax","ليس في التقدير؛ استخدم محدد الخدمة أدناه للضريبة المناسبة")</span>}</td></tr>}
+</tbody></table></div>}
+<div class="form-grid">
+<div><strong>@UiText.Pick("Estimated parts before discount","القطع المقدرة قبل الخصم")</strong><p>@lines.Where(x=>x.ProductId.HasValue).Sum(x=>x.Quantity*x.ServiceRate).ToString("N3") KD</p></div>
+<div><strong>@UiText.Pick("Estimated service before discount","الخدمة المقدرة قبل الخصم")</strong><p>@lines.Where(x=>x.ServiceId.HasValue).Sum(x=>x.Quantity*x.ServiceRate).ToString("N3") KD</p></div>
+<div><strong>@UiText.Pick("Estimated labour before discount","الأجور المقدرة قبل الخصم")</strong><p>@lines.Sum(x=>x.Quantity*x.LabourRate).ToString("N3") KD</p></div>
+<div><strong>@UiText.Get("Discount")</strong><p>@lines.Sum(x=>x.Discount).ToString("N3") KD</p></div>
+<div><strong>@UiText.Pick("VAT","الضريبة")</strong><p>@lines.Sum(x=>x.TaxAmount).ToString("N3") KD</p></div>
+@if(ViewData["JobBalance"] is JobBalanceRow balance){
+<div><strong>@UiText.Pick("Available customer advance (not allocated)","دفعة العميل المتاحة غير المخصصة")</strong><p>@balance.CustomerAdvanceAvailable.ToString("N3") KD</p></div>
+@if(Model.InvoiceId.HasValue){
+<div><strong>@UiText.Pick("Advance allocated","الدفعة المخصصة")</strong><p>@balance.AdvanceAllocated.ToString("N3") KD</p></div>
+<div><strong>@UiText.Pick("Net actual payments (excluding advance)","صافي الدفعات دون الدفعة المقدمة")</strong><p>@balance.PaidNet.ToString("N3") KD</p></div>
+<div><strong>@UiText.Pick("Final outstanding","المبلغ المستحق النهائي")</strong><p>@balance.Outstanding.ToString("N3") KD</p></div>}
+else{<div><strong>@UiText.Pick("Remaining estimated after available advance (illustrative only)","التقدير المتبقي بعد الدفعة المتاحة (للتوضيح فقط)")</strong><p>@Math.Max(0,lines.Sum(x=>x.NetAmount+x.TaxAmount)-balance.CustomerAdvanceAvailable).ToString("N3") KD</p></div>}}
+</div>
+<p><strong>@UiText.Pick("Estimated total (KD)","إجمالي التقدير"): @lines.Sum(x=>x.NetAmount+x.TaxAmount).ToString("0.000")</strong></p>
+@if(edit && Model.Status is >=1 and <=3 && (!settings.Vehicle || !Model.HasVehicle || !settings.VehicleInspection || Model.Status>=2))
+{
+<form asp-action="Workflow" method="post" class="form-grid" data-enter-next>
+<input type="hidden" name="Id" value="@Model.Id"><input type="hidden" name="Version" value="@version"><input type="hidden" name="Action" value="1">
+<partial name="_ReferenceField" model='new ReferenceField("ServiceId","Service","JobService",null)' />
+@if(settings.SpareParts && settings.Inventory){<partial name="_ReferenceField" model='new ReferenceField("ProductId","Product","JobPart",null)' />}
+<div class="field"><label>@UiText.Pick("Quantity","الكمية")<input type="number" name="Quantity" min="0.001" max="999999" step="0.001" value="1" required></label></div>
+<div class="field"><label>@UiText.Pick("Discount","الخصم")<input type="number" name="Discount" min="0" step="0.001" value="0" required></label></div>
+@if(settings.Vat){<partial name="_ReferenceField" model='new ReferenceField("TaxId","Tax","JobTax",null)' />}
+<p>@UiText.Pick("Select either one service or one part. Rates are calculated from masters.","اختر خدمة أو قطعة واحدة. تحسب الأسعار من البيانات الأساسية.")</p>
+<div><button type="submit" class="button primary">@UiText.Pick("Add line","إضافة بند")</button></div>
+</form>
+}
+@if(edit && Model.Status is >=1 and <=3 && (!settings.Vehicle || !Model.HasVehicle || !settings.VehicleInspection || Model.Status>=2) && settings.EnabledServices().Length>0)
+{
+<form asp-action="AddPackage" method="post" class="form-grid" data-enter-next>
+<input type="hidden" name="Id" value="@Model.Id"><input type="hidden" name="Version" value="@version">
+<partial name="_ReferenceField" model='new ReferenceField("PackageId","Service package","JobPackage",null,true)' />
+@if(settings.Vat){<partial name="_ReferenceField" model='new ReferenceField("PackageTaxId","Tax","JobTax",null)' />}
+<div><button class="button primary" type="submit">@UiText.Pick("Add service package","إضافة باقة خدمة")</button></div>
+</form>
+}
+@if(edit && Model.Status==5 && settings.TechnicianAssignment)
+{
+<form asp-action="Workflow" method="post" class="form-grid" data-enter-next>
+<input type="hidden" name="Id" value="@Model.Id"><input type="hidden" name="Version" value="@version"><input type="hidden" name="Action" value="6">
+<partial name="_ReferenceField" model='new ReferenceField("TechnicianId","Technician","JobTechnician",null,true)' />
+<div><button type="submit" class="button primary">@UiText.Pick("Assign technician","تعيين الفني")</button></div>
+</form>
+}
+@foreach(var action in actions)
+{
+<form asp-action="Workflow" method="post" class="form-grid" data-enter-next>
+<input type="hidden" name="Id" value="@Model.Id"><input type="hidden" name="Version" value="@version"><input type="hidden" name="Action" value="@action.Id">
+@if(action.Note){<div class="field"><label>@UiText.Pick("Reason / confirmation","السبب / التأكيد")<input name="Note" maxlength="1000" required></label></div>}
+<div><button type="submit" class="button secondary">@action.Label</button></div>
+</form>
+}
+</section>

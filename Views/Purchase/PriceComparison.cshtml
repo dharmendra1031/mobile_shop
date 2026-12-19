@@ -1,0 +1,24 @@
+@model PriceComparisonPage
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=Model.Title;}
+<div class="page-heading"><h1>@Model.Title</h1><a class="button secondary" asp-action="Index" asp-route-kind="Quotation">@UiText.Pick("Purchase quotations","عروض أسعار الشراء")</a></div>
+<section class="form-panel">
+<form method="get" asp-action="PriceComparison" data-enter-next>
+<div class="form-grid">
+<partial name="_ReferenceField" model='new ReferenceField("productId","Product","PurchaseProduct",Model.ProductId,true)' />
+<partial name="_ReferenceField" model='new ReferenceField("supplierId","Supplier","PurchaseSupplier",Model.SupplierId,false)' />
+<div class="field"><label for="from">@UiText.Pick("From date","من تاريخ")</label><input id="from" name="from" type="date" value="@Model.From.ToString("yyyy-MM-dd")" required></div>
+<div class="field"><label for="to">@UiText.Pick("To date","إلى تاريخ")</label><input id="to" name="to" type="date" value="@Model.To.ToString("yyyy-MM-dd")" required></div>
+</div><div class="form-actions"><button class="button primary" type="submit">@UiText.Get("Search")</button>
+@if(await Access.CanAsync("Purchase","Print")){<button formtarget="_blank" class="button secondary" type="submit" name="pdf" value="true">@UiText.Pick("Print / PDF","طباعة / PDF")</button>}
+<a class="button secondary" asp-action="PriceComparison">@UiText.Get("Clear")</a></div></form>
+<div class="table-scroll" tabindex="0" aria-label="@Model.Title"><table class="data-table purchase-comparison-table"><thead><tr>
+<th>@UiText.Pick("Quotation","عرض السعر")</th><th>@UiText.Get("Supplier")</th><th>@UiText.Get("Date")</th><th>@UiText.Pick("Valid until","صالح حتى")</th><th>@UiText.Get("Status")</th><th>@UiText.Get("Product")</th><th>@UiText.Get("Unit")</th><th>@UiText.Pick("Quantity","الكمية")</th><th>@UiText.Pick("Rate (KD)","السعر (د.ك)")</th><th>@UiText.Pick("Discount (KD)","الخصم (د.ك)")</th><th>@UiText.Pick("Net unit rate (KD)","صافي سعر الوحدة (د.ك)")</th><th>@UiText.Pick("VAT (KD)","الضريبة (د.ك)")</th><th>@UiText.Pick("Total (KD)","الإجمالي (د.ك)")</th></tr></thead><tbody>
+@foreach(var r in Model.Rows){<tr><td><a class="table-link" asp-action="Details" asp-route-id="@r.Id">@r.Number</a></td><td>@r.SupplierName</td><td>@r.DocumentDate.ToString("dd-MM-yyyy")</td><td>@r.ValidUntil?.ToString("dd-MM-yyyy")</td><td>@r.StatusAt(Model.Today)</td><td>@r.ProductCode — @r.ProductName</td><td>@r.UnitCode</td><td>@r.Quantity.ToString("N3")</td><td>@r.Rate.ToString("N3")</td><td>@r.Discount.ToString("N3")</td><td>@r.NetRate.ToString("N3")</td><td>@r.TaxAmount.ToString("N3")</td><td>@r.Total.ToString("N3")</td></tr>}
+@if(Model.Rows.Count==0){<tr><td colspan="13">@(Model.ProductId==null?UiText.Pick("Select a product to compare quotations.","اختر صنفاً لمقارنة العروض."):UiText.Get("No records found."))</td></tr>}
+</tbody></table></div>
+<div class="pager">
+@if(Model.Page>1){<a class="button secondary" asp-action="PriceComparison" asp-route-productId="@Model.ProductId" asp-route-supplierId="@Model.SupplierId" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-page="@(Model.Page-1)">@UiText.Get("Previous")</a>}
+<span>@UiText.Get("Page") @Model.Page</span>
+@if(Model.HasNext){<a class="button secondary" asp-action="PriceComparison" asp-route-productId="@Model.ProductId" asp-route-supplierId="@Model.SupplierId" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-page="@(Model.Page+1)">@UiText.Get("Next")</a>}
+</div></section>

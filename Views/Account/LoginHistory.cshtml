@@ -1,0 +1,22 @@
+@model LoginHistoryPage
+@{ ViewData["Title"] = UiText.Get("Login history"); }
+<h1>@UiText.Get("Login history")</h1>
+<div class="table-wrap">
+    <table>
+        <thead><tr><th scope="col">@UiText.Pick("Time","الوقت")</th><th scope="col">@UiText.Get("User")</th><th scope="col">@UiText.Get("Branch")</th><th scope="col">@UiText.Get("Result")</th></tr></thead>
+        <tbody>
+        @foreach (var row in Model.Rows)
+        {
+            <tr><td>@row.OccurredUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm:ss")</td><td>@(row.UserName ?? "—")</td><td>@(row.BranchName ?? "—")</td><td>@(row.Succeeded ? UiText.Get("Signed in") : UiText.Get("Rejected"))</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+@if (Model.Rows.Count == 0)
+{
+    <p>@UiText.Get("No login attempts recorded.")</p>
+}
+@if (Model.Next is long cursor)
+{
+    <a asp-action="LoginHistory" asp-route-before="@cursor" class="button secondary">@UiText.Get("Older attempts")</a>
+}

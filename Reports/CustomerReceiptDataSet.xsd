@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema id="CustomerReceiptDataSet" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+<xs:element name="CustomerReceiptDataSet" msdata:IsDataSet="true"><xs:complexType><xs:choice minOccurs="0" maxOccurs="unbounded">
+<xs:element name="ReceiptHeader"><xs:complexType><xs:sequence><xs:element name="Logo" type="xs:base64Binary" minOccurs="0"/><xs:element name="Amount" type="xs:decimal"/></xs:sequence></xs:complexType></xs:element>
+</xs:choice></xs:complexType></xs:element></xs:schema>

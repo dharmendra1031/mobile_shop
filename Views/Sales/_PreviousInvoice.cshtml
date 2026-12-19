@@ -1,0 +1,44 @@
+@model SaleDetail
+@inject Garage_spare_parts.Data.AccessControl Access
+@{
+    var invoice=Model.Invoice;
+}
+<div data-pos-history-detail hidden></div>
+<template data-history-customer>
+    <div class="pos-history-customer-row"><strong>@(invoice.CustomerName??UiText.Pick("Walk-in customer","عميل نقدي"))</strong><span>@invoice.CustomerMobile</span><span class="muted">@invoice.PostedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")</span></div>
+    <div class="pos-history-customer-row"><span>🔒 @UiText.Pick("Invoice view","عرض الفاتورة") — @invoice.Number</span><strong>@if(invoice.Cancelled){@UiText.Pick("Cancelled","ملغاة")}else if(invoice.Delivered){@UiText.Pick("Delivered — view only","مسلمة — عرض فقط")}else if(invoice.Returned){@UiText.Pick("Fully returned","مرتجع بالكامل")}else if(invoice.ReturnedAmount>0){@UiText.Pick("Partially returned","مرتجع جزئياً")}else if(invoice.Due==0){@UiText.Pick("Paid","مدفوعة")}else if(invoice.Paid>0){@UiText.Pick("Partially paid","مدفوعة جزئياً")}else{@UiText.Pick("Unpaid","غير مدفوعة")}</strong></div>
+    <div class="form-actions"><button type="button" class="button secondary" data-history-find>@UiText.Pick("Find previous invoice","بحث عن فاتورة سابقة")</button><button type="button" class="button secondary" data-history-resume>@UiText.Pick("Back to current sale","العودة للبيع الحالي")</button><a class="button primary" asp-action="Create">@UiText.Pick("New invoice","فاتورة جديدة")</a></div>
+</template>
+<template data-history-lines>
+    <div class="pos-history-cart-head"><span>@UiText.Get("Product")</span><span>@UiText.Pick("Qty","الكمية")</span><span>@UiText.Pick("Rate","السعر")</span><span>@UiText.Pick("Discount","الخصم")</span><span>@UiText.Pick("VAT","الضريبة")</span><span>@UiText.Pick("Total","الإجمالي")</span></div>
+    @foreach(var item in Model.Lines){
+        <div class="pos-history-cart-row"><div><strong>@item.ProductName</strong><small>@item.ProductCode · @item.UnitCode</small></div><span>@item.Quantity.ToString("N3")</span><span>@item.Rate.ToString("N3")</span><span>@item.Discount.ToString("N3")</span><span>@item.TaxAmount.ToString("N3")</span><strong>@item.Total.ToString("N3")</strong></div>
+    }
+</template>
+<template data-history-summary>
+    <div class="form-grid pos-summary">
+        <div><strong>@UiText.Pick("Subtotal (KD)","المجموع الفرعي (د.ك)")</strong><p>@Model.Lines.Sum(x=>x.NetAmount+x.Discount).ToString("N3")</p></div>
+        <div><strong>@UiText.Pick("Discount (KD)","الخصم (د.ك)")</strong><p>@Model.Lines.Sum(x=>x.Discount).ToString("N3")</p></div>
+        <div><strong>@UiText.Pick("Taxable amount (KD)","المبلغ قبل الضريبة (د.ك)")</strong><p>@Model.Lines.Sum(x=>x.NetAmount).ToString("N3")</p></div>
+        <div><strong>@UiText.Pick("VAT (KD)","الضريبة (د.ك)")</strong><p>@Model.Lines.Sum(x=>x.TaxAmount).ToString("N3")</p></div>
+        <div><strong>@UiText.Pick("Original total","الإجمالي الأصلي")</strong><p>@invoice.Total.ToString("N3")</p></div><div><strong>@UiText.Pick("Returned","المرتجع")</strong><p>@invoice.ReturnedAmount.ToString("N3")</p></div>
+        <div class="field pos-grand-total"><strong>@UiText.Pick("Net total (KD)","صافي الإجمالي (د.ك)")</strong><p>@invoice.NetTotal.ToString("N3")</p></div>
+        <div><strong>@UiText.Pick("Paid","المدفوع")</strong><p>@invoice.Paid.ToString("N3")</p></div><div><strong>@UiText.Pick("Due","المتبقي")</strong><p>@invoice.Due.ToString("N3")</p></div>
+        @foreach(var payment in Model.Payments.Where(p=>p.CashReceived.HasValue && p.ChangeAmount.HasValue)){
+            <div><strong>@UiText.Pick("Original cash received (KD)","النقد الأصلي المستلم (د.ك)")</strong><p>@payment.CashReceived!.Value.ToString("N3")</p></div>
+            <div><strong>@UiText.Pick("Original change return (KD)","الباقي الأصلي للعميل (د.ك)")</strong><p>@payment.ChangeAmount!.Value.ToString("N3")</p></div>
+        }
+    </div>
+    @if(Model.Payments.Count>0){<details class="pos-history-payments"><summary>@UiText.Pick("Payments / refunds","الدفعات والمبالغ المستردة")</summary>
+        @foreach(var payment in Model.Payments){<div class="pos-history-customer-row"><span>@payment.Number · @SaleText.Entry(payment.EntryKind) · @payment.PaymentCode</span><strong>@payment.Amount.ToString("N3")</strong></div>}
+    </details>}
+    <div class="form-actions">
+<a class="button primary" asp-action="Details" asp-route-id="@Model.Invoice.Id" target="_blank" rel="noopener">@(await Access.CanAsync("Sales","Print")?UiText.Pick("Details / Reprint","التفاصيل / إعادة الطباعة"):UiText.Pick("Details","التفاصيل"))</a>
+@if(Model.Invoice.CustomerId.HasValue && !Model.Invoice.Returned && Model.Invoice.Due>0 && await Access.CanAsync("CustomerAccounts","Post")){<a class="button secondary" asp-action="Receipt" asp-route-id="@Model.Invoice.Id" target="_blank" rel="noopener">@UiText.Pick("Receive payment","قبض دفعة")</a>}
+@if(!Model.Invoice.Returned && Model.Invoice.AdvanceAllocated==0 && await Access.CanAsync("Sales","Post") && await Access.CanAsync("Sales","Reverse")){<a class="button secondary" asp-action="PartialReturn" asp-route-id="@Model.Invoice.Id" target="_blank" rel="noopener">@UiText.Pick("Full / partial sales return","مرتجع مبيعات كامل / جزئي")</a>@if(invoice.CanCancel){<a class="button secondary" asp-action="PartialReturn" asp-route-id="@Model.Invoice.Id" asp-route-full="true" target="_blank" rel="noopener">@UiText.Pick("Cancel invoice","إلغاء الفاتورة")</a>}}
+@if(invoice.CanCorrect && await Access.CanAsync("Sales","Approve") && await Access.CanAsync("Sales","Reverse") && await Access.CanAsync("Sales","Add") && await Access.CanAsync("Sales","Post")){<a class="button secondary" asp-action="CorrectInvoice" asp-route-id="@invoice.Id">@UiText.Pick("Edit invoice","تصحيح الفاتورة")</a>}
+</div>
+
+</template>
+<template data-history-number>@invoice.Number</template>
+<template data-history-count>@Model.Lines.Count</template>

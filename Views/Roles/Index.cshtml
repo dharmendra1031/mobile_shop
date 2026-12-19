@@ -1,0 +1,21 @@
+@model IReadOnlyList<Microsoft.AspNetCore.Identity.IdentityRole<int>>
+@{ ViewData["Title"] = UiText.Get("Roles and permissions"); }
+<div class="page-heading"><div><p class="eyebrow">@UiText.Get("ADMINISTRATION")</p><h1>@UiText.Get("Roles & permissions")</h1></div><a class="button primary" asp-action="Edit">@UiText.Get("+ New role")</a></div>
+@if(TempData["AdminDeleteError"] is string deleteError){<p class="validation" role="alert">@deleteError</p>}
+<div class="form-panel">
+    <div class="table-scroll">
+        <table class="data-table"><thead><tr><th>@UiText.Get("Role")</th><th>@UiText.Get("Action")</th></tr></thead><tbody>
+        @foreach (var role in Model)
+        {
+            <tr><td>@(role.Name == "Admin" ? UiText.Get("Super Admin (protected)") : UiText.Get(role.Name ?? ""))</td><td>
+            @if (role.Name != "Admin")
+            {
+                <a class="table-link" asp-action="Edit" asp-route-id="@role.Id">@UiText.Get("Permissions")</a>
+                @if(!PermissionCatalog.StandardRoles.Contains(role.Name??"",StringComparer.OrdinalIgnoreCase)){<a class="table-link" asp-controller="AdminDelete" asp-action="Confirm" asp-route-module="Roles" asp-route-id="@role.Id">@UiText.Pick("Delete","حذف")</a>}
+            }
+            else { <span class="muted">@UiText.Get("System administrator")</span> }
+            </td></tr>
+        }
+        </tbody></table>
+    </div>
+</div>

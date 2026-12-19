@@ -1,0 +1,51 @@
+@model ServicePackageEdit
+@inject Garage_spare_parts.Data.AccessControl Access
+@{
+    ViewData["Title"]=UiText.Pick("Service package","باقة الخدمة");
+    var h=Model.Header;
+    var settings=(await Access.SettingsAsync())!;
+    var edit=await Access.CanAsync("GarageServices",h.Id==0?"Add":"Edit");
+    var version=h.RowVersion is null?"":Convert.ToBase64String(h.RowVersion);
+}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index">@UiText.Pick("Service packages","باقات الخدمة")</a></div>
+<section class="form-panel">
+@if(edit)
+{
+<form asp-action="Edit" method="post" class="form-grid" data-enter-next>
+<div asp-validation-summary="All" class="validation"></div>
+<input type="hidden" name="Id" value="@h.Id"><input type="hidden" name="RowVersion" value="@version">
+<div class="field"><label>@UiText.Get("Code")@await Component.InvokeAsync("MasterCodePreview", new { scope = "ServicePackages", creating = h.Id == 0, code = h.Code, kind = (LookupKind?)null })</label></div>
+<div class="field"><label>@UiText.Get("Name")<input name="Name" value="@h.Name" maxlength="150" required></label></div>
+<div class="field"><label>@UiText.Pick("Arabic name","الاسم العربي")<input name="ArabicName" value="@h.ArabicName" maxlength="150"></label></div>
+<div class="field"><label>@UiText.Pick("Optional fixed pre-tax price (KD)","سعر ثابت اختياري قبل الضريبة (د.ك)")<input type="number" name="FixedPrice" value="@h.FixedPrice?.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture)" min="0" max="999999999.999" step="0.001"></label></div>
+@if(h.Id==0 || await Access.CanAsync("GarageServices","Delete")){
+<label class="check-field"><input type="checkbox" name="Active" value="true" checked="@h.Active">@UiText.Pick("Active","نشط")</label><input type="hidden" name="Active" value="false">
+}else{<input type="hidden" name="Active" value="@h.Active.ToString().ToLowerInvariant()"><span>@UiText.Get("Status"): @(h.Active?UiText.Get("Active"):UiText.Get("Inactive"))</span>}
+<div><button type="submit" class="button primary">@UiText.Get("Save")</button></div>
+</form>
+}
+else{<p>@h.Code — @h.Name — @h.ArabicName</p><p>@(h.FixedPrice?.ToString("N3")??UiText.Pick("Calculated","محسوب"))</p>}
+<details class="report-info"><summary>@UiText.Pick("Pricing information","معلومات التسعير")</summary><p>@UiText.Pick("Leave fixed price blank to calculate from current service and parts rates. A fixed price may be lower than the list total; discount is allocated to lines before VAT. No stock movement until the job posts parts.","اترك السعر الثابت فارغاً للحساب من الأسعار الحالية. يجوز تخفيض السعر الثابت وتوزع الخصومات على البنود قبل الضريبة. لا حركة مخزون حتى صرف القطع.")</p></details>
+</section>
+@if(h.Id>0)
+{
+<section class="form-panel"><h2>@UiText.Pick("Package lines","بنود الباقة")</h2>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Get("Type")</th><th>@UiText.Get("Name")</th><th>@UiText.Pick("Quantity","الكمية")</th><th>@UiText.Pick("Current rate (KD)","السعر الحالي (د.ك)")</th><th>@UiText.Get("Status")</th><th>@UiText.Get("Action")</th></tr></thead><tbody>
+@foreach(var l in Model.Lines)
+{
+<tr><td>@(l.ServiceId.HasValue?UiText.Pick("Service","خدمة"):UiText.Pick("Part","قطعة"))</td><td>@l.Name</td><td>@l.Quantity.ToString("N3")</td><td>@l.Rate.ToString("N3")</td><td>@(l.Enabled?UiText.Pick("Enabled","مفعل"):UiText.Pick("Disabled","معطل"))</td><td>@if(edit){<form asp-action="Line" method="post"><input type="hidden" name="Id" value="@h.Id"><input type="hidden" name="Version" value="@version"><input type="hidden" name="LineId" value="@l.Id"><button class="button secondary" type="submit">@UiText.Pick("Remove","إزالة")</button></form>}</td></tr>
+}
+@if(Model.Lines.Count==0){<tr><td colspan="6">@UiText.Get("No records found.")</td></tr>}</tbody></table></div>
+<p><strong>@UiText.Pick("Current list total before VAT (KD)","إجمالي القائمة قبل الضريبة (د.ك)"): @Model.Lines.Sum(l=>decimal.Round(l.Quantity*l.Rate,3,MidpointRounding.AwayFromZero)).ToString("N3")</strong></p>
+@if(edit && Model.Lines.Count<100)
+{
+<form asp-action="Line" method="post" class="form-grid" data-enter-next>
+<input type="hidden" name="Id" value="@h.Id"><input type="hidden" name="Version" value="@version">
+<partial name="_ReferenceField" model='new ReferenceField("ServiceId","Service","PackageService",null)' />
+@if(settings.SpareParts&&settings.Inventory){<partial name="_ReferenceField" model='new ReferenceField("ProductId","Product","PackagePart",null)' />}
+<div class="field"><label>@UiText.Pick("Quantity","الكمية")<input type="number" name="Quantity" min="0.001" max="999999" step="0.001" value="1" required></label></div>
+<div><button class="button primary" type="submit">@UiText.Pick("Add line","إضافة بند")</button></div></form>
+}
+</section>
+}
+@section Scripts { <script src="~/js/references.js" asp-append-version="true" defer></script> }

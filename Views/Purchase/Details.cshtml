@@ -1,0 +1,37 @@
+@model PurchaseDetail
+@inject Garage_spare_parts.Data.AccessControl Access
+@{var d=Model.Document;var version=Convert.ToBase64String(d.RowVersion);ViewData["Title"]=d.Number;}
+<div class="page-heading"><h1>@PurchaseText.Kind(d.Kind) — @d.Number</h1><a class="button secondary" asp-action="Index" asp-route-kind="@d.Kind">@UiText.Pick("History","السجل")</a></div>
+@if(TempData["PurchaseError"] is string error){<p class="validation" role="alert">@error</p>}
+<section class="form-panel">
+    <div class="responsive-grid">
+        <div><strong>@UiText.Get("Supplier")</strong><p>@d.SupplierName</p></div>
+        <div><strong>@UiText.Get("Date")</strong><p>@d.DocumentDate.ToString("dd-MM-yyyy")</p></div>
+        <div><strong>@UiText.Get("Status")</strong><p>@d.DisplayStatus()</p></div>
+        @if(!string.IsNullOrWhiteSpace(d.SupplierReference)){<div><strong>@UiText.Pick("Supplier reference","مرجع المورد")</strong><p>@d.SupplierReference</p></div>}
+        @if(!string.IsNullOrWhiteSpace(d.PaymentTerms)){<div><strong>@UiText.Pick("Payment terms","شروط الدفع")</strong><p>@d.PaymentTerms</p></div>}
+        @if(d.ValidUntil.HasValue){<div><strong>@UiText.Pick("Valid until","صالح حتى")</strong><p>@d.ValidUntil.Value.ToString("dd-MM-yyyy")</p></div>}
+        @if(d.ConvertedOrderId is int order){<div><a asp-action="Details" asp-route-id="@order">@UiText.Pick("View purchase order","عرض أمر الشراء")</a></div>}
+        @if(d.QuoteId is int quote){<div><a asp-action="Details" asp-route-id="@quote">@UiText.Pick("Source quotation","عرض السعر الأصلي")</a></div>}
+    </div>
+    @if(!string.IsNullOrWhiteSpace(d.Note)){<p>@d.Note</p>}
+    <div class="table-scroll"><table class="data-table">
+        <thead><tr><th>@UiText.Pick("SKU / item code","رمز الصنف")</th><th>@UiText.Pick("Product name","اسم الصنف")</th><th>@UiText.Get("Unit")</th><th>@(d.Kind==PurchaseKind.Order?UiText.Pick("Ordered","المطلوب"):UiText.Pick("Quantity","الكمية"))</th>@if(d.Kind==PurchaseKind.Order){<th>@UiText.Pick("Received","المستلم")</th><th>@UiText.Pick("Pending","المتبقي")</th>}<th>@UiText.Pick("Unit price (KD)","سعر الوحدة (د.ك)")</th><th>@UiText.Pick("Discount (KD)","الخصم (د.ك)")</th><th>@UiText.Pick("Net (KD)","الصافي (د.ك)")</th><th>@UiText.Pick("VAT (KD)","الضريبة (د.ك)")</th><th>@UiText.Pick("Total (KD)","الإجمالي (د.ك)")</th></tr></thead>
+        <tbody>@foreach(var l in Model.Lines){<tr><td>@l.ProductCode</td><td>@l.ProductName</td><td>@l.UnitCode</td><td class="amount-cell">@l.Quantity.ToString("N3")</td>@if(d.Kind==PurchaseKind.Order){<td class="amount-cell">@l.Received.ToString("N3")</td><td class="amount-cell">@((l.Quantity-l.Received).ToString("N3"))</td>}<td>@l.Rate.ToString("N3")</td><td>@l.Discount.ToString("N3")</td><td>@l.NetAmount.ToString("N3")</td><td>@l.TaxAmount.ToString("N3") (@l.TaxRate.ToString("N3")%)</td><td>@l.Total.ToString("N3")</td></tr>}</tbody>
+    </table></div>
+    <h2>@UiText.Pick("Total (KD)","الإجمالي (د.ك)") @d.Total.ToString("N3")</h2>
+    <div class="transaction-actions">
+        @if(await Access.CanAsync("Purchase","Print")){<a target="_blank" rel="noopener" class="button secondary" asp-action="Details" asp-route-id="@d.Id" asp-route-pdf="true">@UiText.Pick("Download PDF","تنزيل PDF")</a>}
+        @if(d.Kind==PurchaseKind.Order && d.Status==1){
+            <a class="button secondary" asp-action="Receipts" asp-route-orderId="@d.Id">@UiText.Pick("Receipt history","سجل الاستلام")</a>
+            @if(d.ReceiptState<2 && await Access.CanAsync("Purchase","Receive")){<a class="button primary" asp-action="Receive" asp-route-id="@d.Id">@(d.ReceiptState==1?UiText.Pick("Receive remaining goods","استلام البضاعة المتبقية"):UiText.Pick("Receive goods","استلام البضاعة"))</a>}
+        }
+        @if(Model.CanEdit){<a class="button secondary" asp-action="Edit" asp-route-id="@d.Id">@UiText.Get("Edit")</a>}
+        @if(Model.CanApprove){
+            <form asp-action="Approve" method="post"><input type="hidden" name="id" value="@d.Id"><input type="hidden" name="version" value="@version"><button type="submit" class="button primary">@UiText.Pick("Approve","اعتماد")</button></form>
+        }
+        @if(Model.CanConvert){
+            <form asp-action="ConvertQuote" method="post"><input type="hidden" name="id" value="@d.Id"><input type="hidden" name="version" value="@version"><input type="hidden" name="token" value="@Guid.NewGuid()"><button type="submit" class="button primary">@UiText.Pick("Convert to order","تحويل إلى أمر شراء")</button></form>
+        }
+    </div>
+</section>

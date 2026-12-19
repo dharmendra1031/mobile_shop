@@ -1,0 +1,27 @@
+@model ExpenseList
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Expenses","المصروفات");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1>
+@if(await Access.CanAsync("Expenses","Add") && await Access.CanAsync("Expenses","Post")){<a class="button primary" asp-action="Create">@UiText.Pick("New expense","مصروف جديد")</a>}</div>
+@if(TempData["ExpenseError"] is string error){<p class="validation" role="alert">@error</p>}
+<section class="form-panel">
+<form method="get" asp-action="Index" data-enter-next><div class="form-grid">
+<div class="field"><label for="from">@UiText.Pick("From date","من تاريخ")</label><input id="from" name="from" type="date" value="@Model.From.ToString("yyyy-MM-dd")"></div>
+<div class="field"><label for="to">@UiText.Pick("To date","إلى تاريخ")</label><input id="to" name="to" type="date" value="@Model.To.ToString("yyyy-MM-dd")"></div>
+<partial name="_ReferenceField" model='new ReferenceField("categoryId","Expense category","ExpenseCategory",Model.CategoryId,false)' />
+</div><div class="form-actions"><button class="button secondary" type="submit">@UiText.Get("Search")</button><a class="button secondary" asp-action="Index">@UiText.Get("Clear")</a></div></form>
+<h2>@UiText.Pick("Net expense for selected dates (KD)","صافي المصروف للفترة (د.ك)") @Model.NetTotal.ToString("N3")</h2>
+<div class="table-scroll"><table class="data-table">
+<thead><tr><th>@UiText.Pick("Expense date","تاريخ المصروف")</th><th>@UiText.Pick("Expense no.","رقم المصروف")</th><th>@UiText.Pick("Category","الفئة")</th><th>@UiText.Pick("Payment type","نوع الدفع")</th><th>@UiText.Pick("Amount (KD)","المبلغ (د.ك)")</th><th>@UiText.Get("Notes")</th><th>@UiText.Pick("Posted by","المرحل")</th>@if(Model.CanReverse){<th>@UiText.Get("Actions")</th>}</tr></thead>
+<tbody>@foreach(var r in Model.Rows){
+<tr><td>@r.ExpenseDate.ToString("dd-MM-yyyy")</td><td><a class="table-link" asp-action="Details" asp-route-id="@r.Id">@r.Number</a>
+@if(r.OriginalNumber!=null){<small> — @UiText.Pick("Reversal of","عكس") @r.OriginalNumber</small>}else if(r.Reversed){<small> — @UiText.Pick("Reversed","معكوس")</small>}</td>
+<td>@r.Category</td><td>@r.PaymentType</td><td>@r.Amount.ToString("N3")</td><td>@r.Note</td><td>@r.UserName</td>
+@if(Model.CanReverse){<td>@if(r.OriginalNumber==null && !r.Reversed){<details><summary>@UiText.Pick("Reverse","عكس")</summary><form asp-action="Reverse" method="post"><input type="hidden" name="id" value="@r.Id"><input type="hidden" name="token" value="@Guid.NewGuid()"><div class="field"><label for="reason-@r.Id">@UiText.Pick("Reason","السبب")</label><input id="reason-@r.Id" name="note" required maxlength="250"></div><label><input type="checkbox" name="confirmed" value="true" required> @UiText.Pick("Actual expense correction confirmed","تأكيد تصحيح المصروف الفعلي")</label><button type="submit" class="button secondary">@UiText.Pick("Post reversal","ترحيل العكس")</button></form></details>}</td>}</tr>
+}
+@if(Model.Rows.Count==0){<tr><td colspan="@(Model.CanReverse?8:7)">@UiText.Get("No records found.")</td></tr>}</tbody></table></div>
+<div class="pager">
+@if(Model.Page>1){<a class="button secondary" asp-action="Index" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-categoryId="@Model.CategoryId" asp-route-page="@(Model.Page-1)">@UiText.Get("Previous")</a>}
+<span>@UiText.Get("Page") @Model.Page</span>
+@if(Model.HasNext){<a class="button secondary" asp-action="Index" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-categoryId="@Model.CategoryId" asp-route-page="@(Model.Page+1)">@UiText.Get("Next")</a>}</div>
+</section>

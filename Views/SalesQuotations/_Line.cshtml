@@ -1,0 +1,16 @@
+@model SalesQuotationLineEditor
+@{var i=Model.Index;var line=Model.Line;var culture=System.Globalization.CultureInfo.InvariantCulture;}
+<div class="transaction-item-row" data-purchase-line>
+<input type="hidden" name="Lines.Index" value="@i">
+<partial name="_TransactionProductCell" model='new ReferenceField($"Lines[{i}].ProductId","Product","QuoteProduct",line.ProductId,true)' />
+<div class="field"><label for="quote-qty-@i">@UiText.Pick("Quantity","الكمية")</label><input id="quote-qty-@i" data-quote-qty type="number" name="Lines[@i].Quantity" min="0.001" max="999999999" step="0.001" value="@line.Quantity.ToString(culture)" required></div>
+<div class="field"><label for="quote-rate-@i">@UiText.Pick("Rate (KD)","السعر (د.ك)")</label><input id="quote-rate-@i" data-quote-rate type="number" name="Lines[@i].Rate" min="0" max="999999999" step="0.001" value="@line.Rate.ToString(culture)" required></div>
+<div class="field"><label for="quote-discount-@i">@UiText.Pick("Discount (KD)","الخصم (د.ك)")</label><input id="quote-discount-@i" data-quote-discount type="number" name="Lines[@i].Discount" min="0" max="999999999999" step="0.001" value="@line.Discount.ToString(culture)" readonly="@(!Model.CanDiscount)" required></div>
+<div class="item-tax-cell">@if(Model.Taxes.Count>0 || line.TaxId.HasValue){
+<div class="field"><label for="quote-tax-@i">@UiText.Pick("Tax / VAT","الضريبة")</label><select id="quote-tax-@i" name="Lines[@i].TaxId" data-quote-tax data-search-select><option value="" data-rate="0">@UiText.Pick("None","بدون")</option>
+@if(line.TaxId.HasValue && !Model.Taxes.Any(x=>x.Id==line.TaxId)){<option value="@line.TaxId" selected>@UiText.Pick("Unavailable tax — choose again","ضريبة غير متاحة — اختر مرة أخرى")</option>}
+@foreach(var t in Model.Taxes){<option value="@t.Id" selected="@(line.TaxId==t.Id)" data-rate="@t.Rate?.ToString(culture)">@(UiText.Arabic&&!string.IsNullOrWhiteSpace(t.ArabicName)?t.ArabicName:t.Name) (@t.Rate%)</option>}
+</select></div>}</div>
+<span class="item-line-total" data-quote-line-total>—</span>
+<button type="button" class="button secondary item-remove" data-purchase-remove aria-label="@UiText.Pick("Remove row","إزالة السطر")" title="@UiText.Pick("Remove row","إزالة السطر")">×</button>
+</div>

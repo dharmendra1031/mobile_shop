@@ -1,0 +1,34 @@
+@model Customer
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ ViewData["Title"] = Model.Id == 0 ? UiText.Get("New customer") : UiText.Get("Edit customer"); }
+<div class="page-heading"><h1>@ViewData["Title"]</h1><div class="master-heading-actions"><partial name="_BackToMaster" /><a class="button secondary" asp-action="Index">@UiText.Get("Back to list")</a></div></div>
+@if(Model.Id>0 && await Access.CanAsync("JobCards","View") && await Access.CanAsync("Reports","View") && (await Access.SettingsAsync())!.ServiceHistory)
+{
+    <div class="form-actions"><a class="button secondary" asp-controller="JobCards" asp-action="WorkshopReport" asp-route-history="true" asp-route-customerId="@Model.Id">@UiText.Pick("Service history","سجل الصيانة")</a></div>
+}
+@if(Model.Id>0 && (await Access.SettingsAsync())?.Notifications==true && await Access.IsAdminAsync() && await Access.CanAsync("Customers","Edit")){<div class="form-actions"><a class="button secondary" asp-controller="Notifications" asp-action="Consent" asp-route-id="@Model.Id">@UiText.Pick("Notification consent","موافقة الإشعارات")</a></div>}
+<form asp-action="Edit" method="post" class="form-panel customer-edit-form" data-enter-next data-master-keyboard>
+    <div asp-validation-summary="All" class="validation"></div>
+    <input asp-for="Id" type="hidden">
+    <input type="hidden" name="RowVersion" value="@(Model.RowVersion == null ? "" : Convert.ToBase64String(Model.RowVersion))">
+    <div class="form-grid">
+        <div class="field"><label asp-for="Code">@UiText.Get("Customer code")</label>@await Component.InvokeAsync("MasterCodePreview", new { scope = "Customers", creating = Model.Id == 0, code = Model.Code, kind = (LookupKind?)null })<span asp-validation-for="Code"></span></div>
+        <div class="field"><label asp-for="Name">@UiText.Pick("Customer name (English)","اسم العميل بالإنجليزية")</label><input asp-for="Name" type="text" maxlength="150" required><span asp-validation-for="Name"></span></div>
+        <div class="field"><label asp-for="ArabicName">@UiText.Pick("Customer name (Arabic)","اسم العميل بالعربية")</label><input asp-for="ArabicName" type="text" maxlength="150" dir="auto"><span asp-validation-for="ArabicName"></span></div>
+        <div class="field"><label asp-for="Mobile">@UiText.Get("Mobile")</label><input asp-for="Mobile" type="tel" inputmode="numeric" minlength="8" maxlength="8" pattern="[0-9]{8}" data-local-contact title="@UiText.Pick("Enter exactly 8 digits.", "أدخل ٨ أرقام فقط.")"><span asp-validation-for="Mobile"></span></div>
+        <div class="field"><label asp-for="WhatsApp">@UiText.Get("WhatsApp")</label><input asp-for="WhatsApp" type="tel" inputmode="numeric" minlength="8" maxlength="8" pattern="[0-9]{8}" data-local-contact title="@UiText.Pick("Enter exactly 8 digits.", "أدخل ٨ أرقام فقط.")"><span asp-validation-for="WhatsApp"></span></div>
+        <div class="field"><label asp-for="Email">@UiText.Get("Email")</label><input asp-for="Email" type="email" maxlength="150"><span asp-validation-for="Email"></span></div>
+        <div class="field customer-address"><label asp-for="Address">@UiText.Get("Address")</label><textarea asp-for="Address" rows="1" maxlength="250" class="master-address"></textarea><span asp-validation-for="Address"></span></div>
+        <div class="field wide"><label asp-for="Notes">@UiText.Get("Notes")</label><textarea asp-for="Notes" rows="2" maxlength="500"></textarea><span asp-validation-for="Notes"></span></div>
+        @if(Model.Id==0 || !PermissionCatalog.Valid("Customers"+".Delete") || await Access.CanAsync("Customers","Delete"))
+        {
+            <label class="check-field"><input asp-for="Active"> @UiText.Get("Active")</label>
+        }
+        else
+        {
+            <input asp-for="Active" type="hidden">
+            <p class="muted" title="@UiText.Pick("Delete / restore permission required to change status.","صلاحية التعطيل والاستعادة مطلوبة لتغيير الحالة.")">@UiText.Get("Status"): @(Model.Active?UiText.Pick("Active","نشط"):UiText.Pick("Inactive","غير نشط"))</p>
+        }
+    </div>
+    <div class="form-actions"><button type="submit" class="button primary">@UiText.Get("Save")</button><a class="button secondary" asp-action="Index">@UiText.Get("Cancel")</a></div>
+</form>

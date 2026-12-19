@@ -1,0 +1,62 @@
+@model WarrantyDetails
+@inject Garage_spare_parts.Data.AccessControl Access
+@{
+    var w=Model.Warranty;
+    var edit=await Access.CanAsync("JobCards","Edit");
+    var approve=await Access.CanAsync("JobCards","Approve");
+    ViewData["Title"]=UiText.Pick("Warranty record","سجل الضمان")+" — "+w.InvoiceNumber;
+}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><div class="form-actions"><a class="button secondary" asp-action="Index">@UiText.Pick("Warranty history","سجل الضمان")</a>
+<a class="button secondary" asp-controller="JobCards" asp-action="Details" asp-route-id="@w.JobId">@UiText.Pick("Original job","العمل الأصلي")</a>
+@if(await Access.CanAsync("Reports","Print")){<a class="button secondary" asp-action="Print" asp-route-id="@w.LineId" target="_blank" rel="noopener">PDF</a>}</div></div>
+<section class="form-panel">
+@if(TempData["WarrantyError"] is string error){<p class="validation">@error</p>}
+<div class="form-grid">
+<div><strong>@UiText.Get("Customer")</strong><p>@w.Customer</p></div><div><strong>@UiText.Get("Vehicle")</strong><p>@w.Vehicle</p></div>
+<div><strong>@UiText.Pick("Covered service","الخدمة المشمولة")</strong><p>@w.Service</p></div>
+<div><strong>@UiText.Pick("Warranty days","أيام الضمان")</strong><p>@w.WarrantyDays</p></div>
+<div><strong>@UiText.Pick("Delivery / start","التسليم / البداية")</strong><p>@MobileDispatchRow.LocalTime(w.DeliveredUtc)</p></div>
+<div><strong>@UiText.Pick("Expires","انتهاء الضمان")</strong><p>@MobileDispatchRow.LocalTime(w.ExpiresUtc)</p></div>
+<div><strong>@UiText.Get("Status")</strong><p>@w.Coverage</p></div>
+</div>
+<p class="muted">@UiText.Pick("Create a repeat job for the same customer and vehicle. For free service, keep its draft estimate limited to the original covered service and quantity; approval discounts it to zero and locks it. Normal QC and no-charge handover required.","أنشئ عملاً متكرراً لنفس العميل والمركبة. للخدمة المجانية اقتصر في التقدير على الخدمة والكمية المشمولة؛ يخصم الاعتماد إلى صفر ويقفل التقدير. يلزم فحص الجودة والتسليم المجاني.")</p>
+@if(edit&&w.CanClaim)
+{
+<form asp-action="Claim" method="post" class="form-grid" data-enter-next>
+<input type="hidden" name="LineId" value="@w.LineId"><input type="hidden" name="Action" value="1">
+<div class="field wide"><label>@UiText.Pick("Complaint / claim reason","شكوى / سبب المطالبة")<textarea name="Note" maxlength="1000" required></textarea></label></div>
+<div><button type="submit" class="button primary">@UiText.Pick("Record claim","تسجيل مطالبة")</button></div>
+</form>
+}
+</section>
+@foreach(var claim in Model.Claims)
+{
+<section class="form-panel"><h2>@UiText.Pick("Claim","مطالبة") #@claim.Id — @WarrantyClaimRow.Label(claim.Status)</h2>
+<p>@claim.Complaint — @MobileDispatchRow.LocalTime(claim.ReportedUtc) / @claim.ReportedBy</p>
+@if(claim.DecidedUtc.HasValue){<p>@claim.DecisionNote — @MobileDispatchRow.LocalTime(claim.DecidedUtc) / @claim.DecidedBy</p>}
+@if(claim.RepeatJobId.HasValue){<a asp-controller="JobCards" asp-action="Details" asp-route-id="@claim.RepeatJobId">@UiText.Pick("Repeat job","العمل المتكرر") @claim.RepeatJob</a>}
+@if(claim.FreeService){<p>@UiText.Pick("No-charge covered service","خدمة مشمولة مجانية") — @MobileDispatchRow.LocalTime(claim.FreeDeliveredUtc)</p>
+@if(claim.FreeDeliveredUtc.HasValue && claim.RepeatJobId.HasValue && await Access.CanAsync("Reports","Print")){<a class="button secondary" asp-action="FreePrint" asp-route-id="@claim.RepeatJobId" target="_blank" rel="noopener">@UiText.Pick("Handover PDF","تسليم PDF")</a>}}
+@if(claim.ClosedUtc.HasValue){<p>@claim.ClosureNote — @MobileDispatchRow.LocalTime(claim.ClosedUtc) / @claim.ClosedBy</p>}
+@if(approve&&claim.Status==1)
+{
+<form asp-action="Claim" method="post" class="form-grid" data-enter-next>
+<input type="hidden" name="LineId" value="@w.LineId"><input type="hidden" name="ClaimId" value="@claim.Id"><input type="hidden" name="Version" value="@Convert.ToBase64String(claim.RowVersion)">
+<div class="field"><label>@UiText.Pick("Repeat job numeric ID (required to approve)","رقم العمل المتكرر (مطلوب للاعتماد)")<input type="number" name="RepeatJobId" min="1"></label></div>
+<label class="check-field"><input type="checkbox" name="FreeService" value="true">@UiText.Pick("Approve covered service only at no charge (draft estimate required)","اعتماد الخدمة المشمولة مجاناً فقط (يتطلب تقديراً مسودة)")</label>
+<div class="field"><label>@UiText.Pick("Decision note","ملاحظة القرار")<textarea name="Note" maxlength="1000" required></textarea></label></div>
+<div class="form-actions"><button type="submit" name="Action" value="2" class="button primary">@UiText.Pick("Approve claim","اعتماد المطالبة")</button><button type="submit" name="Action" value="3" class="button secondary">@UiText.Pick("Reject claim","رفض المطالبة")</button><button type="submit" name="Action" value="5" class="button secondary">@UiText.Pick("Cancel claim","إلغاء المطالبة")</button></div>
+</form>
+}
+@if(approve&&claim.Status==2)
+{
+<form asp-action="Claim" method="post" class="form-grid" data-enter-next>
+<input type="hidden" name="LineId" value="@w.LineId"><input type="hidden" name="ClaimId" value="@claim.Id"><input type="hidden" name="Version" value="@Convert.ToBase64String(claim.RowVersion)">
+<p class="muted">@UiText.Pick("Cancellation requires the repeat job to be cancelled first, without recorded work, parts issues or invoices.","يتطلب إلغاء المطالبة إلغاء العمل المتكرر أولاً دون ساعات عمل أو صرف قطع أو فواتير.")</p>
+<div class="field"><label>@UiText.Pick("Closure / cancellation reason","سبب الإغلاق / الإلغاء")<textarea name="Note" maxlength="1000" required></textarea></label></div>
+<div class="form-actions"><button type="submit" name="Action" value="4" class="button primary">@UiText.Pick("Close after repeat delivery","إغلاق بعد التسليم المتكرر")</button><button type="submit" name="Action" value="5" class="button secondary">@UiText.Pick("Cancel claim","إلغاء المطالبة")</button></div>
+</form>
+}
+</section>
+}
+@if(Model.Claims.Count==100){<p class="muted">@UiText.Pick("Showing latest 100 claims; print the full bounded history.","عرض آخر ١٠٠ مطالبة؛ اطبع السجل الكامل المحدود.")</p>}

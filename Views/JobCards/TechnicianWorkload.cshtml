@@ -1,0 +1,17 @@
+@model TechnicianWorkloadPage
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Technician Workload Report","تقرير عبء عمل الفنيين");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="TechnicianPerformance">@UiText.Pick("Recorded work hours","ساعات العمل المسجلة")</a></div>
+<section class="form-panel">
+<form asp-action="TechnicianWorkload" method="get" class="form-grid" data-enter-next>
+<div class="field"><label>@UiText.Get("Search")<input name="q" value="@Model.Search" maxlength="150"></label></div>
+<div class="form-actions"><button type="submit" class="button primary">@UiText.Get("Search")</button>@if(await Access.CanAsync("Reports","Print")){<button type="submit" name="output" value="pdf" formtarget="_blank" class="button secondary">@UiText.Pick("Print / PDF","طباعة / PDF")</button>}@if(await Access.CanAsync("Reports","Export")){<button type="submit" name="output" value="csv" class="button secondary">@UiText.Pick("Export CSV","تصدير CSV")</button>}</div></form>
+<details class="report-info"><summary>@UiText.Pick("Report information","معلومات التقرير")</summary><p>@UiText.Pick("Current branch open assignments, sorted by number of jobs. Specialization comes from the technician master. Counts are not a capacity forecast; no automatic reassignment is performed.","التكليفات المفتوحة في الفرع الحالي مرتبة حسب عدد الأعمال. التخصص من بيانات الفني. الأعداد ليست توقعاً للطاقة ولا يعاد التكليف تلقائياً.")</p></details>
+<div class="table-scroll"><table class="data-table"><thead><tr>
+<th>@UiText.Pick("Technician","الفني")</th><th>@UiText.Pick("Specialization","التخصص")</th><th>@UiText.Pick("Open jobs","الأعمال المفتوحة")</th><th>@UiText.Pick("Awaiting work","بانتظار العمل")</th><th>@UiText.Pick("In service","قيد الخدمة")</th><th>@UiText.Pick("Waiting parts","بانتظار القطع")</th><th>@UiText.Pick("Finishing","الإنهاء")</th><th>@UiText.Pick("Running timers","المؤقتات الجارية")</th>
+</tr></thead><tbody>
+@foreach(var row in Model.Rows){<tr><td>@row.Code — @row.Name</td><td>@row.Specialization</td><td>@row.AssignedJobs</td><td>@row.AwaitingWork</td><td>@row.InService</td><td>@row.WaitingParts</td><td>@row.Finishing</td><td>@row.RunningSessions</td></tr>}
+@if(Model.Rows.Count==0){<tr><td colspan="8">@UiText.Get("No records found.")</td></tr>}
+</tbody></table></div>
+<div class="form-actions">@if(Model.Page>1){<a class="button secondary" asp-route-q="@Model.Search" asp-route-page="@(Model.Page-1)">@UiText.Get("Previous")</a>}@if(Model.HasNext){<a class="button secondary" asp-route-q="@Model.Search" asp-route-page="@(Model.Page+1)">@UiText.Get("Next")</a>}</div>
+</section>

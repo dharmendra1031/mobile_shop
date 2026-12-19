@@ -1,0 +1,34 @@
+@model RetailCorePage
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Retail Old Battery Returns","مرتجعات البطاريات القديمة للبيع");var add=await Access.CanAsync("Sales","Add");var reverse=await Access.CanAsync("Sales","Reverse");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-controller="Sales" asp-action="Index">@UiText.Pick("Sales invoices","فواتير المبيعات")</a></div>
+<section class="form-panel">
+@if(TempData["CoreError"] is string error){<div class="validation">@error</div>}
+@if(Model.InvoiceId.HasValue && add){
+<h2>@UiText.Pick("Receive old battery","استلام بطارية قديمة")</h2>
+@if(!Model.Sources.Any(x=>x.Remaining>=1)){<p>@UiText.Pick("No eligible remaining battery quantity. Check product eligibility.","لا توجد كمية بطارية مؤهلة متبقية. تحقق من أهلية الصنف.")</p>}
+else{
+<form asp-action="RetailRecord" method="post" class="form-grid" data-enter-next>
+<input type="hidden" name="Action" value="1"><input type="hidden" name="InvoiceId" value="@Model.InvoiceId"><input type="hidden" name="Token" value="@Guid.NewGuid()">
+<div class="field"><label>@UiText.Get("Product")<select name="LineId" required><option value="">@UiText.Get("Select")</option>@foreach(var x in Model.Sources.Where(x=>x.Remaining>=1)){<option value="@x.LineId">@x.Product — @UiText.Pick("Remaining","المتبقي") @x.Remaining.ToString("N3")</option>}</select></label></div>
+<div class="field"><label>@UiText.Pick("Physical identity / batch tag","الهوية أو وسم الدفعة")<input name="Identity" maxlength="150" required></label></div>
+<div class="field"><label>@UiText.Get("Quantity")<input name="Quantity" type="number" min="1" max="100" step="1" required></label></div>
+<div class="field"><label>@UiText.Pick("Custody location","مكان الحيازة")<input name="Location" maxlength="250" required></label></div>
+<div class="field"><label>@UiText.Get("Notes")<textarea name="Note" maxlength="500" required></textarea></label></div>
+<label class="check-field"><input type="checkbox" name="Confirmed" value="true" required>@UiText.Pick("Physically received outside sellable stock","استلمت فعلياً خارج المخزون القابل للبيع")</label>
+<div><button class="button primary" type="submit">@UiText.Get("Save")</button></div></form>
+}}
+<form method="get" class="form-grid" data-enter-next><input type="hidden" name="invoiceId" value="@Model.InvoiceId">
+<div class="field"><label>@UiText.Get("Search")<input name="q" value="@Model.Search" maxlength="150"></label></div>
+<div class="field"><label>@UiText.Get("Status")<select name="state"><option value="0" selected="@(Model.State==0)">@UiText.Get("All")</option>@for(var n=1;n<=4;n++){<option value="@n" selected="@(Model.State==n)">@BatteryCoreRow.Label(n)</option>}</select></label></div>
+<div class="form-actions"><button class="button primary" type="submit">@UiText.Get("Search")</button>@if(await Access.CanAsync("Reports","View")&&await Access.CanAsync("Reports","Print")){<button type="submit" name="pdf" value="true" formtarget="_blank" class="button secondary">@UiText.Pick("Print / PDF","طباعة / PDF")</button>}<a class="button secondary" asp-action="Retail">@UiText.Get("All")</a></div></form>
+<div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Pick("Invoice","الفاتورة")</th><th>@UiText.Get("Product")</th><th>@UiText.Pick("Identity","الهوية")</th><th>@UiText.Get("Quantity")</th><th>@UiText.Pick("Custody","الحيازة")</th><th>@UiText.Get("Status")</th><th>@UiText.Pick("Disposition","التصرف")</th></tr></thead><tbody>
+@foreach(var x in Model.Rows){<tr><td><a asp-controller="Sales" asp-action="Details" asp-route-id="@x.InvoiceId">@x.Invoice</a></td><td>@x.Product</td><td>@x.Identity</td><td>@x.Quantity</td><td>@x.Location<br>@MobileDispatchRow.LocalTime(x.ReceivedUtc)</td><td>@BatteryCoreRow.Label(x.Status)<br>@MobileDispatchRow.LocalTime(x.DisposedUtc)</td><td>@x.DispositionNote
+@if(reverse&&x.Status==1){<form asp-action="RetailRecord" method="post" class="form-grid" data-enter-next>
+<input type="hidden" name="Id" value="@x.Id"><input type="hidden" name="InvoiceId" value="@Model.InvoiceId"><input type="hidden" name="Version" value="@Convert.ToBase64String(x.RowVersion)">
+<div class="field"><label>@UiText.Pick("Disposition","التصرف")<select name="Action" required>@for(var n=2;n<=4;n++){<option value="@n">@BatteryCoreRow.Label(n)</option>}</select></label></div>
+<div class="field"><label>@UiText.Get("Notes")<input name="Note" maxlength="500" required></label></div>
+<label class="check-field"><input type="checkbox" name="Confirmed" value="true" required>@UiText.Pick("Physical disposition completed","اكتمل التصرف الفعلي")</label><div><button class="button secondary" type="submit">@UiText.Get("Save")</button></div></form>}</td></tr>}
+@if(Model.Rows.Count==0){<tr><td colspan="7">@UiText.Get("No records found.")</td></tr>}
+</tbody></table></div>
+<div class="pager">@if(Model.Page>1){<a class="button secondary" asp-route-invoiceId="@Model.InvoiceId" asp-route-q="@Model.Search" asp-route-state="@Model.State" asp-route-page="@(Model.Page-1)">@UiText.Get("Previous")</a>}@if(Model.HasNext){<a class="button secondary" asp-route-invoiceId="@Model.InvoiceId" asp-route-q="@Model.Search" asp-route-state="@Model.State" asp-route-page="@(Model.Page+1)">@UiText.Get("Next")</a>}</div></section>

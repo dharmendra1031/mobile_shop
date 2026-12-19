@@ -1,0 +1,11 @@
+@model AdminDeletePage
+@{ViewData["Title"]=UiText.Pick("Confirm permanent deletion","تأكيد الحذف النهائي");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1></div>
+<div class="form-panel">
+<p><strong>@Model.Name</strong></p>
+<p>@UiText.Pick("Only unused non-system accounts and unassigned custom roles can be deleted. Existing business and login history is preserved.","يمكن حذف الحسابات غير المستخدمة والأدوار المخصصة غير المعينة فقط. يتم الاحتفاظ بسجل الأعمال وتسجيل الدخول.")</p>
+<form asp-action="Delete" method="post">
+<input type="hidden" name="module" value="@Model.Module"><input type="hidden" name="id" value="@Model.Id"><input type="hidden" name="version" value="@Model.Version">
+<label class="check-field"><input type="checkbox" name="confirmed" value="true" required> @UiText.Pick("Confirm deletion","تأكيد الحذف")</label>
+<div class="form-actions"><button class="button secondary" type="submit">@UiText.Pick("Delete permanently","حذف نهائي")</button><a class="button secondary" asp-controller="@Model.Module" asp-action="Index">@UiText.Get("Cancel")</a></div>
+</form></div>

@@ -1,0 +1,28 @@
+@model ReceiptDetail
+@inject Garage_spare_parts.Data.AccessControl Access
+@{var r=Model.Receipt;ViewData["Title"]=r.Number;}
+<div class="page-heading"><h1>@UiText.Pick("Goods receipt","سند استلام") — @r.Number</h1><a class="button secondary" asp-action="Receipts" asp-route-orderId="@r.OrderId">@UiText.Pick("History","السجل")</a></div>
+<section class="form-panel">
+    <div class="responsive-grid">
+        <div><strong>@UiText.Pick("Purchase order","أمر الشراء")</strong><p><a class="table-link record-number" asp-action="Details" asp-route-id="@r.OrderId">@r.OrderNumber</a></p></div>
+        <div><strong>@UiText.Get("Supplier")</strong><p>@r.SupplierName</p></div>
+        <div><strong>@UiText.Get("Date")</strong><p>@r.PostedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")</p></div>
+        @if(!string.IsNullOrWhiteSpace(r.SupplierReference)){<div><strong>@UiText.Pick("Delivery reference","مرجع التسليم")</strong><p>@r.SupplierReference</p></div>}
+        <div><strong>@UiText.Pick("Stock voucher","سند المخزون")</strong>
+            @if(r.StockVoucherId is int stockId && await Access.CanAsync("Inventory","View")){<p><a class="table-link record-number" asp-controller="Inventory" asp-action="Details" asp-route-id="@stockId">@r.StockNumber</a></p>}
+            else {<p>@(r.StockNumber??UiText.Pick("Inventory off","المخزون غير مفعل"))</p>}
+        </div>
+        <div><strong>@UiText.Pick("Invoice status","حالة الفاتورة")</strong><p>@(r.InvoiceId.HasValue?UiText.Pick("Invoiced","تمت الفوترة"):UiText.Pick("Pending invoice","بانتظار الفاتورة"))</p></div>
+        <div><strong>@UiText.Pick("Posted by","تم الترحيل بواسطة")</strong><p>@r.UserName</p></div>
+    </div>
+    @if(!string.IsNullOrWhiteSpace(r.Note)){<p>@r.Note</p>}
+    <div class="table-scroll"><table class="data-table">
+        <thead><tr><th>@UiText.Pick("SKU / item code","رمز الصنف")</th><th>@UiText.Pick("Product name","اسم الصنف")</th><th>@UiText.Get("Unit")</th><th>@UiText.Pick("Received quantity","الكمية المستلمة")</th></tr></thead>
+        <tbody>@foreach(var l in Model.Lines){<tr><td>@l.ProductCode</td><td>@l.ProductName</td><td>@l.UnitCode</td><td>@l.Quantity.ToString("N3")</td></tr>}</tbody>
+    </table></div>
+    <div class="transaction-actions document-actions">
+    @if(await Access.CanAsync("Purchase","Print")){<a target="_blank" rel="noopener" class="button secondary" asp-action="ReceiptDetails" asp-route-id="@r.Id" asp-route-pdf="true">@UiText.Pick("Download PDF","تنزيل PDF")</a>}
+    @if(r.InvoiceId is int invoice){<a class="button secondary" asp-controller="PurchaseBilling" asp-action="Details" asp-route-id="@invoice">@UiText.Pick("View purchase invoice","عرض فاتورة الشراء") — @r.InvoiceNumber</a>}
+    else if(await Access.CanAsync("Purchase","Post")){<a class="button primary" asp-controller="PurchaseBilling" asp-action="Invoice" asp-route-id="@r.Id">@UiText.Pick("Create purchase invoice","إنشاء فاتورة شراء")</a>}
+    </div>
+</section>

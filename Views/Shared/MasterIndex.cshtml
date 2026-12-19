@@ -1,0 +1,88 @@
+@model MasterList
+@inject Garage_spare_parts.Data.AccessControl Access
+@{
+    ViewData["InlineListPager"]=true;
+    var module = Model.Kind == null ? ViewContext.RouteData.Values["controller"]?.ToString() ?? "" : "Lookup." + Model.Kind;
+    var serviceModule = ViewData["ServiceModuleFilter"] is GarageServiceModule selectedService ? (GarageServiceModule?)selectedService : null;
+    var canAdd = await Access.CanAsync(module, "Add");
+    var canEdit = await Access.CanAsync(module, "Edit");
+    var canDelete = MasterDeleteTarget.Find(module)!=null && await Access.CanAsync(module,"Delete");
+    var canQuoteHistory = module=="Customers" && await Access.CanAsync("SalesQuotations","View");
+    var canPrintBarcode = module=="Products" && await Access.CanAsync("Products","Print");
+    var showRate = Model.Kind is "Tax" or "Discount";
+    var showArabicName = module is "Customers" or "Suppliers" or "Technicians";
+    var rates = ViewData["LookupRates"] as IReadOnlyDictionary<int, decimal?>;
+    var detailHeading = module switch
+    {
+        "Branches" => UiText.Get("Phone"),
+        "Customers" or "Suppliers" or "Technicians" => UiText.Get("Mobile"),
+        "Products" => UiText.Get("Barcode"),
+        "Vehicles" => UiText.Pick("VIN", "رقم الهيكل"),
+        _ => UiText.Pick("Arabic name", "الاسم الإنجليزي")
+    };
+    var nameHeading = module switch
+    {
+        "Branches" => UiText.Get("Branch name"),
+        "Customers" => UiText.Pick("Customer name (English)","اسم العميل بالإنجليزية"),
+        "Suppliers" => UiText.Pick("Supplier name (English)","اسم المورد بالإنجليزية"),
+        "Products" => UiText.Pick("Product name", "اسم الصنف"),
+        "Technicians" => UiText.Pick("Technician name (English)","اسم الفني بالإنجليزية"),
+        "GarageServices" => UiText.Get("Service name"),
+        "Vehicles" => UiText.Pick("Make / model", "الماركة / الموديل"),
+        _ => UiText.Get("Name")
+    };
+    var codeHeading = module switch
+    {
+        "Branches" => UiText.Pick("Branch code", "رمز الفرع"),
+        "Vehicles" => UiText.Pick("Vehicle registration number", "رقم تسجيل المركبة"),
+        "Products" => UiText.Get("SKU / item code"),
+        "Suppliers" => UiText.Get("Supplier code"),
+        "Customers" => UiText.Get("Customer code"),
+        "Technicians" => UiText.Get("Technician code"),
+        "GarageServices" => UiText.Get("Service code"),
+        _ => UiText.Get("Code")
+    };
+    var searchHint = module switch
+    {
+        "Vehicles" => UiText.Pick("Search registration, VIN or engine number", "بحث برقم التسجيل أو الهيكل أو المحرك"),
+        "Products" => UiText.Pick("Search SKU, name, barcode or part number", "بحث برمز الصنف أو الاسم أو الباركود أو رقم القطعة"),
+        "Branches" => UiText.Pick("Search code, name or phone", "بحث بالرمز أو الاسم أو الهاتف"),
+        "Suppliers" or "Customers" or "Technicians" => UiText.Pick("Search code, name or mobile", "بحث بالرمز أو الاسم أو الجوال"),
+        _ => UiText.Pick("Search by code or name", "بحث بالرمز أو الاسم")
+    };
+}
+@{ ViewData["Title"] = module switch {
+    "Branches" => UiText.Pick("Branch Master","بيانات الفروع"),
+    "Customers" => UiText.Pick("Customer Master","بيانات العملاء"),
+    "Suppliers" => UiText.Pick("Supplier Master","بيانات الموردين"),
+    "Products" => UiText.Pick("Product Master","بيانات الأصناف"),
+    "Vehicles" => UiText.Pick("Vehicle Master","بيانات المركبات"),
+    "Technicians" => UiText.Pick("Technician Master","بيانات الفنيين"),
+    "GarageServices" => serviceModule.HasValue?WorkshopReportPage.ModuleLabel(serviceModule.Value)+" — "+UiText.Pick("Service Master","بيانات الخدمات"):UiText.Pick("Service Master","بيانات خدمات الورشة"),
+    _ => UiText.Get(Model.Title)
+}; }
+<div class="page-heading"><div><p class="eyebrow">@UiText.Pick("MASTERS", "البيانات الأساسية")</p><h1>@ViewData["Title"]</h1></div><div class="master-heading-actions"><partial name="_BackToMaster" />@if (canAdd) { <a class="button primary" asp-action="Edit" asp-route-kind="@Model.Kind" asp-route-serviceModule="@serviceModule">@UiText.Pick("+ New", "+ جديد")</a> }</div></div>
+@if(TempData["MasterDeleteError"] is string deleteError){<p class="validation" role="alert">@deleteError</p>}
+@if(module=="Products"){<div class="form-actions"><a class="button secondary" asp-controller="ProductTools" asp-action="PriceChecker">@UiText.Pick("Price checker","فحص الأسعار")</a>@if(canAdd){<a class="button secondary" asp-controller="ProductTools" asp-action="Bulk">@UiText.Pick("Bulk Item Upload (Excel)","استيراد الأصناف من إكسل")</a>}</div>}
+<div class="form-panel">
+    <form asp-action="Index" method="get" class="search-bar">
+        @if (Model.Kind != null) { <input name="kind" type="hidden" value="@Model.Kind"> }
+        @if(serviceModule.HasValue){<input type="hidden" name="serviceModule" value="@((int)serviceModule.Value)">}
+        <input type="search" name="q" value="@Model.Search" placeholder="@searchHint" maxlength="150" aria-label="@UiText.Pick("Search records", "بحث في السجلات")">
+        <button class="button secondary" type="submit">@UiText.Pick("Search", "بحث")</button>
+        <a class="button secondary" asp-action="Index" asp-route-kind="@Model.Kind" asp-route-serviceModule="@serviceModule">@UiText.Pick("Clear", "مسح")</a>
+    </form>
+    <div class="table-scroll">
+        <table class="data-table">
+            <thead><tr><th>@codeHeading</th><th>@nameHeading</th>@if(showArabicName){<th>@UiText.Pick("Arabic name","الاسم بالعربية")</th>}<th>@detailHeading</th>@if(showRate){<th>@UiText.Pick("Rate (%)","النسبة (%)")</th>}<th>@UiText.Pick("Status", "الحالة")</th><th>@UiText.Pick("Action", "الإجراء")</th></tr></thead>
+            <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                <tr><td><bdi>@row.Code</bdi></td><td dir="auto">@row.Name</td>@if(showArabicName){<td dir="auto">@(string.IsNullOrWhiteSpace(row.ArabicName)?"—":row.ArabicName)</td>}<td dir="auto">@(string.IsNullOrWhiteSpace(row.Detail)?"—":row.Detail)</td>@if(showRate){<td><bdi>@(rates != null && rates.TryGetValue(row.Id, out var rate) && rate.HasValue ? rate.Value.ToString("0.000") : "—")</bdi></td>}<td>@(row.Active ? UiText.Pick("Active", "نشط") : UiText.Pick("Inactive", "غير نشط"))</td><td>@if (canEdit) { <a class="table-link" asp-action="Edit" asp-route-id="@row.Id" asp-route-kind="@Model.Kind">@UiText.Pick("Edit", "تعديل")</a> } @if(canDelete){<a class="table-link" asp-controller="MasterDelete" asp-action="Confirm" asp-route-module="@module" asp-route-id="@row.Id">@UiText.Pick("Delete","حذف")</a>} @if(canQuoteHistory){<a class="table-link" asp-controller="SalesQuotations" asp-action="Index" asp-route-customerId="@row.Id">@UiText.Pick("Quotations","عروض الأسعار")</a>} @if(canPrintBarcode && !string.IsNullOrEmpty(row.Detail)){<a class="table-link" asp-action="Barcode" asp-route-id="@row.Id">@UiText.Pick("Print barcode","طباعة الباركود")</a>}</td></tr>
+            }
+            @if (Model.Rows.Count == 0) { <tr><td colspan="@(showRate || showArabicName ? 6 : 5)" class="empty">@UiText.Pick("No records found.", "لا توجد سجلات.")</td></tr> }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_ListPager" />
+</div>

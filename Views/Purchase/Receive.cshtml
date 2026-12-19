@@ -1,0 +1,32 @@
+@model ReceiptEditor
+@inject Garage_spare_parts.Data.AccessControl Access
+@{ViewData["Title"]=UiText.Pick("Receive goods","استلام البضاعة");var input=Model.Input;var culture=System.Globalization.CultureInfo.InvariantCulture;var inventory=(await Access.SettingsAsync())?.Inventory==true;var canPrice=await Access.CanAsync("Products","Edit");}
+<div class="page-heading"><h1>@ViewData["Title"] — @Model.Order.Number</h1><div class="transaction-actions"><a class="button secondary" asp-action="Receive" asp-route-id="0">@UiText.Pick("Pending orders","الأوامر بانتظار الاستلام")</a><a class="button secondary" asp-action="Details" asp-route-id="@Model.Order.Id">@UiText.Pick("Back to order","العودة إلى الطلب")</a></div></div>
+<form method="post" asp-action="Receive" class="form-panel" data-enter-next>
+    <div asp-validation-summary="All" class="validation"></div>
+    <input type="hidden" name="OrderId" value="@input.OrderId"><input type="hidden" name="Token" value="@input.Token">
+    <p><strong>@UiText.Get("Supplier"):</strong> @Model.Order.SupplierName</p>
+    <div class="form-grid">
+        <div class="field"><label for="SupplierReference">@UiText.Pick("Delivery reference","مرجع التسليم")</label><input id="SupplierReference" name="SupplierReference" maxlength="100" value="@input.SupplierReference"></div>
+        <div class="field"><label for="Note">@UiText.Get("Notes")</label><input id="Note" name="Note" maxlength="250" value="@input.Note"></div>
+    </div>
+    @if(!inventory){<p class="notice">@UiText.Pick("Inventory is OFF. Receipt will record physical delivery without stock posting.","المخزون غير مفعل. سيتم تسجيل الاستلام دون حركة مخزون.")</p>}
+    <div class="table-scroll"><table class="data-table">
+        <thead><tr><th>@UiText.Get("Product")</th><th>@UiText.Get("Unit")</th><th>@UiText.Pick("Ordered","المطلوب")</th><th>@UiText.Pick("Previously received","المستلم سابقاً")</th><th>@UiText.Pick("Remaining","المتبقي")</th><th>@UiText.Pick("Receive now","استلام الآن")</th><th>@UiText.Pick("Purchase rate (KD)","سعر الشراء (د.ك)")</th><th>@UiText.Pick("Selling price (KD)","سعر البيع (د.ك)")</th>@if(canPrice){<th>@UiText.Pick("New selling price (optional)","سعر البيع الجديد (اختياري)")</th>}</tr></thead>
+        <tbody>
+        @for(var i=0;i<Model.Rows.Count;i++){
+            var row=Model.Rows[i];var entered=input.Lines.FirstOrDefault(x=>x.OrderLineId==row.OrderLineId);var qty=entered?.Quantity??0;
+            <tr><td>@row.ProductCode — @row.ProductName</td><td>@row.UnitCode</td><td>@row.Ordered.ToString("N3")</td><td>@row.Received.ToString("N3")</td><td>@row.Remaining.ToString("N3")</td>
+                <td><input type="hidden" name="Lines[@i].OrderLineId" value="@row.OrderLineId"><input type="number" name="Lines[@i].Quantity" aria-label="@UiText.Pick("Receive quantity","كمية الاستلام") @row.ProductCode" min="0" max="@row.Remaining.ToString(culture)" step="0.001" value="@qty.ToString(culture)" required></td><td>@row.PurchaseRate.ToString("N3")</td><td>@row.SellingPrice.ToString("N3")</td>
+                @if(canPrice){<td><input type="hidden" name="Lines[@i].ExpectedSellingPrice" value="@((entered?.ExpectedSellingPrice??row.SellingPrice).ToString(culture))"><input type="number" name="Lines[@i].NewSellingPrice" min="0.001" max="999999999" step="0.001" value="@entered?.NewSellingPrice?.ToString(culture)" aria-label="@UiText.Pick("New selling price","سعر البيع الجديد") @row.ProductCode"></td>}</tr>
+        }
+        @if(Model.Rows.Count==0){<tr><td colspan="@(canPrice?9:8)">@UiText.Pick("All order quantities have been received.","تم استلام جميع كميات الطلب.")</td></tr>}
+        </tbody>
+    </table></div>
+    @if(canPrice){<p class="muted">@UiText.Pick("Leave new selling price blank to keep the current master price. Change it only for received products; purchase cost and supplier amounts are unaffected.","اترك سعر البيع الجديد فارغاً للإبقاء على سعر الصنف. غيّره للأصناف المستلمة فقط؛ لا تتغير تكلفة الشراء أو مبالغ المورد.")</p>}
+    <p class="muted">@UiText.Pick("Post only actual received quantities. Posting cannot be edited; no supplier payable is created.","رحل الكميات المستلمة فعلياً فقط. لا يمكن تعديل الترحيل ولا يتم إنشاء مستحقات للمورد.")</p>
+    <div class="form-actions">
+        @if(Model.Rows.Count>0){<button class="button primary" type="submit">@UiText.Pick("Post receipt","ترحيل الاستلام")</button>}
+        <a class="button secondary" asp-action="Receipts" asp-route-orderId="@Model.Order.Id">@UiText.Pick("Receipt history","سجل الاستلام")</a>
+    </div>
+</form>

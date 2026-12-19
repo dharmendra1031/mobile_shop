@@ -1,0 +1,41 @@
+@model JobCardRow
+@inject Garage_spare_parts.Data.AccessControl Access
+@{
+    var checks=(IReadOnlyList<JobQualityRow>)ViewData["QualityChecks"]!;
+    var approve=await Access.CanAsync("JobCards","Approve");
+    var print=await Access.CanAsync("Reports","Print");
+}
+<section class="form-panel">
+<h2>@UiText.Pick("Quality check and rework","فحص الجودة وإعادة العمل")</h2>
+@if(approve && Model.Status is 8 or 9)
+{
+    <form asp-action="Quality" method="post" class="form-grid" data-enter-next>
+        <input type="hidden" name="Id" value="@Model.Id">
+        <input type="hidden" name="Version" value="@Convert.ToBase64String(Model.RowVersion)">
+        @foreach(var field in JobQualityRow.Fields())
+        {
+            <div class="field"><label for="quality-@field.Name">@field.Label</label>
+            <select id="quality-@field.Name" name="@field.Name" required>
+                <option value="">@UiText.Get("Select")</option>
+                <option value="true">@JobQualityRow.Result(true)</option>
+                <option value="false">@JobQualityRow.Result(false)</option>
+            </select></div>
+        }
+        <div class="field wide"><label for="quality-note">@UiText.Pick("Quality notes / defects","ملاحظات الجودة / العيوب")</label><textarea id="quality-note" name="Note" maxlength="1000" required></textarea></div>
+        <p>@UiText.Pick("Any failed item returns the job to Under service. All four must pass before it can become ready for delivery.","أي بند راسب يعيد العمل إلى الصيانة. يجب نجاح جميع البنود الأربعة قبل الجاهزية للتسليم.")</p>
+        <div><button class="button primary" type="submit">@UiText.Pick("Save quality result","حفظ نتيجة الجودة")</button></div>
+    </form>
+}
+<div class="table-scroll"><table class="data-table">
+<thead><tr><th>@UiText.Get("Date")</th><th>@UiText.Pick("Inspector","الفاحص")</th><th>@UiText.Get("Status")</th><th>@UiText.Pick("Checklist","قائمة الفحص")</th><th>@UiText.Pick("Notes","ملاحظات")</th><th>@UiText.Get("Action")</th></tr></thead>
+<tbody>
+@foreach(var check in checks)
+{
+    <tr><td>@check.CheckedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")</td><td>@check.Inspector</td><td>@JobQualityRow.Result(check.Passed)</td>
+    <td>@foreach(var result in check.Results()){<div>@result.Label: @JobQualityRow.Result(result.Passed)</div>}</td><td>@check.Note</td>
+    <td>@if(print){<a class="button secondary" asp-action="PrintQuality" asp-route-id="@Model.Id" asp-route-checkId="@check.Id" target="_blank" rel="noopener">PDF</a>}</td></tr>
+}
+</tbody></table></div>
+@if(checks.Count==0){<p class="muted">@UiText.Pick("No structured quality result recorded.","لم تسجل نتيجة جودة مفصلة.")</p>}
+@if(checks.Count==50){<p class="muted">@UiText.Pick("Showing latest 50 results.","عرض آخر ٥٠ نتيجة.")</p>}
+</section>

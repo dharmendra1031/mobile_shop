@@ -1,0 +1,16 @@
+@model ServiceBookingInput
+@{ViewData["Title"]=Model.Id==0?UiText.Pick("New service booking","حجز خدمة جديد"):UiText.Pick("Reschedule booking","إعادة جدولة الحجز");}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Bookings">@UiText.Get("Back to list")</a></div>
+<form asp-action="BookingEdit" method="post" class="form-panel" data-enter-next>
+<div asp-validation-summary="All" class="validation"></div><input asp-for="Id" type="hidden"><input asp-for="Token" type="hidden"><input type="hidden" name="Version" value="@(Model.Version is null?"":Convert.ToBase64String(Model.Version))">
+<div class="form-grid">
+@if(Model.Id==0){
+<partial name="_ReferenceField" model='new ReferenceField("CustomerId","Customer","JobCustomer",Model.CustomerId,true)' />
+<partial name="_ReferenceField" model='new ReferenceField("VehicleId","Vehicle","JobVehicle",Model.VehicleId,true,"CustomerId")' />
+<partial name="_ReferenceField" model='new ReferenceField("ServiceId","Service","BookingService",Model.ServiceId,true)' />
+}else{
+<input asp-for="CustomerId" type="hidden"><input asp-for="VehicleId" type="hidden"><input asp-for="ServiceId" type="hidden"><p class="muted">@UiText.Pick("Customer, vehicle and service stay unchanged when rescheduling.","يبقى العميل والمركبة والخدمة دون تغيير عند إعادة الجدولة.")</p>
+}
+<div class="field"><label asp-for="Scheduled">@UiText.Pick("Appointment date/time (Kuwait)","تاريخ ووقت الموعد (الكويت)")</label><input asp-for="Scheduled" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required></div>
+<div class="field"><label asp-for="Note">@UiText.Pick("Request details","تفاصيل الطلب")</label><textarea asp-for="Note" maxlength="1000" required></textarea></div>
+</div><div class="form-actions"><button type="submit" class="button primary">@UiText.Get("Save")</button><a class="button secondary" asp-action="Bookings">@UiText.Get("Cancel")</a></div></form>

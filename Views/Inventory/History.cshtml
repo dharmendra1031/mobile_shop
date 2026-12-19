@@ -1,0 +1,14 @@
+@model StockPage<StockVoucherRow>
+@{var kind=Model.Filter?.Kind; var stockOut=kind==StockKind.Out;ViewData["Title"]=kind.HasValue?StockText.Name(kind.Value):UiText.Pick("Stock Transactions","حركات المخزون");if(stockOut){ViewData["InlineListPager"]=true;}}
+<div class="page-heading"><h1>@ViewData["Title"]</h1><partial name="_Navigation" /></div>
+<section class="form-panel @(stockOut?"stock-out-history-panel":"")">
+    <partial name="_Filters" model="Model.Pager" />
+    @if(stockOut){<partial name="_ListPager" />}
+    <div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Pick("Voucher no.","رقم السند")</th><th>@UiText.Pick("Date & time","التاريخ والوقت")</th><th>@UiText.Pick("Voucher type","نوع السند")</th>@if(stockOut){<th>@UiText.Pick("Transaction source","مصدر الحركة")</th><th>@UiText.Pick("Reference no.","رقم المرجع")</th><th>@UiText.Pick("Reason / notes","السبب / الملاحظات")</th>}<th>@UiText.Get("Branch")</th><th>@UiText.Pick("Destination branch","فرع الوجهة")</th><th>@UiText.Get("Status")</th></tr></thead><tbody>
+    @foreach(var row in Model.Rows){
+        <tr><td><a class="table-link" asp-action="Details" asp-route-id="@row.Id" asp-route-branch="@Model.Filter?.Branch">@row.Number</a></td><td>@row.PostedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")</td><td>@StockText.Name(row.Kind)</td>@if(stockOut){<td>@row.SourceLabel</td><td>@if(row.SourceCode==9 && row.OriginalId.HasValue){<a class="table-link" asp-action="Details" asp-route-id="@row.OriginalId" asp-route-branch="@Model.Filter?.Branch">@row.SourceReference</a>}else{@(row.SourceReference??"—")}</td><td>@row.Note</td>}<td>@row.BranchName</td><td>@row.DestinationName</td><td>@row.StatusLabel</td></tr>
+    }
+    @if(Model.Rows.Count==0){<tr><td colspan="@(stockOut?9:6)" class="empty">@UiText.Get("No records found.")</td></tr>}
+    </tbody></table></div>
+    @if(!stockOut){<partial name="_Pager" model="Model.Pager" />}
+</section>

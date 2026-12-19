@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>Garage_spare_parts-development</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.34" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.34" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.34" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.8.0" PrivateAssets="all" />
+    <PackageReference Include="ClosedXML" Version="0.104.2" />
+    <PackageReference Include="PDFsharp" Version="6.2.0" />
+    <PackageReference Include="ReportViewerCore.NETCore" Version="15.1.33" />
+    <EmbeddedResource Include="Reports/FinancialSummary.rdlc" />
+    <EmbeddedResource Include="Reports/SupplierStatement.rdlc" />
+    <EmbeddedResource Include="Reports/PurchaseDocument.rdlc" />
+    <EmbeddedResource Include="Reports/StockBalance.rdlc" />
+    <EmbeddedResource Include="Reports/JobDocument.rdlc" />
+    <EmbeddedResource Include="Reports/SupplierStatementDataSet.xsd" />
+    <EmbeddedResource Include="Reports/FinancialSummaryDataSet.xsd" />
+    <EmbeddedResource Include="Reports/Invoice*.rdlc" />
+    <EmbeddedResource Include="Reports/InvoiceDataSet.xsd" />
+    <EmbeddedResource Include="Reports/CustomerReceiptA4.rdlc" />
+    <EmbeddedResource Include="Reports/CustomerReceiptDataSet.xsd" />
+    <EmbeddedResource Include="Reports/QuotationA4.rdlc" />
+    <EmbeddedResource Include="Reports/QuotationDataSet.xsd" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,43 @@
+@model JobServiceChecksPage
+@inject Garage_spare_parts.Data.AccessControl Access
+@if(Model.Targets.Count>0 || Model.Rows.Count>0)
+{
+    var edit=await Access.CanAsync("JobCards","Edit");
+    <section class="form-panel">
+    <div class="form-actions"><h2>@UiText.Pick("Specialized service checks","فحوص الخدمة المتخصصة")</h2>
+    @if(Model.Rows.Count>0 && !await Access.IsTechnicianAsync() && await Access.CanAsync("Reports","View") && await Access.CanAsync("Reports","Print")){<a asp-action="PrintServiceRecord" asp-route-id="@Model.JobId" asp-route-kind="checks" target="_blank" rel="noopener" class="button secondary">@UiText.Pick("Print checks / PDF","طباعة الفحوص / PDF")</a>}
+    </div>
+    <p class="muted">@UiText.Pick("Record actual observations and measurements with units for the selected service. Mark non-applicable measurements with a reason. New jobs require a passing final test after initial findings; existing jobs are not retroactively blocked.","سجل الملاحظات والقياسات الفعلية مع الوحدات للخدمة المختارة. اذكر سبب عدم انطباق القياس. تتطلب الأعمال الجديدة اختباراً نهائياً ناجحاً بعد الفحص الأولي؛ لا تمنع الأعمال السابقة بأثر رجعي.")</p>
+    @foreach(var target in Model.Targets.OrderBy(x=>x.Module))
+    {
+        var module=target.Module;
+        <div class="form-actions"><h3 title="@JobServiceCheckRow.Hint(module)">@WorkshopReportPage.ModuleLabel((GarageServiceModule)module) — @target.Service</h3>
+        @if(Model.Rows.Any(r=>r.Module==module) && !await Access.IsTechnicianAsync() && await Access.CanAsync("Reports","View") && await Access.CanAsync("Reports","Print")){<a asp-action="PrintServiceRecord" asp-route-id="@Model.JobId" asp-route-kind="checks" asp-route-module="@module" target="_blank" rel="noopener" class="button secondary">@UiText.Pick("Print category","طباعة الفئة")</a>}</div>
+        @if(edit && Model.Status is 5 or 6)
+        {
+            <form asp-action="RecordServiceCheck" method="post" class="form-grid" data-enter-next>
+                <input type="hidden" name="Id" value="@Model.JobId">
+                <input type="hidden" name="Version" value="@Convert.ToBase64String(Model.Version)">
+                <input type="hidden" name="Module" value="@module"><input type="hidden" name="EstimateLineId" value="@target.Id">
+                <div class="field"><label>@UiText.Pick("Component / task","المكون أو المهمة")<select name="Component" required><option value="">@UiText.Pick("Select","اختر")</option>@foreach(var component in ServiceCheckCatalog.Components(module)){<option value="@component.Code">@component.Label</option>}</select></label></div>
+                <div class="field"><label>@UiText.Pick("Stage","المرحلة")<select name="Stage" required><option value="1">@UiText.Pick("Initial findings","الفحص الأولي")</option>@if(Model.Status==6){<option value="2">@UiText.Pick("Final test","الاختبار النهائي")</option>}</select></label></div>
+                <div class="field"><label>@UiText.Pick("Findings / work performed","النتائج والعمل المنفذ")<textarea name="Findings" maxlength="1000" required></textarea></label></div>
+                @foreach(var field in ServiceCheckCatalog.Fields(module)){
+                <div class="field"><label>@field.Label
+                @if(field.Numeric){<input name="Readings[@field.Key]" type="number" min="@field.Minimum.ToString(System.Globalization.CultureInfo.InvariantCulture)" max="@field.Maximum.ToString(System.Globalization.CultureInfo.InvariantCulture)" step="0.001">}
+                else{<input name="Readings[@field.Key]" maxlength="150">}</label></div>}
+                <div class="field"><label>@UiText.Pick("Actual readings / test details","القراءات الفعلية وتفاصيل الاختبار")<textarea name="Measurements" maxlength="1000" required></textarea></label></div>
+                <div class="field"><label>@UiText.Pick("Final test passed? (No for initial stage)","هل نجح الاختبار النهائي؟ (لا للفحص الأولي)")<select name="Passed" required><option value="false">@UiText.Pick("No / initial","لا / أولي")</option><option value="true">@UiText.Pick("Yes","نعم")</option></select></label></div>
+                <div><button type="submit" class="button primary">@UiText.Get("Save")</button></div>
+            </form>
+        }
+    }
+    <div class="table-scroll"><table class="data-table"><thead><tr>
+    <th>@UiText.Get("Date")</th><th>@UiText.Pick("Service category","فئة الخدمة")</th><th>@UiText.Pick("Stage / result","المرحلة والنتيجة")</th><th>@UiText.Pick("Findings","النتائج")</th><th>@UiText.Pick("Readings","القراءات")</th><th>@UiText.Pick("Recorded by","سجل بواسطة")</th>
+    </tr></thead><tbody>
+    @foreach(var r in Model.Rows){<tr><td>@MobileDispatchRow.LocalTime(r.RecordedUtc)</td><td>@WorkshopReportPage.ModuleLabel((GarageServiceModule)r.Module)<div>@r.Service — @ServiceCheckCatalog.Components(r.Module).FirstOrDefault(c=>c.Code==r.Component)?.Label</div></td><td>@(r.Stage==1?UiText.Pick("Initial","أولي"):r.Passed?UiText.Pick("Passed","ناجح"):UiText.Pick("Failed","فشل"))</td><td>@r.Findings</td><td>@r.Measurements<div>@ServiceCheckCatalog.Display(r.Module,r.ReadingsJson)</div></td><td>@r.Recorder</td></tr>}
+    @if(Model.Rows.Count==0){<tr><td colspan="6">@UiText.Get("No records found.")</td></tr>}
+    </tbody></table></div>
+    @if(Model.Rows.Count==100){<p class="muted">@UiText.Pick("Showing latest 100 checks.","عرض آخر ١٠٠ فحص.")</p>}
+    </section>
+}

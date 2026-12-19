@@ -1,0 +1,299 @@
+@model OperationalSettingsPage
+@inject Garage_spare_parts.Data.AccessControl Access
+@{
+    ViewData["Title"] = UiText.Pick("Currency, Numbering & Printing Settings","إعدادات العملة والترقيم والطباعة");
+    string Version(byte[]? value) => value == null ? "" : Convert.ToBase64String(value);
+    var missingSeries = Enum.GetValues<DocumentKind>().Where(kind => !Model.Series.Any(row => row.Kind == kind)).ToArray();
+}
+<style>
+    .operations-page { display:grid; gap:1rem; }
+    .operations-page .ops-nav { display:flex; flex-wrap:wrap; gap:.5rem; }
+    .operations-page .ops-nav a { text-decoration:none; }
+    .operations-page .ops-nav a[aria-current="page"] { background:#f59e0b; border-color:#d97706; color:#111827; }
+    .operations-page > .form-panel[hidden] { display:none !important; }
+    .operations-page .select2-container { max-width:100%; width:100% !important; }
+
+    .operations-page .form-panel { min-width:0; margin:0; scroll-margin-block-start:1rem; }
+    .operations-page .ops-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:.8rem 1rem; align-items:start; }
+    .operations-page .ops-group { display:grid; gap:.8rem; padding-block:.8rem; border-block-end:1px solid rgba(128,128,128,.22); }
+    .operations-page .ops-group h3 { margin:0; font-size:1rem; font-weight:650; }
+    .operations-page .ops-group:last-child { border:0; }
+    .operations-page .ops-checks { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:.5rem 1rem; }
+    .operations-page label.check-field { display:flex; flex-direction:row; align-items:center; justify-content:flex-start; gap:.55rem; min-width:0; margin:0; padding:.5rem 0; line-height:1.4; }
+    .operations-page label.check-field input[type=checkbox] { flex:0 0 auto; width:1rem; height:1rem; margin:0; padding:0; }
+    .operations-page .ops-actions { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; justify-content:flex-end; padding-block-start:.5rem; }
+    .operations-page .ops-record { display:grid; gap:.75rem; padding-block:.85rem; border-block-end:1px solid rgba(128,128,128,.22); }
+    .operations-page .ops-record:last-child { border:0; }
+    .operations-page .ops-record h3 { font-size:1rem; margin:0; }
+    .operations-page .ops-series { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap:.6rem 1rem; align-items:end; padding-block:.5rem; border-block-end:1px solid rgba(128,128,128,.22); }
+    .operations-page .ops-series:last-child { border:0; }
+    .operations-page .ops-series .ops-actions { justify-content:flex-start; }
+    .operations-page .ops-add { margin-block-start:.75rem; }
+    .operations-page .ops-add summary { cursor:pointer; font-weight:600; padding-block:.7rem; }
+    .operations-page .field { min-width:0; }
+    .operations-page [data-ops-list][hidden],.operations-page [data-ops-editor][hidden] {display:none!important;}
+    .operations-page .ops-list-heading {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.65rem;margin-block-end:.85rem;}
+    .operations-page .ops-list-heading h2 {margin:0;}
+    .operations-page .ops-list-scroll {overflow:auto;max-block-size:60vh;overscroll-behavior:contain;}
+    .operations-page .ops-table {width:100%;border-collapse:collapse;}
+    .operations-page .ops-table th,.operations-page .ops-table td {padding:.65rem .6rem;border-block-end:1px solid var(--line);text-align:start;vertical-align:middle;}
+    .operations-page .ops-table th {background:#eef2f7;color:#334155;position:sticky;inset-block-start:0;z-index:1;white-space:nowrap;}
+    .operations-page .ops-row-actions {display:flex;gap:.35rem;flex-wrap:wrap;}
+    .operations-page .ops-delete {color:#b91c1c;}
+    .operations-page .ops-state {display:inline-block;padding:.2rem .5rem;border-radius:.35rem;background:#f1f5f9;color:#475569;white-space:nowrap;}
+    .operations-page .ops-state.active {background:#dcfce7;color:#166534;}
+    .operations-page [data-ops-editor] .ops-record {border:0;padding:0;}
+</style>
+<div class="operations-page">
+<h1>@UiText.Pick("Billing & Printing Settings","إعدادات الفواتير والطباعة")</h1>
+<nav class="ops-nav" aria-label="@UiText.Pick("Settings sections","أقسام الإعدادات")">
+    <a class="button secondary" href="#ops-general">@UiText.Pick("General Settings","الإعدادات العامة")</a>
+    <a class="button secondary" href="#ops-numbering">@UiText.Pick("Bill Numbering","ترقيم الفواتير")</a>
+    <a class="button secondary" href="#ops-printers">@UiText.Pick("Printers","الطابعات")</a>
+    <a class="button secondary" href="#ops-counters">@UiText.Pick("Billing Counters","أجهزة نقاط البيع")</a>
+</nav>
+@if(TempData["MasterDeleteError"] is string deleteError){<p class="validation" role="alert">@deleteError</p>}
+<section class="form-panel" id="ops-general">
+    <h2>@UiText.Pick("General Settings","الإعدادات العامة")</h2>
+    <form method="post" asp-action="General" data-enter-next data-master-keyboard>
+        <div asp-validation-summary="All" class="validation"></div>
+        <input type="hidden" name="RowVersion" value="@Version(Model.General.RowVersion)">
+        <div class="ops-group"><h3>@UiText.Pick("Currency & Language","العملة واللغة")</h3><div class="ops-grid">
+        <div class="field"><label>@UiText.Pick("Accounting currency / decimals","عملة المحاسبة / الدقة")</label><input value="KWD / 3" readonly></div>
+        <div class="field"><label>@UiText.Pick("Date format", "تنسيق التاريخ")</label><input value="dd-MM-yyyy" readonly></div>
+        <div class="field"><label>@UiText.Pick("Time zone", "المنطقة الزمنية")</label><input value="Asia/Kuwait" readonly></div>
+    </div><div class="ops-grid"><div class="field"><label for="currency-label">@UiText.Pick("Invoice currency","رمز العملة في الفاتورة")</label><select id="currency-label" name="CurrencyLabel"><option value="KD" selected="@(Model.General.CurrencyLabel=="KD")">KD</option><option value="KWD" selected="@(Model.General.CurrencyLabel=="KWD")">KWD</option></select></div>
+        <div class="field"><label for="number-format">@UiText.Pick("Number format","تنسيق الأرقام")</label><select id="number-format" name="GroupDigits"><option value="true" selected="@Model.General.GroupDigits">1,234.567</option><option value="false" selected="@(!Model.General.GroupDigits)">1234.567</option></select></div>
+<div class="field"><label for="language">@UiText.Pick("Default language", "اللغة الافتراضية")</label>
+            <select id="language" name="Language"><option value="en-KW" selected="@(Model.General.Language == "en-KW")">English</option><option value="ar-KW" selected="@(Model.General.Language == "ar-KW")">العربية</option></select></div></div></div>
+        <div class="ops-group"><h3>@UiText.Pick("Sales & Customer","المبيعات والعملاء")</h3><div class="ops-grid"><div class="field"><label for="quote-validity">@UiText.Pick("Quotation validity (days)", "صلاحية عرض السعر (أيام)")</label><input id="quote-validity" name="QuotationValidityDays" type="number" min="1" max="365" value="@Model.General.QuotationValidityDays" required></div></div><div class="ops-checks"><label class="check-field"><input type="checkbox" name="RequireCustomer" value="true" checked="@Model.General.RequireCustomer"> @UiText.Pick("Customer required","العميل إلزامي في فواتير المبيعات")</label>
+        <input type="hidden" name="RequireCustomer" value="false">
+        <label class="check-field"><input type="checkbox" name="RequireCustomerMobile" value="true" checked="@Model.General.RequireCustomerMobile"> @UiText.Pick("Mobile required (8 digits)","جوال العميل إلزامي (٨ أرقام)")</label>
+        <input type="hidden" name="RequireCustomerMobile" value="false"><label class="check-field"><input type="checkbox" name="AllowPaidInvoiceEditCancel" value="true" checked="@Model.General.AllowPaidInvoiceEditCancel"> @UiText.Pick("Allow paid invoice edit / cancel before delivery (with confirmed refund)","السماح بتصحيح أو إلغاء الفاتورة المدفوعة قبل التسليم بعد تأكيد رد المبلغ")</label><input type="hidden" name="AllowPaidInvoiceEditCancel" value="false"></div></div>
+        <div class="ops-group"><h3>@UiText.Pick("Invoice Appearance","مظهر الفاتورة")</h3><div class="ops-checks"><label class="check-field"><input type="checkbox" name="ShowCustomerMobile" value="true" checked="@Model.General.ShowCustomerMobile"> @UiText.Pick("Show customer mobile","إظهار جوال العميل في الفاتورة")</label><input type="hidden" name="ShowCustomerMobile" value="false">
+        <label class="check-field"><input type="checkbox" name="ShowArabicName" value="true" checked="@Model.General.ShowArabicName"> @UiText.Pick("Show Arabic item names","إظهار أسماء الأصناف العربية")</label><input type="hidden" name="ShowArabicName" value="false">
+        <label class="check-field"><input type="checkbox" name="ShowVatDetails" value="true" checked="@Model.General.ShowVatDetails"> @UiText.Pick("Show item VAT details","إظهار تفاصيل ضريبة السطر (يبقى إجمالي الضريبة)")</label><input type="hidden" name="ShowVatDetails" value="false"></div><div class="ops-grid"><div class="field"><label for="message-en">@UiText.Pick("Invoice message (English)","شروط الفاتورة / الشكر بالإنجليزية")</label><textarea id="message-en" name="InvoiceMessageEn" maxlength="250" rows="2">@Model.General.InvoiceMessageEn</textarea></div>
+        <div class="field"><label for="message-ar">@UiText.Pick("Invoice message (Arabic)","شروط الفاتورة / الشكر بالعربية")</label><textarea id="message-ar" name="InvoiceMessageAr" maxlength="250" rows="2" dir="rtl">@Model.General.InvoiceMessageAr</textarea></div></div></div>
+        <div class="ops-group"><h3>@UiText.Pick("Barcode Labels","ملصقات الباركود")</h3><div class="ops-grid"><div class="field"><label for="format">@UiText.Pick("Barcode format", "تنسيق الباركود")</label>
+            <select id="format" name="BarcodeFormat"><option selected="@(Model.General.BarcodeFormat == "Code128")">Code128</option><option selected="@(Model.General.BarcodeFormat == "EAN13")">EAN13</option></select></div>
+        <div class="field"><label for="width">@UiText.Pick("Label width (mm)", "عرض الملصق (مم)")</label><input id="width" name="LabelWidthMm" type="number" min="15" max="120" value="@Model.General.LabelWidthMm" required></div>
+        <div class="field"><label for="height">@UiText.Pick("Label height (mm)", "ارتفاع الملصق (مم)")</label><input id="height" name="LabelHeightMm" type="number" min="10" max="100" value="@Model.General.LabelHeightMm" required></div></div></div>
+        <div class="ops-actions"><button class="button primary" type="submit">@UiText.Pick("Save settings","حفظ الإعدادات")</button></div>
+    </form>
+</section>
+<section class="form-panel" id="ops-numbering">
+    <div data-ops-list>
+        <div class="ops-list-heading"><h2>@UiText.Pick("Bill & Document Numbering","ترقيم الفواتير والمستندات")</h2><button type="button" class="button primary" data-ops-open="series-new">@UiText.Pick("+ New Numbering","إضافة ترقيم +")</button></div>
+        <div class="ops-list-scroll">
+            <table class="ops-table">
+                <thead><tr><th scope="col">@UiText.Pick("Document type","نوع المستند")</th><th scope="col">@UiText.Pick("Prefix","البادئة")</th><th scope="col">@UiText.Pick("Next number","الرقم التالي")</th><th scope="col">@UiText.Pick("Digits","عدد الأرقام")</th><th scope="col">@UiText.Pick("Action","الإجراء")</th></tr></thead>
+                <tbody>
+                @foreach(var kind in Enum.GetValues<DocumentKind>())
+                {
+                    var item = Model.Series.SingleOrDefault(x => x.Kind == kind);
+                    <tr><td>@UiText.Get(kind.ToString())</td><td dir="ltr">@(item?.Prefix ?? "—")</td><td>@(item?.NextNumber ?? 1)</td><td>@(item?.Digits ?? 6)</td>
+                        <td><button type="button" class="button @(item==null?"primary":"secondary")" data-ops-open="series-@kind">@(item==null?UiText.Pick("Add","إضافة"):UiText.Pick("Edit","تعديل"))</button></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div data-ops-editor="series-new" hidden>
+        <div class="ops-list-heading"><h2>@UiText.Pick("New Numbering","ترقيم جديد")</h2></div>
+        @if(missingSeries.Length == 0)
+        {
+            <p role="status">@UiText.Pick("All document types are already configured for this branch. Use Edit to change an existing numbering.","تم إعداد ترقيم جميع أنواع المستندات لهذا الفرع. استخدم تعديل لتغيير الترقيم الحالي.")</p>
+            <div class="ops-actions"><button type="button" class="button secondary" data-ops-cancel>@UiText.Get("Back to list")</button></div>
+        }
+        else
+        {
+            <form asp-action="Series" method="post" class="ops-record" data-enter-next data-master-keyboard>
+                <div class="ops-grid">
+                    <div class="field"><label for="new-series-kind">@UiText.Pick("Document type","نوع المستند")</label><select id="new-series-kind" name="Kind" required><option value="">@UiText.Get("Select")</option>@foreach(var kind in missingSeries){<option value="@kind">@UiText.Get(kind.ToString())</option>}</select></div>
+                    <div class="field"><label for="new-series-prefix">@UiText.Pick("Prefix","البادئة")</label><input id="new-series-prefix" name="Prefix" pattern="[A-Z0-9\\-]+" maxlength="16" required></div>
+                    <div class="field"><label for="new-series-next">@UiText.Pick("Next number","الرقم التالي")</label><input id="new-series-next" name="NextNumber" type="number" min="1" max="999999999" value="1" required></div>
+                    <div class="field"><label for="new-series-digits">@UiText.Pick("Digits","عدد الأرقام")</label><input id="new-series-digits" name="Digits" type="number" min="3" max="9" value="6" required></div>
+                </div>
+                <div class="ops-actions"><button type="button" class="button secondary" data-ops-cancel>@UiText.Get("Cancel")</button><button class="button primary" type="submit">@UiText.Pick("Save","حفظ")</button></div>
+            </form>
+        }
+    </div>
+    @foreach (var kind in Enum.GetValues<DocumentKind>())
+    {
+        var row = Model.Series.SingleOrDefault(x => x.Kind == kind);
+        <div data-ops-editor="series-@kind" hidden>
+            <div class="ops-list-heading"><h2>@(row==null?UiText.Pick("Add numbering","إضافة الترقيم"):UiText.Pick("Edit numbering","تعديل الترقيم")) — @UiText.Get(kind.ToString())</h2></div>
+            <form asp-action="Series" method="post" class="ops-record" data-enter-next data-master-keyboard>
+                <input type="hidden" name="Kind" value="@kind">
+                <input type="hidden" name="RowVersion" value="@Version(row?.RowVersion)">
+                <div class="ops-grid">
+                    <div class="field"><label>@UiText.Pick("Prefix", "البادئة")<input name="Prefix" value="@row?.Prefix" pattern="[A-Z0-9\-]+" maxlength="16" required></label></div>
+                    <div class="field"><label>@UiText.Pick("Next number", "الرقم التالي")<input name="NextNumber" type="number" min="1" max="999999999" value="@(row?.NextNumber ?? 1)" required></label></div>
+                    <div class="field"><label>@UiText.Pick("Digits", "عدد الأرقام")<input name="Digits" type="number" min="3" max="9" value="@(row?.Digits ?? 6)" required></label></div>
+                </div>
+                <div class="ops-actions"><button type="button" class="button secondary" data-ops-cancel>@UiText.Get("Cancel")</button><button class="button primary" type="submit">@UiText.Pick("Save","حفظ")</button></div>
+            </form>
+        </div>
+    }
+</section>
+<section class="form-panel" id="ops-printers">
+    <div data-ops-list>
+        <div class="ops-list-heading"><h2>@UiText.Pick("Printer Profiles","ملفات الطباعة")</h2><button type="button" class="button primary" data-ops-open="printer-0">@UiText.Pick("+ Add Printer","إضافة طابعة +")</button></div>
+        <div class="ops-list-scroll">
+            <table class="ops-table">
+                <thead><tr><th scope="col">@UiText.Pick("Code","الرمز")</th><th scope="col">@UiText.Pick("Name","الاسم")</th><th scope="col">@UiText.Pick("Format","التنسيق")</th><th scope="col">@UiText.Pick("Printer name","اسم الطابعة")</th><th scope="col">@UiText.Pick("Copies","النسخ")</th><th scope="col">@UiText.Pick("Status","الحالة")</th><th scope="col">@UiText.Pick("Action","الإجراء")</th></tr></thead>
+                <tbody>
+                @foreach(var item in Model.Printers)
+                {
+                    <tr><td>@item.Code</td><td>@item.Name</td><td>@UiText.Get(item.Kind.ToString())</td><td>@(item.DeviceName ?? "—")</td><td>@item.Copies</td><td><span class="ops-state @(item.Active?"active":"")">@(item.Active?UiText.Pick("Active","نشط"):UiText.Pick("Inactive","غير نشط"))</span></td>
+                        <td><div class="ops-row-actions"><button type="button" class="button secondary" data-ops-open="printer-@item.Id">@UiText.Pick("Edit","تعديل")</button>
+                        @if(await Access.IsAdminAsync()){<a class="button secondary ops-delete" data-ops-delete asp-controller="MasterDelete" asp-action="Confirm" asp-route-module="PrintProfiles" asp-route-id="@item.Id">@UiText.Pick("Delete","حذف")</a>}</div></td>
+                    </tr>
+                }
+                @if(!Model.Printers.Any()){<tr><td colspan="7">@UiText.Pick("No records.","لا توجد سجلات.")</td></tr>}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @foreach(var row in Model.Printers.Append(new PrintProfile()))
+    {
+        <div data-ops-editor="printer-@row.Id" hidden>
+            <div class="ops-list-heading"><h2>@(row.Id==0?UiText.Pick("Add Printer","إضافة طابعة"):UiText.Pick("Edit Printer","تعديل طابعة"))</h2></div>
+            <form asp-action="Printer" method="post" class="ops-record" data-enter-next data-master-keyboard>
+            <input type="hidden" name="Id" value="@row.Id"><input type="hidden" name="RowVersion" value="@Version(row.RowVersion)">
+            <div class="ops-grid"><div class="field"><label>@UiText.Pick("Code", "الرمز")<input name="Code" value="@row.Code" pattern="[A-Z0-9\-]+" maxlength="24" required></label></div>
+            <div class="field"><label>@UiText.Pick("Name", "الاسم")<input name="Name" value="@row.Name" maxlength="80" required></label></div>
+            <div class="field"><label>@UiText.Pick("Format", "التنسيق")<select name="Kind">
+                @foreach (var kind in Enum.GetValues<PrintKind>())
+                {
+                    <option value="@kind" selected="@(row.Kind == kind)">@UiText.Get(kind.ToString())</option>
+                }
+            </select></label></div>
+            <div class="field"><label>@UiText.Pick("Printer name","اسم الطابعة الفعلية")<input name="DeviceName" value="@row.DeviceName" maxlength="100"></label></div>
+            <div class="field"><label>@UiText.Pick("Copies", "النسخ")<input name="Copies" value="@row.Copies" type="number" min="1" max="10" required></label></div></div><div class="ops-checks"><label class="check-field"><input type="checkbox" name="Active" value="true" checked="@row.Active"> @UiText.Pick("Active", "نشط")</label>
+            <input type="hidden" name="Active" value="false"></div><div class="ops-actions"><button type="button" class="button secondary" data-ops-cancel>@UiText.Get("Cancel")</button><button class="button primary" type="submit">@UiText.Pick("Save","حفظ")</button></div>
+        </form>
+        </div>
+    }
+</section>
+<section class="form-panel" id="ops-counters">
+    <div data-ops-list>
+        <div class="ops-list-heading"><h2>@UiText.Pick("Billing Counters (POS)","أجهزة نقاط البيع")</h2><button type="button" class="button primary" data-ops-open="counter-0">@UiText.Pick("+ Add Counter","إضافة جهاز +")</button></div>
+        <div class="ops-list-scroll">
+            <table class="ops-table">
+                <thead><tr><th scope="col">@UiText.Pick("Code","الرمز")</th><th scope="col">@UiText.Pick("Name","الاسم")</th><th scope="col">@UiText.Pick("A4 printer","طابعة A4")</th><th scope="col">@UiText.Pick("Receipt printer","طابعة الإيصال")</th><th scope="col">@UiText.Pick("Barcode printer","طابعة الباركود")</th><th scope="col">@UiText.Pick("Status","الحالة")</th><th scope="col">@UiText.Pick("Action","الإجراء")</th></tr></thead>
+                <tbody>
+                @foreach(var item in Model.Terminals)
+                {
+                    <tr><td>@item.Code</td><td>@item.Name</td><td>@(Model.Printers.FirstOrDefault(p=>p.Id==item.A4ProfileId)?.Name ?? "—")</td><td>@(Model.Printers.FirstOrDefault(p=>p.Id==item.ReceiptProfileId)?.Name ?? "—")</td><td>@(Model.Printers.FirstOrDefault(p=>p.Id==item.BarcodeProfileId)?.Name ?? "—")</td><td><span class="ops-state @(item.Active?"active":"")">@(item.Active?UiText.Pick("Active","نشط"):UiText.Pick("Inactive","غير نشط"))</span></td>
+                        <td><div class="ops-row-actions"><button type="button" class="button secondary" data-ops-open="counter-@item.Id">@UiText.Pick("Edit","تعديل")</button>
+                        @if(await Access.IsAdminAsync()){<a class="button secondary ops-delete" data-ops-delete asp-controller="MasterDelete" asp-action="Confirm" asp-route-module="PosTerminals" asp-route-id="@item.Id">@UiText.Pick("Delete","حذف")</a>}</div></td>
+                    </tr>
+                }
+                @if(!Model.Terminals.Any()){<tr><td colspan="7">@UiText.Pick("No records.","لا توجد سجلات.")</td></tr>}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @foreach(var row in Model.Terminals.Append(new PosTerminal()))
+    {
+        <div data-ops-editor="counter-@row.Id" hidden>
+            <div class="ops-list-heading"><h2>@(row.Id==0?UiText.Pick("Add Counter","إضافة جهاز"):UiText.Pick("Edit Counter","تعديل جهاز"))</h2></div>
+            <form asp-action="Terminal" method="post" class="ops-record" data-enter-next data-master-keyboard>
+            <input type="hidden" name="Id" value="@row.Id"><input type="hidden" name="RowVersion" value="@Version(row.RowVersion)">
+            <div class="ops-grid"><div class="field"><label>@UiText.Pick("Code", "الرمز")<input name="Code" value="@row.Code" pattern="[A-Z0-9\-]+" maxlength="24" required></label></div>
+            <div class="field"><label>@UiText.Pick("Name", "الاسم")<input name="Name" value="@row.Name" maxlength="80" required></label></div></div><div class="ops-checks"><label class="check-field"><input type="checkbox" name="Active" value="true" checked="@row.Active"> @UiText.Pick("Active", "نشط")</label>
+            <input type="hidden" name="Active" value="false"></div><div class="ops-grid"><div class="field"><label>@UiText.Pick("A4 printer","ملف طابعة A4")<select name="A4ProfileId"><option value="">@UiText.Get("Select")</option>@foreach(var p in Model.Printers.Where(p=>p.Active && (p.Kind==PrintKind.A4))){<option value="@p.Id" selected="@(row.A4ProfileId==p.Id)">@p.Code — @p.Name (@p.Kind)</option>}</select></label></div>
+            <div class="field"><label>@UiText.Pick("Receipt printer","ملف الإيصال الحراري")<select name="ReceiptProfileId"><option value="">@UiText.Get("Select")</option>@foreach(var p in Model.Printers.Where(p=>p.Active && (p.Kind==PrintKind.Thermal58 || p.Kind==PrintKind.Thermal80))){<option value="@p.Id" selected="@(row.ReceiptProfileId==p.Id)">@p.Code — @p.Name (@p.Kind)</option>}</select></label></div>
+            <div class="field"><label>@UiText.Pick("Barcode printer","ملف طابعة الباركود")<select name="BarcodeProfileId"><option value="">@UiText.Get("Select")</option>@foreach(var p in Model.Printers.Where(p=>p.Active && (p.Kind==PrintKind.Barcode))){<option value="@p.Id" selected="@(row.BarcodeProfileId==p.Id)">@p.Code — @p.Name (@p.Kind)</option>}</select></label></div></div><div class="ops-checks"><label class="check-field"><input type="checkbox" name="PreferReceipt" value="true" checked="@row.PreferReceipt"> @UiText.Pick("Default to receipt","تفضيل الإيصال الحراري")</label><input type="hidden" name="PreferReceipt" value="false">
+            <label class="check-field"><input type="checkbox" name="A4Landscape" value="true" checked="@row.A4Landscape"> @UiText.Pick("A4 landscape","عرض A4 أفقي")</label><input type="hidden" name="A4Landscape" value="false">
+            <label class="check-field"><input type="checkbox" name="AutoPrint" value="true" checked="@row.AutoPrint"> @UiText.Pick("Prepare PDF automatically","تجهيز PDF تلقائيا بعد الترحيل")</label><input type="hidden" name="AutoPrint" value="false">
+            <label class="check-field"><input type="checkbox" name="AskBeforePrint" value="true" checked="@row.AskBeforePrint"> @UiText.Pick("Ask before PDF","التأكيد قبل تجهيز PDF")</label><input type="hidden" name="AskBeforePrint" value="false"></div><div class="ops-actions"><button type="button" class="button secondary" data-ops-cancel>@UiText.Get("Cancel")</button><button class="button primary" type="submit">@UiText.Pick("Save","حفظ")</button></div>
+        </form>
+        </div>
+    }
+</section>
+</div>
+<script>
+(function () {
+    const root = document.querySelector('.operations-page');
+    if (!root) return;
+    const links = Array.from(root.querySelectorAll('.ops-nav a'));
+    const panels = Array.from(root.querySelectorAll('section.form-panel[id]'));
+    const ids = new Set(panels.map(panel => panel.id));
+    const storageKey = 'operations.pendingSection';
+    function selectSection(id, updateUrl) {
+        if (!ids.has(id)) id = 'ops-general';
+        panels.forEach(panel => { panel.hidden = panel.id !== id; });
+        links.forEach(link => {
+            if (link.hash === '#' + id) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+        });
+        if (updateUrl && window.location.hash !== '#' + id) {
+            window.history.replaceState(window.history.state, '', '#' + id);
+        }
+    }
+    let pending = '';
+    try {
+        pending = sessionStorage.getItem(storageKey) || '';
+        sessionStorage.removeItem(storageKey);
+    } catch (_) { }
+    const requested = window.location.hash.slice(1);
+    selectSection(ids.has(requested) ? requested : pending, true);
+    links.forEach(link => link.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        selectSection(link.hash.slice(1), true);
+    }));
+    window.addEventListener('hashchange', () => selectSection(window.location.hash.slice(1), false));
+    function showList(panel){
+        panel.querySelectorAll('[data-ops-editor]').forEach(e=>e.hidden=true);
+        const list=panel.querySelector('[data-ops-list]');
+        if(list)list.hidden=false;
+    }
+    root.addEventListener('click',event=>{
+        const open=event.target.closest('[data-ops-open]');
+        const cancel=event.target.closest('[data-ops-cancel]');
+        const remove=event.target.closest('[data-ops-delete]');
+        if(remove){
+            const panel=remove.closest('section.form-panel[id]');
+            if(panel)try{sessionStorage.setItem(storageKey,panel.id);}catch(_){}
+        }
+        if(!open&&!cancel)return;
+        const panel=(open||cancel).closest('section.form-panel[id]');
+        if(!panel)return;
+        if(cancel){
+            const editor=cancel.closest('[data-ops-editor]');
+            const form=editor?.querySelector('form');
+            if(form){
+                form.reset();
+                if(window.jQuery)window.jQuery(form).find('select.select2-hidden-accessible').trigger('change.select2');
+            }
+            showList(panel);
+            Array.from(panel.querySelectorAll('[data-ops-open]')).find(b=>b.dataset.opsOpen===editor?.dataset.opsEditor)?.focus();
+            return;
+        }
+        const editor=Array.from(panel.querySelectorAll('[data-ops-editor]')).find(e=>e.dataset.opsEditor===open.dataset.opsOpen);
+        if(!editor)return;
+        showList(panel);
+        panel.querySelector('[data-ops-list]').hidden=true;
+        editor.hidden=false;
+        window.initializeSearchSelects?.(editor);
+        if(open.dataset.opsOpen==='series-new'){
+            const first=editor.querySelector('select');
+            if(first?.classList.contains('select2-hidden-accessible')) first.nextElementSibling?.querySelector('.select2-selection')?.focus();
+            else (first || editor.querySelector('[data-ops-cancel]'))?.focus();
+        } else editor.querySelector('input:not([type=hidden])')?.focus();
+    });
+    root.addEventListener('submit', event => {
+        const form = event.target;
+        const panel = form.closest('section.form-panel[id]');
+        if (!panel || !ids.has(panel.id)) return;
+        try { sessionStorage.setItem(storageKey, panel.id); } catch (_) { }
+        const action = new URL(form.action, window.location.href);
+        action.hash = panel.id;
+        form.action = action.href;
+    }, true);
+})();
+</script>

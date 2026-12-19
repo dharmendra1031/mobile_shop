@@ -1,0 +1,34 @@
+@inject Garage_spare_parts.Data.Branding Branding
+@{ var brand = await Branding.GetAsync(Context.RequestAborted); }
+<!DOCTYPE html>
+<html lang="@(UiText.Arabic ? "ar" : "en")" dir="@(UiText.Arabic ? "rtl" : "ltr")">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@ViewData["Title"] - @brand.ProductName</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    <partial name="_SelectAssets" />
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
+    <script src="~/js/list-paging.js" asp-append-version="true" defer></script>
+    <script src="~/js/master-keyboard.js" asp-append-version="true" defer></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</head>
+<body>
+    <div class="app">
+        <partial name="_Sidebar" />
+        <button class="nav-backdrop" id="nav-backdrop" type="button" tabindex="-1" aria-hidden="true" hidden></button>
+        <div class="workspace" id="workspace">
+            <partial name="_Header" />
+            <main id="main-content" class="content" data-list-paging="@(ViewData["ListPages"] is int?"server":"")">
+                @if (TempData["Message"] is string message)
+                {
+                    <p class="notice" role="status">@UiText.Get(message)</p>
+                }
+                @RenderBody()
+                @if(ViewData["ListPages"] is int && !ViewData.ContainsKey("InlineListPager")){<partial name="_ListPager" />}
+            </main>
+            <partial name="_Copyright" />
+        </div>
+    </div>
+</body>
+</html>
