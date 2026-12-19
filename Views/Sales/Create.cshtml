@@ -1,6 +1,6 @@
 @model SaleEditor
 @inject Garage_spare_parts.Data.AccessControl Access
-@{var mode=ViewData["PosMode"] as string;var customerMode=mode=="customer";var barcodeMode=mode=="barcode";ViewData["Title"]=customerMode?UiText.Pick("Customer Sale","بيع للعميل"):barcodeMode?UiText.Pick("Barcode Scan","مسح الباركود"):UiText.Pick("Counter POS","مبيعات نقطة البيع");var input=Model.Input;var culture=System.Globalization.CultureInfo.InvariantCulture;var canViewSales=await Access.CanAsync("Sales","View");var canPrint=await Access.CanAsync("Sales","Print");var counterA4=!barcodeMode && !input.CorrectsInvoiceId.HasValue;var canViewCustomerAccounts=!barcodeMode && Model.Settings.Customer && await Access.CanAsync("CustomerAccounts","View");}
+@{var mode=ViewData["PosMode"] as string;var customerMode=mode=="customer";var barcodeMode=mode=="barcode";ViewData["Title"]=customerMode?UiText.Pick("Customer Sale","بيع للعميل"):barcodeMode?UiText.Pick("Barcode Scan","مسح الباركود"):UiText.Pick("Counter POS","مبيعات نقطة البيع");var input=Model.Input;var culture=System.Globalization.CultureInfo.InvariantCulture;var canViewSales=await Access.CanAsync("Sales","View");var canPrint=await Access.CanAsync("Sales","Print");var canQuickCustomer=!barcodeMode && Model.Settings.Customer && canViewSales && await Access.CanAsync("Customers","Add");var counterA4=!barcodeMode && !input.CorrectsInvoiceId.HasValue;var canViewCustomerAccounts=!barcodeMode && Model.Settings.Customer && await Access.CanAsync("CustomerAccounts","View");}
 @if(ViewData["SavedInvoiceId"] is int savedId)
 {
     <p class="notice" role="status">
@@ -107,6 +107,11 @@
                 </details>
             }
             @if(Model.Settings.Customer){<partial name="_ReferenceField" model='new ReferenceField("CustomerId",UiText.Pick("Customer name / mobile","اسم العميل / الجوال"),"SalesCustomer",input.CustomerId,Model.RequireCustomer)' />}
+            @if(canQuickCustomer)
+            {
+                <div class="form-actions"><button type="button" class="button secondary" id="pos-new-customer"
+                    aria-haspopup="dialog" aria-controls="pos-new-customer-dialog">@UiText.Pick("+ New Customer", "+ عميل جديد")</button></div>
+            }
             @if(canViewCustomerAccounts){<div class="pos-customer-account" id="pos-customer-account" hidden data-url="@Url.Action("PosCustomerAccount")" data-ledger="@Url.Action("Ledger")" data-accounts="@Url.Action("Accounts")" data-history="@Url.Action("Index",new{workflow="customer"})" data-loading="@UiText.Pick("Loading…","جار التحميل…")" data-error="@UiText.Pick("Unable to load balance. Try again.","تعذر تحميل الرصيد. حاول مرة أخرى.")">
                 <div><strong>@UiText.Pick("Previous outstanding (KD)","المستحقات السابقة (د.ك)")</strong><p id="pos-customer-outstanding" aria-live="polite">—</p></div>
                 <div class="pos-account-links"><a data-customer-account-link="ledger" class="button secondary" target="_blank" rel="noopener">@UiText.Pick("Customer ledger","كشف حساب العميل")</a><a data-customer-account-link="accounts" class="button secondary" target="_blank" rel="noopener">@UiText.Pick("Outstanding invoices","الفواتير المستحقة")</a>@if(canViewSales && await Access.CanAsync("Customers","View")){<a data-customer-account-link="history" class="button secondary" target="_blank" rel="noopener">@UiText.Pick("Invoice history","سجل الفواتير")</a>}</div>
@@ -179,6 +184,7 @@
     </div>
     </div>
 </form>
+@if(canQuickCustomer){<partial name="_QuickCustomer" />}
 <dialog id="sale-payment-dialog" class="pos-payment-dialog" aria-labelledby="sale-payment-dialog-title"
     data-cash-title="@UiText.Pick("Cash payment","دفع نقدي")"
     data-split-title="@UiText.Pick("Split Payment","الدفع المجزأ")"
@@ -226,4 +232,4 @@
     <div id="pos-invoice-results" class="pos-dialog-results"></div>
 </dialog>
 }
-@section Scripts { <script src="~/js/sales.js" asp-append-version="true" defer></script><script src="~/js/pos-invoice-history.js" asp-append-version="true" defer></script><script src="~/js/pos-save.js" asp-append-version="true" defer></script> }
+@section Scripts { <script src="~/js/sales.js" asp-append-version="true" defer></script><script src="~/js/pos-invoice-history.js" asp-append-version="true" defer></script><script src="~/js/pos-save.js" asp-append-version="true" defer></script>@if(canQuickCustomer){<script src="~/js/pos-quick-customer.js" asp-append-version="true" defer></script>} }

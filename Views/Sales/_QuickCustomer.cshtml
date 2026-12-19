@@ -1,0 +1,25 @@
+<dialog id="pos-new-customer-dialog" class="pos-payment-dialog" aria-labelledby="pos-new-customer-title">
+    <div class="pos-dialog-heading">
+        <h2 id="pos-new-customer-title">@UiText.Pick("New Customer", "عميل جديد")</h2>
+        <button type="button" class="button secondary" id="pos-new-customer-cancel">@UiText.Get("Cancel")</button>
+    </div>
+    <form id="pos-new-customer-form" asp-controller="Customers" asp-action="QuickCreate" method="post" data-keyboard-native
+          data-error="@UiText.Pick("Could not confirm the customer. Check your connection or retry with the same mobile.", "تعذر تأكيد العميل. تحقق من الاتصال أو أعد المحاولة بنفس الرقم.")"
+          data-saving="@UiText.Pick("Saving…", "جارٍ الحفظ…")">
+        <div class="field">
+            <label for="pos-quick-name">@UiText.Pick("Customer name", "اسم العميل")</label>
+            <input id="pos-quick-name" name="name" maxlength="150" autocomplete="off" required />
+        </div>
+        <div class="field">
+            <label for="pos-quick-mobile">@UiText.Get("Mobile")</label>
+            <input id="pos-quick-mobile" name="mobile" type="tel" inputmode="numeric" autocomplete="off"
+                   pattern="[0-9]{8}" minlength="8" maxlength="8" dir="ltr" required />
+        </div>
+        <p id="pos-quick-message" role="status" aria-live="polite" hidden></p>
+        <p id="pos-quick-existing" hidden></p>
+        <div class="form-actions">
+            <button type="button" class="button secondary" id="pos-quick-use-existing" hidden>@UiText.Pick("Use existing customer", "استخدم العميل الحالي")</button>
+            <button type="submit" class="button primary" id="pos-quick-save">@UiText.Pick("Save and select", "حفظ واختيار")</button>
+        </div>
+    </form>
+</dialog>

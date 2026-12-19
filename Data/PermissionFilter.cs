@@ -272,6 +272,9 @@ public class PermissionFilter(AccessControl access) : IAsyncActionFilter
             };
             allowed = source=="TechnicianAccount" ? await access.IsAdminAsync() && await access.CanAsync("Technicians","Edit") : await access.CanAsync(module, "View");
         }
+        else if (controller == "Customers" && action == "QuickCreate")
+            allowed = await access.CanAsync("Customers","Add") && await access.CanAsync("Sales","View") &&
+                await access.CanAsync("Sales","Add") && await access.CanAsync("Sales","Post");
         else if (controller is "Branches" or "Customers" or "Suppliers" or "Products" or "Vehicles" or "Technicians" or "GarageServices" or "Lookups")
         {
             var module = controller;
