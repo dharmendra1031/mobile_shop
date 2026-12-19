@@ -27,18 +27,21 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
         return View("MasterIndex", new MasterList("Products", q, page, rows.Count > 10, displayRows));
     }
 
+    private async Task<BarcodeFormat> BranchBarcodeFormatAsync(CancellationToken ct)
+    {
+        var branch = HttpContext.Session.GetInt32("BranchId")!.Value;
+        var format = await db.GeneralPreferences.AsNoTracking().Where(x => x.BranchId == branch)
+            .Select(x => x.BarcodeFormat).SingleOrDefaultAsync(ct);
+        return format == "EAN13" ? BarcodeFormat.Ean13 : BarcodeFormat.Code128;
+    }
+
     [HttpGet]
     public async Task<IActionResult> Edit(int id = 0, CancellationToken ct = default)
     {
         if (!await db.BusinessSettings.AnyAsync(x => x.Id == 1 && x.SpareParts, ct)) return NotFound();
         var item = id == 0 ? new Product() : await db.Products.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
-        if (id == 0 && item != null)
-        {
-            var branch = HttpContext.Session.GetInt32("BranchId")!.Value;
-            var format = await db.GeneralPreferences.AsNoTracking().Where(x=>x.BranchId==branch).Select(x=>x.BarcodeFormat).SingleOrDefaultAsync(ct);
-            item.BarcodeFormat = format=="EAN13" ? BarcodeFormat.Ean13 : BarcodeFormat.Code128;
-        }
         if(item == null) return NotFound();
+        if (id == 0) item.BarcodeFormat = await BranchBarcodeFormatAsync(ct);
         ViewData["ProductImage"]=ProductImages.Resolve(env.WebRootPath,item.Id,item.ImageUrl);
         return View(item);
     }
@@ -48,11 +51,16 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
     {
         if (!await db.BusinessSettings.AnyAsync(x => x.Id == 1 && x.SpareParts, ct)) return NotFound();
         if (printBarcode && !await access.CanAsync("Products","Print")) return Forbid();
+        input.SupplierId = null;
         if(input.Id>0)
         {
-            var savedUrl=await db.Products.Where(x=>x.Id==input.Id).Select(x=>x.ImageUrl).SingleOrDefaultAsync(ct);
-            ViewData["ProductImage"]=ProductImages.Resolve(env.WebRootPath,input.Id,savedUrl);
+            var saved = await db.Products.Where(x => x.Id == input.Id)
+                .Select(x => new { x.ImageUrl, x.BarcodeFormat }).SingleOrDefaultAsync(ct);
+            if (saved == null) return NotFound();
+            input.BarcodeFormat = saved.BarcodeFormat;
+            ViewData["ProductImage"]=ProductImages.Resolve(env.WebRootPath,input.Id,saved.ImageUrl);
         }
+        else input.BarcodeFormat = await BranchBarcodeFormatAsync(ct);
         ModelState.Remove(nameof(input.Code)); // The server allocates codes.
         if (!ModelState.IsValid) return View(input);
         input.Name = input.Name.Trim();
@@ -65,25 +73,26 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
         if (!lookups.Any(x => x.Id == input.UnitId && x.Kind == LookupKind.Unit))
             ModelState.AddModelError(nameof(input.UnitId), "Select a valid active unit.");
         if (input.BrandId.HasValue && !lookups.Any(x => x.Id == input.BrandId && x.Kind == LookupKind.Brand))
-            ModelState.AddModelError(nameof(input.BrandId), "Select a valid active brand.");
+            ModelState.AddModelError(nameof(input.BrandId), UiText.Pick("Select a valid active brand.", "اختر علامة تجارية نشطة وصحيحة."));
         if (!input.SubcategoryId.HasValue || !lookups.Any(x => x.Id == input.SubcategoryId && x.Kind == LookupKind.ProductSubcategory && x.ParentId == input.CategoryId))
             ModelState.AddModelError(nameof(input.SubcategoryId), UiText.Pick("Select a valid active subcategory for the selected category.", "اختر فئة فرعية نشطة وصحيحة للفئة المحددة."));
-        if (input.SupplierId.HasValue && !await db.Suppliers.AnyAsync(x => x.Id == input.SupplierId && x.Active, ct))
-            ModelState.AddModelError(nameof(input.SupplierId), "Select a valid active supplier.");
         if (input.MaximumStock.HasValue && input.MaximumStock < input.MinimumStock)
             ModelState.AddModelError(nameof(input.MaximumStock), "Maximum stock must not be below minimum stock.");
         if (!Enum.IsDefined(input.BarcodeFormat))
             ModelState.AddModelError(nameof(input.BarcodeFormat), "Select a barcode type.");
         else
         {
-            input.Barcode = string.IsNullOrWhiteSpace(input.Barcode) ? BarcodeNumbers.Generate(input.BarcodeFormat) : input.Barcode.Trim();
+            input.Barcode = string.IsNullOrWhiteSpace(input.Barcode) ? BarcodeNumbers.GenerateForProduct(input) : input.Barcode.Trim();
             if (!BarcodeNumbers.Valid(input.Barcode, input.BarcodeFormat))
-                ModelState.AddModelError(nameof(input.Barcode), "Invalid barcode for the selected type.");
+                ModelState.AddModelError(nameof(input.Barcode), input.BarcodeFormat == BarcodeFormat.Ean13
+                    ? UiText.Pick("Enter a valid 13-digit EAN barcode.", "أدخل باركود EAN صالحاً من 13 رقماً.")
+                    : UiText.Pick("Use printable ASCII characters for the barcode.", "استخدم أحرف ASCII قابلة للطباعة للباركود."));
             else
             {
                 var existing = await db.Products.AsNoTracking().Where(x => x.Id != input.Id && x.Barcode == input.Barcode)
                     .Select(x => x.Name).FirstOrDefaultAsync(ct);
-                if (existing != null) ModelState.AddModelError(nameof(input.Barcode), "Barcode already exists for " + existing + ".");
+                if (existing != null)
+                    ModelState.AddModelError(nameof(input.Barcode), UiText.Pick($"Barcode already exists for {existing}.", $"الباركود مستخدم بالفعل للصنف {existing}."));
             }
         }
         if (!ModelState.IsValid) return View(input);
@@ -132,7 +141,6 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
             item.Name = input.Name;
             item.ArabicName = input.ArabicName;
             item.Barcode = input.Barcode;
-            item.BarcodeFormat = input.BarcodeFormat;
             item.OemNumber = input.OemNumber;
             item.AlternateNumber = input.AlternateNumber;
             item.CategoryId = input.CategoryId;
@@ -144,7 +152,6 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
                 return View(input);
             }
             item.UnitId = input.UnitId;
-            item.SupplierId = input.SupplierId;
             if (item.PurchasePrice != input.PurchasePrice || item.SellingPrice != input.SellingPrice)
                 db.AccessAudits.Add(new AccessAudit { ActorId=access.UserId, TargetId=item.Id, TargetType="Product", Action="Product prices changed", Details=System.Text.Json.JsonSerializer.Serialize(new { OldPurchasePrice=item.PurchasePrice, NewPurchasePrice=input.PurchasePrice, OldSellingPrice=item.SellingPrice, NewSellingPrice=input.SellingPrice }), ChangedUtc=DateTime.UtcNow });
             item.PurchasePrice = input.PurchasePrice;

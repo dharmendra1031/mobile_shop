@@ -4,6 +4,19 @@ namespace Garage_spare_parts.Models;
 
 public static class BarcodeNumbers
 {
+    public static string GenerateForProduct(Product product)
+    {
+        if (product.BrandId is not int brand || product.SubcategoryId is not int subcategory)
+            return Generate(product.BarcodeFormat);
+
+        // Match the editable preview. Keep two digits per lookup to fit EAN-13.
+        var prefix = FormattableString.Invariant($"{product.CategoryId % 100:D2}{subcategory % 100:D2}{brand % 100:D2}");
+        if (product.BarcodeFormat == BarcodeFormat.Code128)
+            return prefix + RandomNumberGenerator.GetInt32(100000000).ToString("D8");
+        var digits = "20" + prefix + RandomNumberGenerator.GetInt32(10000).ToString("D4");
+        return digits + CheckDigit(digits);
+    }
+
     public static string Generate(BarcodeFormat format)
     {
         if (format == BarcodeFormat.Code128) return Guid.NewGuid().ToString("N")[..12].ToUpperInvariant();

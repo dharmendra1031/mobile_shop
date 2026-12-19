@@ -12,15 +12,13 @@
         <div class="field"><label asp-for="Code">@UiText.Get("SKU / item code")</label>@await Component.InvokeAsync("MasterCodePreview", new { scope = "Products", creating = Model.Id == 0, code = Model.Code, kind = (LookupKind?)null })<span asp-validation-for="Code"></span></div>
         <div class="field"><label asp-for="Name">@UiText.Get("Product name")</label><input asp-for="Name" type="text" maxlength="150" required><span asp-validation-for="Name"></span></div>
         <div class="field"><label asp-for="ArabicName">@UiText.Get("Arabic name")</label><input asp-for="ArabicName" type="text" maxlength="150"><span asp-validation-for="ArabicName"></span></div>
-        <div class="field"><label asp-for="Barcode">@UiText.Get("Barcode (blank = generate)")</label><input asp-for="Barcode" type="text" maxlength="64"><span asp-validation-for="Barcode"></span></div>
-        <div class="field"><label asp-for="BarcodeFormat">@UiText.Get("Barcode type")</label><select asp-for="BarcodeFormat" asp-items="Html.GetEnumSelectList<BarcodeFormat>()" required></select><span asp-validation-for="BarcodeFormat"></span></div>
-        <div class="field"><label asp-for="OemNumber">@UiText.Get("OEM number")</label><input asp-for="OemNumber" type="text" maxlength="64"><span asp-validation-for="OemNumber"></span></div>
-        <div class="field"><label asp-for="AlternateNumber">@UiText.Get("Alternate part number")</label><input asp-for="AlternateNumber" type="text" maxlength="64"><span asp-validation-for="AlternateNumber"></span></div>
         <partial name="_ReferenceField" model='new ReferenceField("CategoryId", "Category", "ProductCategory", Model.CategoryId, true)' />
         <partial name="_ReferenceField" model='new ReferenceField("SubcategoryId", "Subcategory", "ProductSubcategory", Model.SubcategoryId, true, "CategoryId")' />
         <partial name="_ReferenceField" model='new ReferenceField("BrandId", "Brand", "Brand", Model.BrandId, false)' />
+        <div class="field"><label asp-for="Barcode">@UiText.Get("Barcode (blank = generate)")</label><input asp-for="Barcode" type="text" maxlength="64" dir="ltr" data-format="@Model.BarcodeFormat"><span asp-validation-for="Barcode"></span></div>
+        <div class="field"><label asp-for="OemNumber">@UiText.Pick("OEM number (optional)", "رقم القطعة الأصلي (اختياري)")</label><input asp-for="OemNumber" type="text" maxlength="64"><span asp-validation-for="OemNumber"></span></div>
+        <div class="field"><label asp-for="AlternateNumber">@UiText.Pick("Serial Number", "الرقم التسلسلي")</label><input asp-for="AlternateNumber" type="text" maxlength="64"><span asp-validation-for="AlternateNumber"></span></div>
         <partial name="_ReferenceField" model='new ReferenceField("UnitId", "Unit", "Unit", Model.UnitId, true)' />
-        <partial name="_ReferenceField" model='new ReferenceField("SupplierId", "Supplier", "Supplier", Model.SupplierId, false)' />
          <div class="field"><label asp-for="PurchasePrice">@UiText.Get("Purchase price (KD)")</label><input asp-for="PurchasePrice" required type="number" step="0.001" min="0" max="999999999999999.999"><span asp-validation-for="PurchasePrice"></span></div>
         <div class="field"><label asp-for="SellingPrice">@UiText.Get("Selling price (KD)")</label><input asp-for="SellingPrice" required type="number" step="0.001" min="0" max="999999999999999.999"><span asp-validation-for="SellingPrice"></span></div>
         <div class="field"><label asp-for="MinimumStock">@UiText.Get("Minimum stock")</label><input asp-for="MinimumStock" required type="number" step="0.001" min="0" max="999999999999999.999"><span asp-validation-for="MinimumStock"></span></div>
@@ -54,4 +52,9 @@
         }<a class="button secondary" asp-action="Index">@UiText.Get("Cancel")</a></div>
 </form>
 
-@section Scripts { <script src="~/js/references.js" asp-append-version="true" defer></script> }
+@section Scripts {
+    @if (Model.Id == 0)
+    {
+        <script src="~/js/product-barcode.js" asp-append-version="true" defer></script>
+    }
+}
