@@ -5,13 +5,21 @@ namespace Garage_spare_parts.Data;
 
 internal static class DatabaseInitialization
 {
+    private const string ExistingDatabaseName = "DBGSP_AnwaarBabjee";
+    private const string FreshDatabaseName = "DBGSP_AnwaarBabjee_Fresh";
+
     private static SqlConnectionStringBuilder ConnectionSettings(AppDbContext db)
     {
         var settings = new SqlConnectionStringBuilder(db.Database.GetConnectionString() ?? throw new InvalidOperationException("Configure DefaultConnection."));
-        if (!string.Equals(settings.InitialCatalog, "DBGSP_AnwaarBabjee", StringComparison.OrdinalIgnoreCase) ||
-            settings.DataSource.Contains("(localdb)", StringComparison.OrdinalIgnoreCase) ||
+        var databaseName = string.Equals(settings.InitialCatalog, ExistingDatabaseName, StringComparison.OrdinalIgnoreCase)
+            ? ExistingDatabaseName
+            : string.Equals(settings.InitialCatalog, FreshDatabaseName, StringComparison.OrdinalIgnoreCase)
+                ? FreshDatabaseName
+                : null;
+        if (databaseName is null || settings.DataSource.Contains("(localdb)", StringComparison.OrdinalIgnoreCase) ||
             !string.IsNullOrWhiteSpace(settings.AttachDBFilename))
-            throw new InvalidOperationException("Select DBGSP_AnwaarBabjee on SQL Server.");
+            throw new InvalidOperationException($"Select {ExistingDatabaseName} or {FreshDatabaseName} on SQL Server.");
+        settings.InitialCatalog = databaseName;
         return settings;
     }
 
@@ -21,6 +29,8 @@ internal static class DatabaseInitialization
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var settings = ConnectionSettings(db);
+        // This identifier comes only from the two allow-listed constants.
+        var databaseName = settings.InitialCatalog;
         // Startup probes must not cache the expected missing-database login failure.
         // This setting is scoped to this DbContext, not ordinary application requests.
         settings.Pooling = false;
@@ -48,8 +58,8 @@ internal static class DatabaseInitialization
                 """;
             if (Convert.ToInt32(await command.ExecuteScalarAsync(ct)) < 0)
                 throw new InvalidOperationException("Another database creation is running.");
-            command.CommandText = """
-                SELECT CASE WHEN DB_ID(N'DBGSP_AnwaarBabjee') IS NOT NULL THEN 1
+            command.CommandText = $"""
+                SELECT CASE WHEN DB_ID(N'{databaseName}') IS NOT NULL THEN 1
                 WHEN HAS_PERMS_BY_NAME(NULL,NULL,'VIEW ANY DATABASE')=1 THEN 0 ELSE -1 END;
                 """;
             var state = Convert.ToInt32(await command.ExecuteScalarAsync(ct));
@@ -57,7 +67,7 @@ internal static class DatabaseInitialization
                 throw new InvalidOperationException("Cannot verify database absence. Check SQL Server permissions.");
             if (state == 0)
             {
-                command.CommandText = "CREATE DATABASE [DBGSP_AnwaarBabjee];";
+                command.CommandText = $"CREATE DATABASE [{databaseName}];";
                 try
                 {
                     await command.ExecuteNonQueryAsync(ct);
@@ -65,7 +75,7 @@ internal static class DatabaseInitialization
                 catch (SqlException fileError) when (fileError.Errors.Cast<SqlError>().Any(error => error.Number == 5170))
                 {
                     throw new InvalidOperationException(
-                        "DBGSP_AnwaarBabjee is not accessible as a registered database, but a physical SQL database file already exists. " +
+                        $"{databaseName} is not accessible as a registered database, but a physical SQL database file already exists. " +
                         "Check sys.databases and sys.master_files on the same SQL Server instance. " +
                         "Preserve the MDF/LDF files and resolve their ownership before retrying. No files will be deleted or overwritten.", fileError);
                 }
@@ -108,6 +118,7 @@ internal static class DatabaseInitialization
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var settings = ConnectionSettings(db);
+        var databaseName = settings.InitialCatalog;
         // First-install migration must open a fresh connection, not reuse a cached
         // 4060 login failure from before CREATE DATABASE completed.
         settings.Pooling = false;
@@ -325,7 +336,7 @@ internal static class DatabaseInitialization
                 }
                 if (pending.Length == 0)
                 {
-                    Console.WriteLine("DBGSP_AnwaarBabjee is already up to date.");
+                    Console.WriteLine($"{databaseName} is already up to date.");
                     return;
                 }
 
@@ -339,7 +350,7 @@ internal static class DatabaseInitialization
                         throw new InvalidOperationException("SQL Server default backup directory is unavailable. Configure a valid server-side backup path before upgrading.");
                     var separator = directory.Contains('\\') ? '\\' : '/';
                     var backup = directory.TrimEnd('\\', '/') + separator +
-                        $"DBGSP_AnwaarBabjee_{DateTime.UtcNow:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.bak";
+                        $"{databaseName}_{DateTime.UtcNow:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.bak";
                     command.CommandTimeout = 1800;
                     var path = command.CreateParameter();
                     path.ParameterName = "@path";
@@ -347,7 +358,7 @@ internal static class DatabaseInitialization
                     command.Parameters.Add(path);
                     try
                     {
-                        command.CommandText = "BACKUP DATABASE [DBGSP_AnwaarBabjee] TO DISK=@path WITH COPY_ONLY, CHECKSUM, STOP_ON_ERROR;";
+                        command.CommandText = $"BACKUP DATABASE [{databaseName}] TO DISK=@path WITH COPY_ONLY, CHECKSUM, STOP_ON_ERROR;";
                         await command.ExecuteNonQueryAsync(ct);
                         command.CommandText = "RESTORE VERIFYONLY FROM DISK=@path WITH CHECKSUM, STOP_ON_ERROR;";
                         await command.ExecuteNonQueryAsync(ct);
@@ -361,7 +372,7 @@ internal static class DatabaseInitialization
                 }
                 Console.WriteLine("Applying reviewed migrations: " + string.Join(", ", pending));
                 await db.Database.MigrateAsync(ct);
-                Console.WriteLine("DBGSP_AnwaarBabjee upgrade completed.");
+                Console.WriteLine($"{databaseName} upgrade completed.");
             }
             finally
             {
