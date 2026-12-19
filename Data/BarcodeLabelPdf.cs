@@ -17,6 +17,22 @@ public static class BarcodeLabelPdf
     // The RDLC fits a 51 mm × 17 mm (3:1) barcode image into the content.
     public const decimal BarWidthRatio=51m/TemplateContentWidth;
     public const decimal BarHeightRatio=17m/TemplateContentHeight;
+    private const int RollMarginMm=1;
+
+    public static BarcodeLabelSize ApplyRollSettings(Product product,BarcodeLabelInput input,GeneralPreferences preferences)
+    {
+        input.WidthMm=preferences.LabelWidthMm;
+        input.HeightMm=preferences.LabelHeightMm;
+        input.MarginMm=RollMarginMm;
+        var ean=product.BarcodeFormat==BarcodeFormat.Ean13;
+        var minimumModule=ean?0.264m:0.25m;
+        var minimumBars=ean?18m:12m;
+        var modules=BarcodeNumbers.ModuleCount(product.Barcode??"",product.BarcodeFormat);
+        var lines=3+(input.ShowCompany?1:0)+(input.ShowArabic&&!string.IsNullOrWhiteSpace(product.ArabicName)?1:0);
+        var width=(int)Math.Ceiling(2*RollMarginMm + modules*minimumModule/BarWidthRatio);
+        var height=(int)Math.Ceiling(2*RollMarginMm + Math.Max(lines*3+minimumBars,minimumBars/BarHeightRatio));
+        return new(input.WidthMm,input.HeightMm,input.MarginMm,width,height);
+    }
     private static readonly string[] Code128Widths=
     [
         "212222","222122","222221","121223","121322","131222","122213","122312","132212","221213","221312",

@@ -27,6 +27,26 @@ Check(BarcodeLabelPdf.Modules("4006381333931",BarcodeFormat.Ean13)==new string('
     "00011010100111010111101111010001001011001101010100001010000101000010111010010000101100110101"+new string('0',11),"EAN-13 fixture");
 Check(BarcodeLabelPdf.Modules("A",BarcodeFormat.Code128)==new string('0',10)+Pattern("211214","111323","131123","2331112")+new string('0',10),"Code128 B fixture");
 Check(BarcodeLabelPdf.Modules("12",BarcodeFormat.Code128)==new string('0',10)+Pattern("211232","112232","122231","2331112")+new string('0',10),"Code128 C fixture");
+// AUTO_LABEL_SIZING_BEGIN
+var example=new Product{Barcode="4006381333931",BarcodeFormat=BarcodeFormat.Ean13,ArabicName="بطارية"};
+var input=new BarcodeLabelInput{WidthMm=120,HeightMm=100,MarginMm=5,ShowCompany=true,ShowArabic=true};
+var settings=new GeneralPreferences{LabelWidthMm=50,LabelHeightMm=30};
+var small=BarcodeLabelPdf.ApplyRollSettings(example,input,settings);
+Check(input.WidthMm==50 && input.HeightMm==30 && input.MarginMm==1,"Server replaces all submitted dimensions");
+Check(small.MinimumWidthMm==38 && small.MinimumHeightMm==43,"EAN-13 exact geometry for the static template");
+Check(!small.Fits,"Reject an undersized roll without stretching the label");
+settings.LabelWidthMm=small.MinimumWidthMm;settings.LabelHeightMm=small.MinimumHeightMm;
+Check(BarcodeLabelPdf.ApplyRollSettings(example,input,settings).Fits,"Exact required size accepted");
+settings.LabelWidthMm--;
+Check(!BarcodeLabelPdf.ApplyRollSettings(example,input,settings).Fits,"One mm too narrow rejected");
+settings.LabelWidthMm++;settings.LabelHeightMm--;
+Check(!BarcodeLabelPdf.ApplyRollSettings(example,input,settings).Fits,"One mm too short rejected");
+var ordinary=new Product{Barcode="BAT-001",BarcodeFormat=BarcodeFormat.Code128};
+settings.LabelWidthMm=50;settings.LabelHeightMm=30;
+Check(BarcodeLabelPdf.ApplyRollSettings(ordinary,input,settings).Fits,"Ordinary Code128 fits supported default roll");
+Check(new[]{"WidthMm","HeightMm","MarginMm"}.All(name => typeof(BarcodeLabelInput).GetProperty(name)!
+    .IsDefined(typeof(Microsoft.AspNetCore.Mvc.ModelBinding.BindNeverAttribute),false)),"Dimensions cannot bind from browser");
+// AUTO_LABEL_SIZING_END
 foreach(var (barcode,format,width,height,margin,copies) in new[]{
     ("4006381333931",BarcodeFormat.Ean13,60,45,1,2),
     ("BAT-001",BarcodeFormat.Code128,57,30,2,3),

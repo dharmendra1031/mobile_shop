@@ -219,9 +219,9 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
         var terminalId=HttpContext.Session.GetInt32("PosTerminalId");
         var defaultProfileId=terminalId.HasValue?await db.PosTerminals.AsNoTracking().Where(x=>x.BranchId==branch && x.Id==terminalId.Value && x.Active).Select(x=>x.BarcodeProfileId).SingleOrDefaultAsync(ct):null;
         var chosen=profiles.FirstOrDefault(x=>x.Id==defaultProfileId)??profiles.FirstOrDefault();
-        var input=new BarcodeLabelInput {ProductId=id,WidthMm=pref.LabelWidthMm,HeightMm=pref.LabelHeightMm,
-            ProfileId=chosen?.Id??0,Quantity=chosen?.Copies??1,ShowArabic=pref.ShowArabicName};
-        return View(new BarcodeLabelPage(product,input,profiles));
+        var input=new BarcodeLabelInput {ProductId=id,ProfileId=chosen?.Id??0,Quantity=chosen?.Copies??1,ShowArabic=pref.ShowArabicName};
+        var size=BarcodeLabelPdf.ApplyRollSettings(product,input,pref);
+        return View(new BarcodeLabelPage(product,input,profiles,size));
     }
 
     [HttpPost]
@@ -234,18 +234,12 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
         var profiles=await BarcodeProfiles(branch,ct);
         var profile=profiles.FirstOrDefault(x=>x.Id==input.ProfileId);
         if(profile==null) ModelState.AddModelError("",UiText.Pick("Select an active barcode print profile for this branch.","اختر ملف طباعة باركود نشطاً لهذا الفرع."));
-        var minModule=product.BarcodeFormat==BarcodeFormat.Ean13?0.264m:0.25m;
-        if((input.WidthMm-2*input.MarginMm)*BarcodeLabelPdf.BarWidthRatio < BarcodeNumbers.ModuleCount(barcode,product.BarcodeFormat)*minModule)
-            ModelState.AddModelError("",UiText.Pick("The barcode is too wide for this label. Increase label width or use a shorter barcode.","الباركود أعرض من الملصق. زد العرض أو استخدم باركود أقصر."));
-        var lines=3+(input.ShowCompany?1:0)+(input.ShowArabic&&!string.IsNullOrWhiteSpace(product.ArabicName)?1:0);
-        var minBarHeight=product.BarcodeFormat==BarcodeFormat.Ean13?18:12;
-        var contentHeight=input.HeightMm-2*input.MarginMm;
-        if(contentHeight < lines*3+minBarHeight || contentHeight*BarcodeLabelPdf.BarHeightRatio < minBarHeight)
-            ModelState.AddModelError("",UiText.Pick("Increase label height or hide optional text.","زد ارتفاع الملصق أو أخف النص الاختياري."));
-        var page=new BarcodeLabelPage(product,input,profiles);
-        if(!ModelState.IsValid || profile==null) return View(page);
-        var currency=input.ShowPrice?await db.GeneralPreferences.AsNoTracking().Where(x=>x.BranchId==branch)
-            .Select(x=>x.CurrencyLabel).SingleOrDefaultAsync(ct):null;
+        // Use the current branch settings again at print time. Never trust a client-supplied roll size.
+        var pref=await db.GeneralPreferences.AsNoTracking().SingleOrDefaultAsync(x=>x.BranchId==branch,ct)??new GeneralPreferences();
+        var size=BarcodeLabelPdf.ApplyRollSettings(product,input,pref);
+        var page=new BarcodeLabelPage(product,input,profiles,size);
+        if(!ModelState.IsValid || profile==null || !size.Fits) return View(page);
+        var currency=input.ShowPrice?pref.CurrencyLabel:null;
         var company=input.ShowCompany?(await branding.GetAsync(ct)).CompanyName:"";
         byte[] pdf;
         try { pdf=BarcodeLabelPdf.Render(product,input,company,currency??"KD"); }
