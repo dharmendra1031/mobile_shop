@@ -7,6 +7,10 @@
     @if(await Access.CanAsync("Reports","View")){<a class="button secondary" asp-controller="CostReports" asp-action="Valuation">@UiText.Pick("Stock valuation","تقييم المخزون")</a>}
     @if(await Access.CanAsync("Inventory","Add") && await Access.CanAsync("Inventory","Post"))
     {
+        @if(kind==StockKind.Opening)
+        {
+            <a class="button secondary" asp-action="OpeningStockExcel">@UiText.Pick("Excel upload","رفع ملف إكسل")</a>
+        }
         <a class="button primary" asp-action="Create" asp-route-kind="@kind">@(kind.HasValue?UiText.Pick("New","جديد")+" — "+StockText.Name(kind.Value):UiText.Pick("New stock voucher","سند مخزون جديد"))</a>
     }
 </div>

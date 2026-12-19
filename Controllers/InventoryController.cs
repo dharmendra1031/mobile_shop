@@ -8,8 +8,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Garage_spare_parts.Controllers;
 
 [Authorize]
-public class InventoryController(AppDbContext db, AccessControl access, StockPosting posting) : Controller
+public partial class InventoryController(AppDbContext db, AccessControl access, StockPosting posting) : Controller
 {
+    private AppDbContext Db => db;
     private int BranchId => HttpContext.Session.GetInt32("BranchId")!.Value;
 
 
@@ -128,8 +129,12 @@ public class InventoryController(AppDbContext db, AccessControl access, StockPos
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create(StockInput input,CancellationToken ct)
+    public async Task<IActionResult> Create(StockInput input,CancellationToken ct,int? previewBranchId=null)
     {
+        if(previewBranchId.HasValue && (previewBranchId.Value!=BranchId || input.Kind!=StockKind.Opening))
+            return Conflict(UiText.Pick("The branch or voucher type changed. Upload the workbook again.",
+                "تم تغيير الفرع أو نوع السند. أعد رفع الملف."));
+        ViewData["OpeningStockPreviewBranch"] = previewBranchId;
         if(input.Lines.Count>100) return BadRequest();
         var inbound=input.Kind is StockKind.Opening or StockKind.In or StockKind.AdjustmentIn;
         foreach(var line in input.Lines)

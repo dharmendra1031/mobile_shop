@@ -22,6 +22,10 @@
       data-cost-invalid="@UiText.Pick("Check quantity and unit cost (maximum 3 decimals and supported total).","تحقق من الكمية وتكلفة الوحدة (ثلاث منازل عشرية والحد المسموح).")">
     <div asp-validation-summary="All" class="validation"></div>
     <input asp-for="Token" type="hidden">
+    @if(ViewData["OpeningStockPreviewBranch"] is int previewBranchId)
+    {
+        <input type="hidden" name="previewBranchId" value="@previewBranchId">
+    }
     <div class="form-grid">
         <div class="field"><label asp-for="Kind">@UiText.Get("Type")</label><select asp-for="Kind">
             @foreach(var kind in Enum.GetValues<StockKind>().Where(k=>k!=StockKind.Reversal)){<option value="@((int)kind)">@StockText.Name(kind)</option>}

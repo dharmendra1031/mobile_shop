@@ -1,0 +1,71 @@
+@model OpeningStockExcelPage
+@inject Garage_spare_parts.Data.AccessControl Access
+@using System.Globalization
+@{
+    ViewData["Title"] = UiText.Pick("Opening Stock Excel Upload", "رفع الرصيد الافتتاحي من إكسل");
+    var culture = CultureInfo.InvariantCulture;
+}
+<div class="page-heading">
+    <h1>@ViewData["Title"]</h1>
+    <div class="transaction-actions">
+        <a class="button secondary" asp-action="History" asp-route-kind="Opening">@StockText.Name(StockKind.Opening)</a>
+        <a class="button secondary" asp-action="OpeningStockTemplate">@UiText.Pick("Download Excel template", "تحميل قالب إكسل")</a>
+    </div>
+</div>
+<section class="form-panel">
+    <p><strong>@UiText.Pick("Branch:", "الفرع:")</strong> @(await Access.CurrentBranchAsync())</p>
+    <p>@UiText.Pick("Use existing product codes, up to 100 rows. Leave UnitCost blank if unknown. Upload is a preview only; it does not post stock.",
+        "استخدم رموز الأصناف الموجودة، بحد أقصى 100 صف. اترك تكلفة الوحدة فارغة إذا لم تكن معروفة. الرفع للمعاينة فقط ولا يرحّل المخزون.")</p>
+    @if(Model.Errors.Count > 0)
+    {
+        <ul class="validation" role="alert">
+            @foreach(var error in Model.Errors){<li>@error</li>}
+        </ul>
+    }
+    <form asp-action="OpeningStockExcel" method="post" enctype="multipart/form-data" class="transaction-actions">
+        <div class="field">
+            <label for="workbook">@UiText.Pick("Excel workbook (.xlsx)", "ملف إكسل (.xlsx)")</label>
+            <input id="workbook" type="file" name="workbook" accept=".xlsx" required />
+        </div>
+        <button class="button secondary" type="submit">@UiText.Pick("Upload and preview", "رفع ومعاينة")</button>
+    </form>
+</section>
+@if(Model.Rows.Count > 0)
+{
+    <section class="form-panel">
+        <h2>@UiText.Pick("Preview: nothing has been posted", "معاينة: لم يتم ترحيل أي مخزون")</h2>
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead><tr>
+                    <th>@UiText.Get("Code")</th><th>@UiText.Get("Product")</th><th>@UiText.Get("Unit")</th>
+                    <th>@UiText.Pick("Quantity", "الكمية")</th><th>@UiText.Pick("Unit cost (KD)", "تكلفة الوحدة (د.ك)")</th>
+                </tr></thead>
+                <tbody>
+                @foreach(var row in Model.Rows)
+                {
+                    <tr><td dir="ltr">@row.Code</td><td>@row.Product</td><td>@row.Unit</td>
+                        <td dir="ltr">@row.Quantity.ToString("0.000", culture)</td>
+                        <td dir="ltr">@(row.UnitCost?.ToString("0.000", culture) ?? "—")</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <form asp-action="Create" method="post" class="transaction-actions">
+            <input type="hidden" name="Kind" value="@((int)StockKind.Opening)" />
+            <input type="hidden" name="Token" value="@Model.Token" />
+            <input type="hidden" name="previewBranchId" value="@Model.BranchId" />
+            @for(var i = 0; i < Model.Rows.Count; i++)
+            {
+                var row = Model.Rows[i];
+                <input type="hidden" name="Lines[@i].ProductId" value="@row.ProductId" />
+                <input type="hidden" name="Lines[@i].Quantity" value="@row.Quantity.ToString("0.000", culture)" />
+                <input type="hidden" name="Lines[@i].UnitCost" value="@(row.UnitCost?.ToString("0.000", culture))" />
+            }
+            <div class="field">
+                <label for="opening-excel-note">@UiText.Pick("Reason / notes", "السبب / الملاحظات")</label>
+                <input id="opening-excel-note" name="Note" required maxlength="250" value="@UiText.Pick("Opening stock Excel import", "استيراد الرصيد الافتتاحي من إكسل")" />
+            </div>
+            <button class="button primary" type="submit">@UiText.Pick("Confirm and post opening stock", "تأكيد وترحيل الرصيد الافتتاحي")</button>
+        </form>
+    </section>
+}
