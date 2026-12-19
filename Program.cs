@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Localization;
 
 var initializeDevelopment = args.Contains("--initialize-development");
 var upgradeDatabase = args.Contains("--upgrade-database");
+var createAdmin = args.Contains("--create-admin");
 var builder = WebApplication.CreateBuilder(args.Where(x => x is not ("--create-admin" or "--initialize-development" or "--upgrade-database")).ToArray());
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddLocalization();
@@ -44,7 +45,24 @@ builder.Services.AddControllersWithViews(options =>
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(
     builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Configure ConnectionStrings:DefaultConnection.")));
-builder.Services.AddIdentity<AppUser, IdentityRole<int>>(options => options.User.RequireUniqueEmail = false).AddEntityFrameworkStores<AppDbContext>().AddUserStore<DirectRoleUserStore>().AddRoleStore<DirectPermissionRoleStore>().AddDefaultTokenProviders()
+var numericAdminBootstrap = createAdmin && !initializeDevelopment && !upgradeDatabase &&
+    builder.Configuration["Admin:Password"] is { Length: > 0 } adminPassword &&
+    adminPassword.All(char.IsAsciiDigit);
+
+builder.Services.AddIdentity<AppUser, IdentityRole<int>>(options =>
+{
+    options.User.RequireUniqueEmail = false;
+    // Only the one-shot admin command accepts long numeric passwords.
+    if (numericAdminBootstrap)
+    {
+        options.Password.RequiredLength = 20;
+        options.Password.RequiredUniqueChars = 6;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Password.RequireDigit = true;
+    }
+}).AddEntityFrameworkStores<AppDbContext>().AddUserStore<DirectRoleUserStore>().AddRoleStore<DirectPermissionRoleStore>().AddDefaultTokenProviders()
     .AddClaimsPrincipalFactory<RolePrincipalFactory>();
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -58,7 +76,7 @@ var app = builder.Build();
 // Create only the confirmed missing database; never reset existing data.
 if (upgradeDatabase)
 {
-    if (initializeDevelopment || args.Contains("--create-admin"))
+    if (initializeDevelopment || createAdmin)
         throw new InvalidOperationException("Run the database upgrade and initialization commands separately.");
     await DatabaseInitialization.EnsureDatabaseAsync(app.Services, false, app.Lifetime.ApplicationStopping);
     await DatabaseInitialization.UpgradeAsync(app.Services, app.Lifetime.ApplicationStopping);
@@ -71,7 +89,7 @@ if (initializeDevelopment)
     await DevelopmentSetup.InitializeAsync(app.Services, app.Configuration);
     return;
 }
-if (args.Contains("--create-admin"))
+if (createAdmin)
 {
     await AdminSetup.CreateAsync(app.Services, app.Configuration);
     return;
