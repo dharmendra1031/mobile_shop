@@ -51,7 +51,12 @@ else if(!Model.Invoice.JobCardId.HasValue && (await Access.SettingsAsync())!.Spa
             </form>
         }
         </div>
-        @if(choices.Count==0){<p class="validation" role="alert">@UiText.Pick("No print profile. Ask the administrator.","لا يوجد ملف طباعة. راجع المدير.")</p>}
+        @if(ViewData["MissingRequestedA4"] is true)
+        {
+            <p class="validation" role="alert">@UiText.Pick("Invoice saved. No active A4 profile; configure it and print this same invoice.",
+                "تم حفظ الفاتورة. لا يوجد ملف A4 نشط؛ اضبطه وأعد طباعة هذه الفاتورة نفسها.")</p>
+        }
+        else if(choices.Count==0){<p class="validation" role="alert">@UiText.Pick("No print profile. Ask the administrator.","لا يوجد ملف طباعة. راجع المدير.")</p>}
         <p id="invoice-print-status" role="status" hidden data-requested="@UiText.Pick("PDF requested. Click Print / PDF again if it did not open.","تم طلب PDF. أعد الضغط على الطباعة إذا لم يفتح.")"></p>
     </section>
 }

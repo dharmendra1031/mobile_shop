@@ -543,9 +543,17 @@
     }
     for(const row of lines.children)if(product(row).value&&product(row).value!=="0")loadRate(row);
     sync();
-    if(customerMode){
-        const customer=document.getElementById("CustomerId");
-        const account=document.getElementById("pos-customer-account");
+    const batteryReceipt=document.getElementById("pos-old-battery-form");
+    batteryReceipt?.addEventListener("submit",event=>{
+        if([...lines.children].some(row=>{const id=product(row).value;return id && id!=="0";})){
+            event.preventDefault();
+            showError(batteryReceipt.dataset.activeCart);
+            error.scrollIntoView?.({block:"nearest"});
+        }
+    });
+    const customer=document.getElementById("CustomerId");
+    const account=document.getElementById("pos-customer-account");
+    if(!barcodeMode){
         if(customer && account){
             const amountLabel=document.getElementById("pos-customer-outstanding"),retry=document.getElementById("pos-customer-account-retry");
             const links=[...account.querySelectorAll("[data-customer-account-link]")];
@@ -568,7 +576,7 @@
             }
             window.jQuery(customer).on("change",refreshAccount);retry.addEventListener("click",refreshAccount);refreshAccount();
         }
-        if(customer && !customer.value){
+        if(customerMode && customer && !customer.value){
             const selection=customer.nextElementSibling?.querySelector(".select2-selection");
             (selection||customer).focus();
         }

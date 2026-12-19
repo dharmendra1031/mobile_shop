@@ -1,7 +1,27 @@
 @model SaleEditor
 @inject Garage_spare_parts.Data.AccessControl Access
-@{var mode=ViewData["PosMode"] as string;var customerMode=mode=="customer";var barcodeMode=mode=="barcode";ViewData["Title"]=customerMode?UiText.Pick("Customer Sale","بيع للعميل"):barcodeMode?UiText.Pick("Barcode Scan","مسح الباركود"):UiText.Pick("Counter POS","مبيعات نقطة البيع");var input=Model.Input;var culture=System.Globalization.CultureInfo.InvariantCulture;var canViewSales=await Access.CanAsync("Sales","View");var canViewCustomerAccounts=customerMode && await Access.CanAsync("CustomerAccounts","View");}
-@if(ViewData["SavedInvoiceId"] is int savedId){<p class="notice" role="status">@UiText.Pick("Invoice saved. Ready for the next sale.","تم حفظ الفاتورة. جاهز للبيع التالي.") <a asp-action="Details" asp-route-id="@savedId" asp-route-print="@(ViewData["SavedPrint"] is true)" target="_blank" rel="noopener">@UiText.Pick("Open saved invoice","فتح الفاتورة المحفوظة")</a></p>}
+@{var mode=ViewData["PosMode"] as string;var customerMode=mode=="customer";var barcodeMode=mode=="barcode";ViewData["Title"]=customerMode?UiText.Pick("Customer Sale","بيع للعميل"):barcodeMode?UiText.Pick("Barcode Scan","مسح الباركود"):UiText.Pick("Counter POS","مبيعات نقطة البيع");var input=Model.Input;var culture=System.Globalization.CultureInfo.InvariantCulture;var canViewSales=await Access.CanAsync("Sales","View");var canPrint=await Access.CanAsync("Sales","Print");var counterA4=!barcodeMode && !input.CorrectsInvoiceId.HasValue;var canViewCustomerAccounts=!barcodeMode && Model.Settings.Customer && await Access.CanAsync("CustomerAccounts","View");}
+@if(ViewData["SavedInvoiceId"] is int savedId)
+{
+    <p class="notice" role="status">
+        @UiText.Pick("Invoice saved. Ready for the next sale.", "تم حفظ الفاتورة. جاهز للبيع التالي.")
+        @if(canViewSales)
+        {
+            <a asp-action="Details" asp-route-id="@savedId" asp-route-print="@(ViewData["SavedPrint"] is true)" asp-route-a4="@(ViewData["SavedA4"] is true)" target="_blank" rel="noopener">@UiText.Pick("Open saved invoice", "فتح الفاتورة المحفوظة")</a>
+        }
+    </p>
+    @if(TempData["CoreError"] is string coreError){<p class="validation" role="alert">@coreError</p>}
+    @if(TempData["PosCoreSaved"] is true){<p class="notice" role="status">@UiText.Pick("Old battery receipt recorded.", "تم تسجيل استلام البطارية القديمة.")</p>}
+    @if(ViewData["RetailBatterySources"] is List<RetailCoreSource> {Count:>0} sources)
+    {
+        <details class="form-panel">
+            <summary>@UiText.Pick("Old battery received? (Optional)", "هل تم استلام بطارية قديمة؟ (اختياري)")</summary>
+            <p>@UiText.Pick("Only record batteries actually received. This does not change the invoice or sellable stock.",
+                "سجل البطاريات المستلمة فعلياً فقط. هذا لا يغير الفاتورة أو المخزون القابل للبيع.")</p>
+            <partial name="_RetailBatteryReceipt" model="new RetailBatteryReceiptForm(savedId,sources,true)" />
+        </details>
+    }
+}
 <form asp-action="Create" asp-route-mode="@mode" method="post" class="form-panel transaction-workspace" data-enter-next id="sales-form" data-item-url="@Url.Action("Item")"
     data-save-error="@(input.CorrectsInvoiceId.HasValue?UiText.Pick("Unable to confirm correction. Check sales history and reconcile actual funds before retrying. Do not refund twice.","تعذر تأكيد التصحيح. تحقق من سجل المبيعات وطابق المبالغ الفعلية قبل المحاولة. لا ترد المبلغ مرتين."):UiText.Pick("Unable to confirm invoice posting. Check sales history before retrying; your cart is retained.","تعذر تأكيد ترحيل الفاتورة. راجع سجل المبيعات قبل إعادة المحاولة؛ تم الاحتفاظ بالسلة."))"
     data-error="@UiText.Pick("Item unavailable or invalid amounts. Check the invoice.","الصنف غير متاح أو المبالغ غير صالحة. تحقق من الفاتورة.")"
@@ -87,7 +107,7 @@
                 </details>
             }
             @if(Model.Settings.Customer){<partial name="_ReferenceField" model='new ReferenceField("CustomerId",UiText.Pick("Customer name / mobile","اسم العميل / الجوال"),"SalesCustomer",input.CustomerId,Model.RequireCustomer)' />}
-            @if(canViewCustomerAccounts){<div class="pos-customer-account" id="pos-customer-account" hidden data-url="@Url.Action("PosCustomerAccount")" data-ledger="@Url.Action("Ledger")" data-accounts="@Url.Action("Accounts")" data-history="@Url.Action("Index")" data-loading="@UiText.Pick("Loading…","جار التحميل…")" data-error="@UiText.Pick("Unable to load balance. Try again.","تعذر تحميل الرصيد. حاول مرة أخرى.")">
+            @if(canViewCustomerAccounts){<div class="pos-customer-account" id="pos-customer-account" hidden data-url="@Url.Action("PosCustomerAccount")" data-ledger="@Url.Action("Ledger")" data-accounts="@Url.Action("Accounts")" data-history="@Url.Action("Index",new{workflow="customer"})" data-loading="@UiText.Pick("Loading…","جار التحميل…")" data-error="@UiText.Pick("Unable to load balance. Try again.","تعذر تحميل الرصيد. حاول مرة أخرى.")">
                 <div><strong>@UiText.Pick("Previous outstanding (KD)","المستحقات السابقة (د.ك)")</strong><p id="pos-customer-outstanding" aria-live="polite">—</p></div>
                 <div class="pos-account-links"><a data-customer-account-link="ledger" class="button secondary" target="_blank" rel="noopener">@UiText.Pick("Customer ledger","كشف حساب العميل")</a><a data-customer-account-link="accounts" class="button secondary" target="_blank" rel="noopener">@UiText.Pick("Outstanding invoices","الفواتير المستحقة")</a>@if(canViewSales && await Access.CanAsync("Customers","View")){<a data-customer-account-link="history" class="button secondary" target="_blank" rel="noopener">@UiText.Pick("Invoice history","سجل الفواتير")</a>}</div>
                 <button type="button" id="pos-customer-account-retry" class="button secondary" hidden>@UiText.Pick("Retry","إعادة المحاولة")</button>
@@ -151,8 +171,8 @@
     </div>
 
     <div class="form-actions transaction-actions">
-        <button type="submit" class="button primary" id="sale-save" disabled data-sale-submit>@(input.CorrectsInvoiceId.HasValue?UiText.Pick("Save correction","حفظ التصحيح"):UiText.Pick("Save invoice","حفظ الفاتورة"))</button>
-        @if(await Access.CanAsync("Sales","Print")){<button type="submit" class="button secondary" name="print" value="true" id="sale-save-print" disabled data-sale-submit>@UiText.Pick("Save & print","حفظ وطباعة")</button>}
+        <button type="submit" class="button @(counterA4 && canPrint?"secondary":"primary")" id="sale-save" disabled data-sale-submit>@(input.CorrectsInvoiceId.HasValue?UiText.Pick("Save correction","حفظ التصحيح"):UiText.Pick("Save invoice","حفظ الفاتورة"))</button>
+        @if(canPrint){<button type="submit" class="button @(counterA4?"primary":"secondary")" name="print" value="true" id="sale-save-print" disabled data-sale-submit>@(counterA4?UiText.Pick("Save & print A4","حفظ وطباعة A4"):UiText.Pick("Save & print","حفظ وطباعة"))</button>}
         <a class="button secondary" asp-action="Index">@UiText.Get("Cancel")</a>
     </div>
     </section>

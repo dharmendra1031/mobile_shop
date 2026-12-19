@@ -79,11 +79,21 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
     }
 
     [HttpGet]
-    public async Task<IActionResult> Create(CancellationToken ct,int? savedId=null,bool savedPrint=false,string? mode=null)
+    public async Task<IActionResult> Create(CancellationToken ct,int? savedId=null,bool savedPrint=false,string? mode=null,bool savedA4=false)
     {
         if(!await SetPosMode(mode))return BadRequest();
         if(savedId is >0 && await Invoices().AnyAsync(x=>x.Id==savedId.Value && !x.JobCardId.HasValue,ct))
-        { ViewData["SavedInvoiceId"]=savedId.Value; ViewData["SavedPrint"]=savedPrint && await access.CanAsync("Sales","Print"); }
+        {
+            ViewData["SavedInvoiceId"]=savedId.Value;
+            ViewData["SavedPrint"]=savedPrint && await access.CanAsync("Sales","Print");
+            ViewData["SavedA4"]=savedA4 && ViewData["SavedPrint"] is true;
+            if(mode!="barcode" && await access.CanAsync("Sales","View"))
+            {
+                var sources=await RetailBatterySources.ForInvoice(db,BranchId,savedId.Value)
+                    .OrderBy(x=>x.LineId).Take(100).ToListAsync(ct);
+                ViewData["RetailBatterySources"]=sources.Where(x=>x.Remaining>=1).ToList();
+            }
+        }
         var input=new SaleInput {Token=Guid.NewGuid()};
         var editor=await Editor(input,ct);
         var remembered=HttpContext.Session.GetInt32("PosTerminalId");
@@ -132,8 +142,10 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
                 Param("@CorrectionReason",SqlDbType.NVarChar,input.CorrectionReason?.Trim(),250),Amount("@OriginalNetTotal",input.OriginalNetTotal),Amount("@OriginalPaid",input.OriginalPaid),Param("@CorrectionConfirmed",SqlDbType.Bit,input.CorrectionConfirmed),Param("@CorrectionRefunds",SqlDbType.NVarChar,input.CorrectsInvoiceId.HasValue?JsonSerializer.Serialize(input.OriginalRefunds):null,-1));
             HttpContext.Session.SetInt32("PosTerminalId",input.TerminalId);
             TempData["NewInvoicePrint"]=id;
-            if(ajax) return Json(new {id,invoiceUrl=Url.Action(nameof(Details),new {id,print}),nextUrl=Url.Action(nameof(Create),new {savedId=id,savedPrint=print,mode})});
-            return RedirectToAction(nameof(Details),new {id,print});
+            var requestA4=print && mode!="barcode" && !input.CorrectsInvoiceId.HasValue;
+            if(ajax) return Json(new {id,invoiceUrl=Url.Action(nameof(Details),new {id,print,a4=requestA4}),
+                nextUrl=Url.Action(nameof(Create),new {savedId=id,savedPrint=print,mode,savedA4=requestA4})});
+            return RedirectToAction(nameof(Details),new {id,print,a4=requestA4});
         }
         catch(SqlException ex) when(ex.Number is >=51700 and <=51712 or >=51900 and <=51910 or >=51000 and <=51012 or 1205 or 1222 or 2601 or 2627 or 8115)
         {
@@ -263,7 +275,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         return Json(new {item.Id,item.Text,item.Unit,item.Barcode,Rate=item.Rate.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture),Available=available});
     }
     [HttpGet]
-    public async Task<IActionResult> Details(int id,bool print=false,CancellationToken ct=default)
+    public async Task<IActionResult> Details(int id,bool print=false,CancellationToken ct=default,bool a4=false)
     {
         var model=await LoadAsync(id,ct);
         if(model==null) return NotFound();
@@ -276,14 +288,16 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
             var profiles=await Profiles(ct);
             var terminal=await db.PosTerminals.AsNoTracking().SingleOrDefaultAsync(x=>x.BranchId==BranchId && x.Code==model.Invoice.Terminal && x.Active,ct);
             var configured=profiles.FirstOrDefault(p=>p.Id==terminal?.InvoiceProfileId);
-            var a4=profiles.FirstOrDefault(p=>p.Id==terminal?.A4ProfileId && p.Kind==PrintKind.A4)
+            var a4Profile=profiles.FirstOrDefault(p=>p.Id==terminal?.A4ProfileId && p.Kind==PrintKind.A4)
                 ??profiles.FirstOrDefault(p=>p.Kind==PrintKind.A4);
             var receipt=profiles.FirstOrDefault(p=>p.Id==terminal?.ReceiptProfileId && (p.Kind==PrintKind.Thermal58 || p.Kind==PrintKind.Thermal80))
                 ??profiles.FirstOrDefault(p=>p.Kind==PrintKind.Thermal58 || p.Kind==PrintKind.Thermal80);
-            var chosen=configured??(terminal?.PreferReceipt==true?receipt??a4:a4??receipt);
+            var explicitA4=print && a4;
+            var chosen=explicitA4?a4Profile:configured??(terminal?.PreferReceipt==true?receipt??a4Profile:a4Profile??receipt);
+            ViewData["MissingRequestedA4"]=explicitA4 && a4Profile is null;
             ViewData["InvoiceProfiles"]=profiles;
             ViewData["DefaultProfileId"]=chosen?.Id??0;
-            ViewData["A4PrintProfile"]=a4;
+            ViewData["A4PrintProfile"]=a4Profile;
             ViewData["ReceiptPrintProfile"]=receipt;
             ViewData["DefaultLandscape"]=terminal?.A4Landscape==true;
             // Save & print explicitly requests a preview. Automatic preview on ordinary Save

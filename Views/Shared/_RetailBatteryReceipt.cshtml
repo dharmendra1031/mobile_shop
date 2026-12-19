@@ -1,0 +1,12 @@
+@model RetailBatteryReceiptForm
+<form asp-controller="BatteryCores" asp-action="RetailRecord" method="post" class="form-grid" id="@(Model.ReturnToPos?"pos-old-battery-form":null)"
+      data-active-cart="@UiText.Pick("Finish the current cart first. You can record this old battery from its saved invoice later.", "أكمل السلة الحالية أولاً. يمكنك تسجيل البطارية القديمة من فاتورتها المحفوظة لاحقاً.")" data-enter-next>
+<input type="hidden" name="Action" value="1"><input type="hidden" name="InvoiceId" value="@Model.InvoiceId"><input type="hidden" name="Token" value="@Guid.NewGuid()">
+@if(Model.ReturnToPos){<input type="hidden" name="returnToPos" value="true">}
+<div class="field"><label>@UiText.Get("Product")<select name="LineId" required><option value="">@UiText.Get("Select")</option>@foreach(var x in Model.Sources){<option value="@x.LineId">@x.Product — @UiText.Pick("Remaining","المتبقي") @x.Remaining.ToString("N3")</option>}</select></label></div>
+<div class="field"><label>@UiText.Pick("Physical identity / batch tag","الهوية أو وسم الدفعة")<input name="Identity" maxlength="150" required></label></div>
+<div class="field"><label>@UiText.Get("Quantity")<input name="Quantity" type="number" min="1" max="100" step="1" required></label></div>
+<div class="field"><label>@UiText.Pick("Custody location","مكان الحيازة")<input name="Location" maxlength="250" required></label></div>
+<div class="field"><label>@UiText.Get("Notes")<textarea name="Note" maxlength="500" required></textarea></label></div>
+<label class="check-field"><input type="checkbox" name="Confirmed" value="true" required>@UiText.Pick("Physically received outside sellable stock","استلمت فعلياً خارج المخزون القابل للبيع")</label>
+<div><button class="button primary" type="submit">@UiText.Get("Save")</button></div></form>

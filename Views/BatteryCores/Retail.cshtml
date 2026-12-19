@@ -8,15 +8,7 @@
 <h2>@UiText.Pick("Receive old battery","استلام بطارية قديمة")</h2>
 @if(!Model.Sources.Any(x=>x.Remaining>=1)){<p>@UiText.Pick("No eligible remaining battery quantity. Check product eligibility.","لا توجد كمية بطارية مؤهلة متبقية. تحقق من أهلية الصنف.")</p>}
 else{
-<form asp-action="RetailRecord" method="post" class="form-grid" data-enter-next>
-<input type="hidden" name="Action" value="1"><input type="hidden" name="InvoiceId" value="@Model.InvoiceId"><input type="hidden" name="Token" value="@Guid.NewGuid()">
-<div class="field"><label>@UiText.Get("Product")<select name="LineId" required><option value="">@UiText.Get("Select")</option>@foreach(var x in Model.Sources.Where(x=>x.Remaining>=1)){<option value="@x.LineId">@x.Product — @UiText.Pick("Remaining","المتبقي") @x.Remaining.ToString("N3")</option>}</select></label></div>
-<div class="field"><label>@UiText.Pick("Physical identity / batch tag","الهوية أو وسم الدفعة")<input name="Identity" maxlength="150" required></label></div>
-<div class="field"><label>@UiText.Get("Quantity")<input name="Quantity" type="number" min="1" max="100" step="1" required></label></div>
-<div class="field"><label>@UiText.Pick("Custody location","مكان الحيازة")<input name="Location" maxlength="250" required></label></div>
-<div class="field"><label>@UiText.Get("Notes")<textarea name="Note" maxlength="500" required></textarea></label></div>
-<label class="check-field"><input type="checkbox" name="Confirmed" value="true" required>@UiText.Pick("Physically received outside sellable stock","استلمت فعلياً خارج المخزون القابل للبيع")</label>
-<div><button class="button primary" type="submit">@UiText.Get("Save")</button></div></form>
+<partial name="_RetailBatteryReceipt" model="new RetailBatteryReceiptForm(Model.InvoiceId.Value,Model.Sources.Where(x=>x.Remaining>=1).ToList(),false)" />
 }}
 <form method="get" class="form-grid" data-enter-next><input type="hidden" name="invoiceId" value="@Model.InvoiceId">
 <div class="field"><label>@UiText.Get("Search")<input name="q" value="@Model.Search" maxlength="150"></label></div>

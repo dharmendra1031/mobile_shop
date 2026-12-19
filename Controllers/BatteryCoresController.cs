@@ -76,15 +76,8 @@ public sealed class BatteryCoresController(AppDbContext db,AccessControl access)
         if(invoiceId.HasValue)
         {
             if(!await db.Database.SqlQuery<int>($"SELECT Id AS [Value] FROM dbo.SalesInvoices WHERE Id={invoiceId} AND BranchId={BranchId} AND JobCardId IS NULL").AnyAsync(ct))return NotFound();
-            sources=await db.Database.SqlQuery<RetailCoreSource>($"""
-                SELECT l.Id LineId,l.ProductCode+N' — '+l.ProductName Product,l.Quantity Sold,
-                 CONVERT(decimal(28,3),COALESCE(r.Qty,0)) Returned,CONVERT(decimal(28,3),COALESCE(c.Qty,0)) Received
-                FROM dbo.SalesLines l JOIN dbo.SalesInvoices i ON i.Id=l.InvoiceId JOIN dbo.Products p ON p.Id=l.ProductId
-                JOIN dbo.Lookups u ON u.Id=l.UnitId
-                OUTER APPLY(SELECT SUM(Quantity) Qty FROM dbo.SalesReturnLines WHERE LineId=l.Id) r
-                OUTER APPLY(SELECT SUM(CONVERT(decimal(28,3),Quantity)) Qty FROM dbo.BatteryCores WHERE RetailLineId=l.Id) c
-                WHERE i.Id={invoiceId} AND i.BranchId={BranchId} AND i.JobCardId IS NULL AND p.BatteryCoreEligible=1 AND u.Code=N'PCS'
-                """).OrderBy(x=>x.LineId).Take(1001).ToListAsync(ct);
+            sources=await RetailBatterySources.ForInvoice(db,BranchId,invoiceId.Value)
+                .OrderBy(x=>x.LineId).Take(1001).ToListAsync(ct);
             if(sources.Count>1000)return BadRequest();
         }
         var query=db.Database.SqlQuery<RetailCoreRow>($"""
@@ -114,7 +107,7 @@ public sealed class BatteryCoresController(AppDbContext db,AccessControl access)
         return View(new RetailCorePage(invoiceId,q,state,page,rows.Count>10,sources,rows.Take(10).ToList()));
     }
     [HttpPost,ValidateAntiForgeryToken]
-    public async Task<IActionResult> RetailRecord(RetailCoreInput input,CancellationToken ct)
+    public async Task<IActionResult> RetailRecord(RetailCoreInput input,CancellationToken ct,bool returnToPos=false)
     {
         if(!await RetailAllowed()||!await access.CanAsync("Sales",input.Action==1?"Add":"Reverse"))return Forbid();
         if(!ModelState.IsValid||!input.Confirmed||string.IsNullOrWhiteSpace(input.Note)||
@@ -127,9 +120,12 @@ public sealed class BatteryCoresController(AppDbContext db,AccessControl access)
                 EXEC dbo.RecordRetailBatteryCore @BranchId={BranchId},@UserId={access.UserId!.Value},@Action={input.Action},@Note={input.Note},
                  @Id={input.Id},@Version={input.Version},@LineId={input.LineId},@Identity={input.Identity},@Quantity={input.Quantity},@Location={input.Location},@Token={input.Token}
                 """,ct);
+            if(returnToPos && input.Action==1) TempData["PosCoreSaved"]=true;
         }
         catch(SqlException e) when(e.Number is >=52200 and <=52204 or 2601 or 2627 or 1205 or 1222)
         {TempData["CoreError"]=UiText.Pick("Core not changed. Check invoice, remaining quantity, physical identity and custody status.","لم يتغير السجل. تحقق من الفاتورة والكمية والهوية والحيازة.");}
+        if(returnToPos && input.Action==1 && await access.CanAsync("Sales","Post"))
+            return RedirectToAction("Create","Sales",new{savedId=input.InvoiceId});
         return RedirectToAction(nameof(Retail),new{invoiceId=input.InvoiceId});
     }
     [HttpGet]

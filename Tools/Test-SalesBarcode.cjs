@@ -1,6 +1,6 @@
 // Asynchronous barcode lookup regression against production sales.js. No database.
 async function run(source) {
-    function setup(stockCheck=false,cashTracking=false,mode="",accountTracking=false) {
+    function setup(stockCheck=false,cashTracking=false,mode="",accountTracking=false,batteryTracking=false) {
         const scan={value:"",focus(){},addEventListener(n,fn){this[n]=fn;}};
         const button={disabled:false,addEventListener(n,fn){this[n]=fn;}}; // Catalogue retry, not barcode submit.
         const error={hidden:true};
@@ -21,6 +21,7 @@ async function run(source) {
         Object.assign(els,{"sale-catalog":catalog,"sale-catalog-grid":grid,"sale-catalog-status":{},
             "sale-catalog-prev":pageButton(),"sale-catalog-next":pageButton(),"sale-catalog-page":{}});
         if(cashTracking)Object.assign(els,{"cash-received-0":{value:""},"sale-received-summary":{},"sale-change-summary":{},"sale-received-value":{},"sale-change-value":{}});
+        if(batteryTracking)els["pos-old-battery-form"]={dataset:{activeCart:"Finish the current cart"},addEventListener(n,fn){this[n]=fn;}};
         const requests=[],accountRequests=[];let catalogRequests=0;
         const accountLink={dataset:{customerAccountLink:"ledger"},removeAttribute(){delete this.href;}};
         if(accountTracking)Object.assign(els,{"CustomerId":customer,"pos-customer-account":{dataset:{url:"/Sales/PosCustomerAccount",ledger:"/Sales/Ledger",loading:"Loading",error:"Account error"},querySelectorAll:()=>[accountLink]},"pos-customer-outstanding":{},"pos-customer-account-retry":{addEventListener(n,fn){this[n]=fn;}}});
@@ -61,6 +62,25 @@ async function run(source) {
         },
         "barcode-only mode rejects empty barcode without lookup":async()=>{
             const s=setup(false,false,"barcode");s.enter();await s.flush();eq(s.requests.length,0);eq(s.error.textContent,"Barcode not found.");
+        },
+        "Old battery form cannot wipe a new active cart":async()=>{
+            const s=setup(false,false,"",false,true),battery=s.els["pos-old-battery-form"];
+            let prevented=false;
+            battery.submit({preventDefault(){prevented=true;}});eq(prevented,false);
+            s.scan.value="A";s.enter();s.complete(0);await s.flush();
+            battery.submit({preventDefault(){prevented=true;}});eq(prevented,true);
+            eq(s.error.textContent,"Finish the current cart");
+            eq(s.els["sale-total"].value,"5.000");
+        },
+        "Counter POS shows customer balance without adding it to this sale":async()=>{
+            const s=setup(false,false,"",true);
+            s.scan.value="A";s.enter();s.complete(0);await s.flush();
+            s.accountRequests[0].resolve({ok:true,json:async()=>({customerId:1,outstanding:"99.000"})});await s.flush();
+            eq(s.els["pos-customer-outstanding"].textContent,"99.000");
+            eq(s.els["sale-total"].value,"5.000");eq(s.els["sale-due"].textContent,"5.000");
+        },
+        "barcode-only checkout does not load a customer account panel":async()=>{
+            const s=setup(false,false,"barcode",true);eq(s.accountRequests.length,0);
         },
         "customer account ignores outdated responses and clears old links":async()=>{
             const s=setup(false,false,"customer",true);eq(s.accountRequests[0].id,"1");s.customer.value="2";s.customer.change();eq(s.accountRequests[1].id,"2");
