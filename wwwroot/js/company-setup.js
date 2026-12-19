@@ -2,12 +2,15 @@
     const input = document.getElementById("logo"), preview = document.getElementById("company-logo-preview");
     const status = document.getElementById("logo-status"), form = input.form;
     const remove = form.elements.namedItem("removeLogo");
-    const savedSrc = preview.src;
+    const savedSrc = preview.getAttribute("src");
     let generation = 0, busy = false, previewUrl;
     const show = blob => {
         if (previewUrl) URL.revokeObjectURL(previewUrl);
         previewUrl = blob ? URL.createObjectURL(blob) : null;
-        preview.src = previewUrl || savedSrc;
+        const source = previewUrl || (!remove?.checked && savedSrc);
+        preview.parentElement.hidden = !source;
+        if (source) preview.src = source;
+        else preview.removeAttribute("src");
     };
     const setBusy = value => {
         busy = value;
@@ -50,7 +53,7 @@
         finally { bitmap?.close(); if (token === generation) setBusy(false); }
     });
     remove?.addEventListener("change", () => {
-        if (!remove.checked) return;
+        if (!remove.checked) { show(null); return; }
         ++generation; input.value = ""; input.setCustomValidity(""); status.textContent = ""; setBusy(false); show(null);
     });
     form.addEventListener("submit", event => { if (busy || !input.checkValidity()) { event.preventDefault(); event.stopImmediatePropagation(); } }, true);

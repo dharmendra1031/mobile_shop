@@ -317,12 +317,16 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
             TempData["SalesError"]=UiText.Pick("Print profile unavailable or incompatible. Select an active profile and retry from this invoice.","ملف الطباعة غير متاح أو غير متوافق. اختر ملفاً نشطاً وأعد المحاولة من الفاتورة نفسها.");
             return RedirectToAction(nameof(Details),new{id});
         }
-        var branch=await db.Branches.AsNoTracking().SingleAsync(x=>x.Id==BranchId,ct);
-        var company=await db.Companies.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==1,ct);
+        var branchId = BranchId;
+        var header = await db.Branches.AsNoTracking().Where(b => b.Id == branchId)
+            .Select(b => new {
+                Branch = b,
+                Address = db.Customers.Where(c => c.Id == model.Invoice.CustomerId).Select(c => c.Address).FirstOrDefault()
+            }).SingleAsync(ct);
         var printedBy=User.Identity?.Name??"";
         byte[] pdf;
         var preferences=await db.GeneralPreferences.AsNoTracking().SingleOrDefaultAsync(x=>x.BranchId==BranchId,ct)??new GeneralPreferences();
-        try { pdf=InvoicePdfCopies.Repeat(SalesInvoicePdf.Render(model,company,branch,profile.Kind,landscape,printedBy,preferences),profile.Copies); }
+        try { pdf=InvoicePdfCopies.Repeat(SalesInvoicePdf.Render(model,header.Branch,profile.Kind,landscape,printedBy,preferences,header.Address),profile.Copies); }
         catch(Exception e) when(e is not OperationCanceledException)
         {
             logger.LogError(e,"Invoice PDF preparation failed for invoice {InvoiceId}",id);

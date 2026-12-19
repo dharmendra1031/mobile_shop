@@ -17,8 +17,12 @@ using Garage_spare_parts.Data;
 using Garage_spare_parts.Models;
 
 var output = args[0];
-var company = new CompanyProfile { Name="Example company",ArabicName="شركة اختبار",Phone="12345678" };
-var branch = new Branch { Name="Test branch",ArabicName="فرع اختبار",Code="TEST" };
+CompanyLogoFiles.Configure(output);
+using var logo = new SkiaSharp.SKBitmap(84, 42);
+logo.Erase(SkiaSharp.SKColors.Teal);
+using var png = logo.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+var pathToLogo = await CompanyLogoFiles.SaveAsync(png.ToArray(), default);
+var branch = new Branch { Name="Test branch",ArabicName="فرع اختبار",Code="TEST",Phone="87654321",Address="Kuwait" };
 var cases = new[]{("paid",9.450m,false,0m),("credit",0m,false,0m),("returned",0m,true,9.450m),("partial",4.725m,false,4.725m)};
 var layouts = new[]{(PrintKind.A4,false,"A4"),(PrintKind.A4,true,"Landscape"),(PrintKind.Thermal58,false,"58mm"),(PrintKind.Thermal80,false,"80mm")};
 int count=0;
@@ -49,9 +53,10 @@ foreach(var language in new[]{"en-KW","ar-KW"})
         if(model.Lines.Sum(x=>x.Total)!=invoice.Total || model.Payments.Sum(x=>x.Amount)!=invoice.Paid ||
             invoice.Due!=(scenario=="credit"?9.450m:0m))
             throw new Exception("Sample data contract inconsistent.");
+        branch.LogoPath = scenario == "credit" ? null : pathToLogo;
         foreach(var (kind,landscape,label) in layouts)
         {
-            var bytes=SalesInvoicePdf.Render(model,company,branch,kind,landscape,"Test",scenario=="credit"?new GeneralPreferences{CurrencyLabel="KWD",GroupDigits=false,ShowCustomerMobile=false,ShowArabicName=false,ShowVatDetails=false,InvoiceMessageEn="Thank you",InvoiceMessageAr="شكرا"}:null);
+            var bytes=SalesInvoicePdf.Render(model,branch,kind,landscape,"Test",scenario=="credit"?new GeneralPreferences{CurrencyLabel="KWD",GroupDigits=false,ShowCustomerMobile=false,ShowArabicName=false,ShowVatDetails=false,InvoiceMessageEn="Thank you",InvoiceMessageAr="شكرا"}:null);
             if(bytes.Length<100 || System.Text.Encoding.ASCII.GetString(bytes,0,4)!="%PDF")
                 throw new Exception("Invalid PDF signature.");
             if(scenario=="credit")

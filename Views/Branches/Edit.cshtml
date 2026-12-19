@@ -2,7 +2,7 @@
 @inject Garage_spare_parts.Data.AccessControl Access
 @{ ViewData["Title"] = Model.Id == 0 ? UiText.Get("New branch") : UiText.Get("Edit branch"); }
 <div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index">@UiText.Get("Back to list")</a></div>
-<form asp-action="Edit" method="post" class="form-panel compact-contact-form branch-contact-form" data-enter-next data-master-keyboard>
+<form asp-action="Edit" method="post" enctype="multipart/form-data" class="form-panel compact-contact-form branch-contact-form" data-enter-next data-master-keyboard>
     <div asp-validation-summary="All" class="validation"></div>
     <input asp-for="Id" type="hidden">
     <input type="hidden" name="RowVersion" value="@(Model.RowVersion == null ? "" : Convert.ToBase64String(Model.RowVersion))">
@@ -12,6 +12,11 @@
         <div class="field"><label asp-for="ArabicName">@UiText.Get("Arabic name")</label><input asp-for="ArabicName" type="text" maxlength="150"><span asp-validation-for="ArabicName"></span></div>
         <div class="field"><label asp-for="Phone">@UiText.Get("Phone")</label><input asp-for="Phone" type="tel" inputmode="numeric" minlength="8" maxlength="8" pattern="[0-9]{8}" data-local-contact title="@UiText.Pick("Enter exactly 8 digits.", "أدخل ٨ أرقام فقط.")"><span asp-validation-for="Phone"></span></div>
         @Html.EditorFor(x => x.Address, "MasterAddress")
+        @{
+            var logo = Garage_spare_parts.Data.CompanyLogoFiles.ReadPath(Model.LogoPath);
+            var source = logo == null ? null : "data:image/png;base64," + Convert.ToBase64String(logo);
+        }
+        @await Html.PartialAsync("_LogoUpload", (UiText.Pick("Branch logo", "شعار الفرع"), source, Model.LogoPath != null))
         @if(Model.Id==0 || !PermissionCatalog.Valid("Branches"+".Delete") || await Access.CanAsync("Branches","Delete"))
         {
             <label class="check-field"><input asp-for="Active"> @UiText.Get("Active")</label>
@@ -24,3 +29,6 @@
     </div>
     <div class="form-actions"><button type="submit" class="button primary">@UiText.Get("Save")</button><a class="button secondary" asp-action="Index">@UiText.Get("Cancel")</a></div>
 </form>
+@section Scripts {
+    <script src="~/js/company-setup.js" asp-append-version="true" defer></script>
+}

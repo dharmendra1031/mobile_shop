@@ -18,21 +18,43 @@ public static class CompanyLogoFiles
         return Path.Combine(_root, "App_Data", "CompanyLogos", name);
     }
 
-    public static byte[]? Read(CompanyProfile? company)
+    internal static async Task<byte[]?> UploadAsync(IFormFile? logo, bool removeLogo,
+        Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary state, CancellationToken ct)
     {
-        if (company is null) return null;
-        var path = Resolve(company.LogoPath);
-        if (path is null) return company.LogoPng;
+        // Uploads never control filesystem paths or MIME types. Persist only a relative file path.
+        byte[]? bytes = null;
+        if (logo is not null && logo.Length > 0)
+        {
+            if (logo.Length > 262144 || removeLogo)
+                state.AddModelError("logo", UiText.Get("Choose one PNG logo, maximum 256 KB."));
+            else
+            {
+                using var buffer = new MemoryStream();
+                await logo.CopyToAsync(buffer, ct);
+                bytes = buffer.ToArray();
+                if (!Controllers.CompanyController.ValidPng(bytes))
+                    state.AddModelError("logo", UiText.Get("Invalid PNG logo. Maximum dimensions are 1024 × 1024."));
+            }
+        }
+        return bytes;
+    }
+
+    public static byte[]? Read(CompanyProfile? company) => ReadPath(company?.LogoPath) ?? company?.LogoPng;
+
+    public static byte[]? ReadPath(string? relative)
+    {
+        var path = Resolve(relative);
+        if (path is null) return null;
         try
         {
             using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-            if (file.Length is <= 0 or > 262144) return company.LogoPng;
+            if (file.Length is <= 0 or > 262144) return null;
             var bytes = new byte[(int)file.Length];
             file.ReadExactly(bytes);
-            return Controllers.CompanyController.ValidPng(bytes) ? bytes : company.LogoPng;
+            return Controllers.CompanyController.ValidPng(bytes) ? bytes : null;
         }
-        catch (IOException) { return company.LogoPng; }
-        catch (UnauthorizedAccessException) { return company.LogoPng; }
+        catch (IOException) { return null; }
+        catch (UnauthorizedAccessException) { return null; }
     }
 
     internal static void DiscardUncommitted(string? relative)

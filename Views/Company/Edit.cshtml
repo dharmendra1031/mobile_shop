@@ -13,21 +13,7 @@
         <div class="field"><label asp-for="Email">@UiText.Get("Email")</label><input asp-for="Email" type="email" maxlength="150"><span asp-validation-for="Email"></span></div>
         <div class="field"><label asp-for="TaxNumber">@UiText.Get("Tax number")</label><input asp-for="TaxNumber" type="text" maxlength="50"><span asp-validation-for="TaxNumber"></span></div>
         @Html.EditorFor(x => x.Address, "MasterAddress")
-        <div class="field wide company-logo-field">
-            <label for="logo">@UiText.Get("Company logo")</label>
-            <div class="company-logo-box">
-                <img id="company-logo-preview" src="@(brand.HasLogo ? Url.Action("Logo", "Company") : Url.Content("~/images/erp-mark.svg"))" alt="@UiText.Get("Company logo")">
-            </div>
-            @if (brand.HasLogo)
-            {
-                <label class="check-field"><input name="removeLogo" type="checkbox" value="true"> @UiText.Get("Remove logo")</label>
-            }
-            <input id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" data-enter-native
-                   data-processing="@UiText.Pick("Preparing logo…","جارٍ تجهيز الشعار…")"
-                   data-invalid="@UiText.Pick("Choose a valid PNG, JPEG or WebP image up to 15 MB.","اختر صورة PNG أو JPEG أو WebP صالحة حتى 15 ميغابايت.")">
-                        <span id="logo-status" role="status" aria-live="polite"></span>
-            @Html.ValidationMessage("logo")
-        </div>
+        @await Html.PartialAsync("_LogoUpload", (UiText.Get("Company logo"), brand.HasLogo ? Url.Action("Logo", "Company") : Url.Content("~/images/erp-mark.svg"), brand.HasLogo))
     </div>
     <div class="form-actions"><button type="submit" class="button primary">@UiText.Get("Save")</button></div>
 </form>

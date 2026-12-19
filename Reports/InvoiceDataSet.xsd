@@ -1,6 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <xs:schema id="InvoiceDataSet" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
 <xs:element name="InvoiceDataSet" msdata:IsDataSet="true"><xs:complexType><xs:choice minOccurs="0" maxOccurs="unbounded">
-<xs:element name="InvoiceLines"><xs:complexType><xs:sequence><xs:element name="Code" type="xs:string" /><xs:element name="Description" type="xs:string" /><xs:element name="Unit" type="xs:string" /><xs:element name="Quantity" type="xs:decimal" /><xs:element name="Rate" type="xs:decimal" /><xs:element name="Discount" type="xs:decimal" /><xs:element name="Tax" type="xs:decimal" /><xs:element name="Total" type="xs:decimal" /></xs:sequence></xs:complexType></xs:element>
-<xs:element name="InvoiceHeader"><xs:complexType><xs:sequence><xs:element name="Logo" type="xs:base64Binary" minOccurs="0" /></xs:sequence></xs:complexType></xs:element>
+<xs:element name="InvoiceLines"><xs:complexType><xs:sequence>
+  <xs:element name="Code" type="xs:string" />
+  <xs:element name="Description" type="xs:string" />
+  <xs:element name="Unit" type="xs:string" />
+  <xs:element name="Quantity" type="xs:decimal" />
+  <xs:element name="Rate" type="xs:decimal" />
+  <xs:element name="Discount" type="xs:decimal" />
+  <xs:element name="Tax" type="xs:decimal" />
+  <xs:element name="Total" type="xs:decimal" />
+  <xs:element name="EnglishName" type="xs:string" />
+  <xs:element name="ArabicName" type="xs:string" minOccurs="0" />
+  <xs:element name="NetAmount" type="xs:decimal" />
+  <xs:element name="TaxRate" type="xs:decimal" />
+</xs:sequence></xs:complexType></xs:element>
+<xs:element name="InvoiceHeader"><xs:complexType><xs:sequence>
+  <xs:element name="Logo" type="xs:base64Binary" minOccurs="0" />
+  <xs:element name="BranchName" type="xs:string" minOccurs="0" />
+  <xs:element name="ArabicName" type="xs:string" minOccurs="0" />
+  <xs:element name="Phone" type="xs:string" minOccurs="0" />
+  <xs:element name="Address" type="xs:string" minOccurs="0" />
+  <xs:element name="InvoiceNumber" type="xs:string" minOccurs="0" />
+  <xs:element name="InvoiceDate" type="xs:dateTime" minOccurs="0" />
+  <xs:element name="Customer" type="xs:string" minOccurs="0" />
+  <xs:element name="Mobile" type="xs:string" minOccurs="0" />
+  <xs:element name="CustomerAddress" type="xs:string" minOccurs="0" />
+  <xs:element name="Salesman" type="xs:string" minOccurs="0" />
+  <xs:element name="Payment" type="xs:string" minOccurs="0" />
+  <xs:element name="Advance" type="xs:decimal" minOccurs="0" />
+  <xs:element name="Total" type="xs:decimal" minOccurs="0" />
+  <xs:element name="Received" type="xs:decimal" minOccurs="0" />
+  <xs:element name="Balance" type="xs:decimal" minOccurs="0" />
+  <xs:element name="Returned" type="xs:decimal" minOccurs="0" />
+  <xs:element name="Cancelled" type="xs:boolean" minOccurs="0" />
+  <xs:element name="WordsEn" type="xs:string" minOccurs="0" />
+  <xs:element name="WordsAr" type="xs:string" minOccurs="0" />
+  <xs:element name="MessageEn" type="xs:string" minOccurs="0" />
+  <xs:element name="MessageAr" type="xs:string" minOccurs="0" />
+  <xs:element name="PrintedBy" type="xs:string" minOccurs="0" />
+</xs:sequence></xs:complexType></xs:element>
 </xs:choice></xs:complexType></xs:element></xs:schema>

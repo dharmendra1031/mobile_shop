@@ -35,18 +35,20 @@ public class BranchesController(AppDbContext db, AccessControl access) : Control
         return View(item);
     }
 
-    [HttpPost]
-    public async Task<IActionResult> Edit(Branch input, CancellationToken ct)
+    [HttpPost, RequestSizeLimit(524288)]
+    public async Task<IActionResult> Edit(Branch input, IFormFile? logo, bool removeLogo, CancellationToken ct)
     {
         ModelState.Remove(nameof(input.Code)); // Never accept a client-supplied branch code.
         if(input.Id==0)
             ViewData["BranchCodePreview"]=await MasterCodes.PreviewBranchAsync(db,ct);
         else
         {
-            var savedCode=await db.Branches.AsNoTracking().Where(x=>x.Id==input.Id).Select(x=>x.Code).SingleOrDefaultAsync(ct);
-            if(savedCode==null) return NotFound();
-            input.Code=savedCode;
+            var saved=await db.Branches.AsNoTracking().Where(x=>x.Id==input.Id).Select(x=>new { x.Code, x.LogoPath }).SingleOrDefaultAsync(ct);
+            if(saved==null) return NotFound();
+            input.Code=saved.Code;
+            input.LogoPath=saved.LogoPath;
         }
+        var bytes = await CompanyLogoFiles.UploadAsync(logo, removeLogo, ModelState, ct);
         if (!ModelState.IsValid) return View(input);
         input.Name = input.Name.Trim();
         input.ArabicName = MasterCodes.Arabic(input.Name,input.ArabicName);
@@ -62,8 +64,10 @@ public class BranchesController(AppDbContext db, AccessControl access) : Control
             ModelState.AddModelError(nameof(input.Name),UiText.Pick("Branch name already exists.","اسم الفرع موجود بالفعل."));
             return View(input);
         }
+        Branch target;
         if (creating)
         {
+            target = input;
             input.Code = await MasterCodes.NextAsync(db,"Branches",ct);
             input.RowVersion = null;
             db.Branches.Add(input);
@@ -72,6 +76,7 @@ public class BranchesController(AppDbContext db, AccessControl access) : Control
         {
             var item = await db.Branches.SingleOrDefaultAsync(x => x.Id == input.Id, ct);
             if (item == null) return NotFound();
+            target = item;
             if (input.RowVersion is not { Length: 8 }) return BadRequest();
             db.Entry(item).Property(x => x.RowVersion).OriginalValue = input.RowVersion;
             input.Code = item.Code; // Existing codes are immutable.
@@ -93,6 +98,18 @@ public class BranchesController(AppDbContext db, AccessControl access) : Control
             }
             item.Active = input.Active;
         }
+        string? newPath = null;
+        if (bytes != null)
+        {
+            try { newPath = await CompanyLogoFiles.SaveAsync(bytes, ct); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                ModelState.AddModelError("logo", UiText.Pick("Unable to save the branch logo.", "تعذر حفظ شعار الفرع."));
+                return View(input);
+            }
+        }
+        if (removeLogo || newPath != null) target.LogoPath = newPath;
+        var committing = false;
         try
         {
             await db.SaveChangesAsync(ct);
@@ -101,6 +118,7 @@ public class BranchesController(AppDbContext db, AccessControl access) : Control
                 MasterCodes.AddBranchDefaults(db,input);
                 await db.SaveChangesAsync(ct);
             }
+            committing = true;
             await tx.CommitAsync(ct);
         }
         catch (DbUpdateConcurrencyException)
@@ -112,6 +130,10 @@ public class BranchesController(AppDbContext db, AccessControl access) : Control
         {
             ModelState.AddModelError(nameof(input.Code), UiText.Get("This code already exists."));
             return View(input);
+        }
+        finally
+        {
+            if (!committing) CompanyLogoFiles.DiscardUncommitted(newPath);
         }
         TempData["Message"] = creating ? UiText.Get("Record saved.")+" "+UiText.Get("Code")+": "+input.Code : "Record saved.";
         return RedirectToAction(nameof(Index));

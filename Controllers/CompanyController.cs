@@ -30,21 +30,7 @@ public class CompanyController(AppDbContext db, AccessControl access) : Controll
     [HttpPost, RequestSizeLimit(524288)]
     public async Task<IActionResult> Edit(CompanyProfile input, IFormFile? logo, bool removeLogo, CancellationToken ct)
     {
-        // Uploads never control filesystem paths or MIME types. Persist only a relative file path.
-        byte[]? bytes = null;
-        if (logo is not null && logo.Length > 0)
-        {
-            if (logo.Length > 262144 || removeLogo)
-                ModelState.AddModelError("logo", UiText.Get("Choose one PNG logo, maximum 256 KB."));
-            else
-            {
-                using var buffer = new MemoryStream();
-                await logo.CopyToAsync(buffer, ct);
-                bytes = buffer.ToArray();
-                if (!ValidPng(bytes))
-                    ModelState.AddModelError("logo", UiText.Get("Invalid PNG logo. Maximum dimensions are 1024 × 1024."));
-            }
-        }
+        var bytes = await CompanyLogoFiles.UploadAsync(logo, removeLogo, ModelState, ct);
         if (!ModelState.IsValid) return View(input);
         input.Name = input.Name.Trim();
         input.ArabicName = string.IsNullOrWhiteSpace(input.ArabicName) ? input.Name : input.ArabicName.Trim();

@@ -6,7 +6,7 @@ namespace Garage_spare_parts.Data;
 
 public static class SalesInvoicePdf
 {
-    public static byte[] Render(SaleDetail model,CompanyProfile? company,Branch branch,PrintKind kind,bool landscape,string printedBy,GeneralPreferences? preferences=null)
+    public static byte[] Render(SaleDetail model,Branch branch,PrintKind kind,bool landscape,string printedBy,GeneralPreferences? preferences=null,string? customerAddress=null)
     {
         preferences??=new GeneralPreferences();
         var fmt=preferences.AmountFormat;
@@ -27,9 +27,42 @@ public static class SalesInvoicePdf
         data.ReadXmlSchema(schema);
         var table=data.Tables["InvoiceLines"]!;
         foreach(var line in model.Lines)
-            table.Rows.Add(line.ProductCode,preferences.ShowArabicName?line.ProductName:line.EnglishName??line.ProductName,line.UnitCode,line.Quantity,line.Rate,line.Discount,line.TaxAmount,line.Total);
-        data.Tables["InvoiceHeader"]!.Rows.Add((object?)CompanyLogoFiles.Read(company)??DBNull.Value);
+            table.Rows.Add(line.ProductCode,preferences.ShowArabicName?line.ProductName:line.EnglishName??line.ProductName,
+                line.UnitCode,line.Quantity,line.Rate,line.Discount,line.TaxAmount,line.Total,
+                line.EnglishName ?? line.ProductName,preferences.ShowArabicName ? line.ArabicName : null,line.NetAmount,line.TaxRate);
+        var header = data.Tables["InvoiceHeader"]!.NewRow();
+        header["Logo"] = (object?)CompanyLogoFiles.ReadPath(branch.LogoPath) ?? DBNull.Value;
         var invoice=model.Invoice;
+        if (resource == "InvoiceA4")
+        {
+            header["BranchName"] = branch.Name;
+            header["ArabicName"] = branch.ArabicName ?? "";
+            header["Phone"] = branch.Phone ?? "";
+            header["Address"] = branch.Address ?? "";
+            header["InvoiceNumber"] = invoice.Number;
+            header["InvoiceDate"] = invoice.PostedUtc.AddHours(3);
+            header["Customer"] = invoice.CustomerName ?? "Walk-in / نقدي";
+            header["Mobile"] = preferences.ShowCustomerMobile ? invoice.CustomerMobile ?? "" : "";
+            header["CustomerAddress"] = customerAddress ?? "";
+            header["Salesman"] = invoice.Cashier;
+            header["Payment"] = string.Join(" / ", model.Payments.Where(p => p.Amount > 0).Select(p => p.PaymentCode).Distinct());
+            header["Advance"] = invoice.AdvanceAllocated;
+            header["Total"] = invoice.Total;
+            header["Received"] = invoice.Paid;
+            header["Balance"] = invoice.Due;
+            header["Returned"] = invoice.ReturnedAmount;
+            header["Cancelled"] = invoice.Cancelled;
+            header["WordsEn"] = DinarWords.Format(invoice.Total, false);
+            header["WordsAr"] = DinarWords.Format(invoice.Total, true);
+            header["MessageEn"] = preferences.InvoiceMessageEn ?? "";
+            header["MessageAr"] = preferences.InvoiceMessageAr ?? "";
+            header["PrintedBy"] = printedBy;
+        }
+        header.Table.Rows.Add(header);
+        using var report=new LocalReport();
+        report.LoadReportDefinition(template);
+        foreach(DataTable source in data.Tables) report.DataSources.Add(new ReportDataSource(source.TableName,source));
+        if (resource == "InvoiceA4") return report.Render("PDF");
         var totals=UiText.Pick("Subtotal","الإجمالي قبل الخصم")+": "+model.Lines.Sum(x=>x.NetAmount+x.Discount).ToString(fmt)+currency+" | "+
             UiText.Pick("Discount","الخصم")+": "+model.Lines.Sum(x=>x.Discount).ToString(fmt)+currency+" | "+
             UiText.Pick("Taxable","الخاضع للضريبة")+": "+model.Lines.Sum(x=>x.NetAmount).ToString(fmt)+currency+" | "+
@@ -37,14 +70,11 @@ public static class SalesInvoicePdf
             UiText.Pick("Total","الإجمالي")+": "+invoice.Total.ToString(fmt)+currency+" | "+
             UiText.Pick("Paid","المدفوع")+": "+invoice.Paid.ToString(fmt)+currency+" | "+
             UiText.Pick("Due","المتبقي")+": "+invoice.Due.ToString(fmt)+currency+(invoice.ReturnNumber!=null?"\n"+UiText.Pick("Returned","المرتجع")+": "+invoice.ReturnedAmount.ToString(fmt)+currency+" | "+UiText.Pick("Net invoice","صافي الفاتورة")+": "+invoice.NetTotal.ToString(fmt)+currency:"");
-        using var report=new LocalReport();
-        report.LoadReportDefinition(template);
-        foreach(DataTable source in data.Tables) report.DataSources.Add(new ReportDataSource(source.TableName,source));
         report.SetParameters([
             new("Title",invoice.JobCardId.HasValue?UiText.Pick("Workshop invoice","فاتورة الورشة"):UiText.Pick("Sales invoice","فاتورة مبيعات")),
-            new("Company",(UiText.Arabic?company?.ArabicName:company?.Name)??company?.Name??"Automotive ERP"),
-            new("Branch",(kind==PrintKind.A4?UiText.Pick("Branch","الفرع")+": ":"")+((UiText.Arabic?branch.ArabicName:branch.Name)??branch.Name)),
-            new("Contact",string.Join(" · ",new[]{company?.Address,company?.Phone,company?.Email,company?.TaxNumber,branch.Phone,branch.Address}.Where(x=>!string.IsNullOrWhiteSpace(x)))),
+            new("Company",UiText.Arabic && !string.IsNullOrWhiteSpace(branch.ArabicName) ? branch.ArabicName : branch.Name),
+            new("Branch",UiText.Pick("Branch code","رمز الفرع")+": "+branch.Code),
+            new("Contact",string.Join(" · ",new[]{branch.Phone,branch.Address}.Where(x=>!string.IsNullOrWhiteSpace(x)))),
             new("Invoice",invoice.Number+" · "+invoice.PostedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")),
             new("Customer",UiText.Pick("Customer","العميل")+": "+(invoice.CustomerName??UiText.Pick("Walk-in","نقدي"))+(preferences.ShowCustomerMobile?" "+invoice.CustomerMobile:"")),
             new("Cashier",UiText.Pick("Cashier","أمين الصندوق")+": "+invoice.Cashier+" / "+invoice.Terminal),
