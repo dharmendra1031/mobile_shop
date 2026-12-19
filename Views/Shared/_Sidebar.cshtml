@@ -99,7 +99,6 @@
             @if((await Access.SettingsAsync())!.SpareParts && await Access.CanAsync("Sales","Add") && await Access.CanAsync("Sales","Post"))
             {
                 <a class="nav-link" data-search-keywords="Counter Sales / POS Touch POS billing" asp-controller="Sales" asp-action="Create">@UiText.Pick("Counter POS","مبيعات نقطة البيع")</a>
-                @if((await Access.SettingsAsync())!.Customer){<a class="nav-link" asp-controller="Sales" asp-action="Create" asp-route-mode="customer">@UiText.Pick("Customer Sale","بيع للعميل")</a>}
             }
             @if(await Access.CanAsync("Sales","View")){<a class="nav-link" data-search-keywords="Sales invoices" asp-controller="Sales" asp-action="Index">@UiText.Pick("Invoice","فواتير المبيعات")</a>}
             @if(await Access.CanAsync("Sales","View") && (await Access.SettingsAsync())!.SpareParts && await Access.CanAsync("Sales","Post") && await Access.CanAsync("Sales","Reverse"))
