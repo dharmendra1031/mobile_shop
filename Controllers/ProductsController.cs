@@ -19,7 +19,7 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
         var arabic = UiText.Arabic;
         var query = db.Products.AsNoTracking();
         if (!string.IsNullOrEmpty(q)) query = query.Where(x => x.Code.StartsWith(q) || x.Name.StartsWith(q) || (x.ArabicName != null && x.ArabicName.StartsWith(q)) || (x.Barcode != null && x.Barcode.StartsWith(q)) || (x.OemNumber != null && x.OemNumber.StartsWith(q)) || (x.AlternateNumber != null && x.AlternateNumber.StartsWith(q)));
-        var listQuery=query.OrderBy(x => x.Code).ThenBy(x => x.Id);
+        var listQuery=query.OrderByDescending(x => x.Code).ThenByDescending(x => x.Id);
         page=await Garage_spare_parts.Data.ListPaging.PrepareAsync(this,listQuery,page,ct);
         var rows=await listQuery.Skip((page-1)*10).Take(11)
             .Select(x => new MasterRow(x.Id, x.Code, arabic && x.ArabicName != null && x.ArabicName != "" ? x.ArabicName : x.Name, x.Barcode, x.Active) { ImageUrl=x.ImageUrl }).ToListAsync(ct);
