@@ -231,7 +231,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
     {
         q=q?.Trim()??"";
         if(!ModelState.IsValid || q.Length>150 || page<1 || page>10000) return BadRequest();
-        const int size=10;
+        const int size=30;
         var arabic=UiText.Arabic;
         var query=from p in db.Products.AsNoTracking()
                   join u in db.Lookups.AsNoTracking() on p.UnitId equals u.Id

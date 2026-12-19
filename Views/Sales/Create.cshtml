@@ -109,8 +109,8 @@
             @if(Model.Settings.Customer){<partial name="_ReferenceField" model='new ReferenceField("CustomerId",UiText.Pick("Customer name / mobile","اسم العميل / الجوال"),"SalesCustomer",input.CustomerId,Model.RequireCustomer)' />}
             @if(canQuickCustomer)
             {
-                <div class="form-actions"><button type="button" class="button secondary" id="pos-new-customer"
-                    aria-haspopup="dialog" aria-controls="pos-new-customer-dialog">@UiText.Pick("+ New Customer", "+ عميل جديد")</button></div>
+                <button type="button" class="button secondary" id="pos-new-customer"
+                    aria-haspopup="dialog" aria-controls="pos-new-customer-dialog">@UiText.Pick("+ New Customer", "+ عميل جديد")</button>
             }
             @if(canViewCustomerAccounts){<div class="pos-customer-account" id="pos-customer-account" hidden data-url="@Url.Action("PosCustomerAccount")" data-ledger="@Url.Action("Ledger")" data-accounts="@Url.Action("Accounts")" data-history="@Url.Action("Index",new{workflow="customer"})" data-loading="@UiText.Pick("Loading…","جار التحميل…")" data-error="@UiText.Pick("Unable to load balance. Try again.","تعذر تحميل الرصيد. حاول مرة أخرى.")">
                 <div><strong>@UiText.Pick("Previous outstanding (KD)","المستحقات السابقة (د.ك)")</strong><p id="pos-customer-outstanding" aria-live="polite">—</p></div>

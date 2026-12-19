@@ -49,7 +49,7 @@ internal static class DatabaseInitialization
             if (Convert.ToInt32(await command.ExecuteScalarAsync(ct)) < 0)
                 throw new InvalidOperationException("Another database creation is running.");
             command.CommandText = """
-                SELECT CASE WHEN DB_ID(N'Garage_spare_parts') IS NOT NULL THEN 1
+                SELECT CASE WHEN DB_ID(N'DBGSP_AnwaarBabjee') IS NOT NULL THEN 1
                 WHEN HAS_PERMS_BY_NAME(NULL,NULL,'VIEW ANY DATABASE')=1 THEN 0 ELSE -1 END;
                 """;
             var state = Convert.ToInt32(await command.ExecuteScalarAsync(ct));
@@ -57,7 +57,7 @@ internal static class DatabaseInitialization
                 throw new InvalidOperationException("Cannot verify database absence. Check SQL Server permissions.");
             if (state == 0)
             {
-                command.CommandText = "CREATE DATABASE [Garage_spare_parts];";
+                command.CommandText = "CREATE DATABASE [DBGSP_AnwaarBabjee];";
                 try
                 {
                     await command.ExecuteNonQueryAsync(ct);
@@ -65,7 +65,7 @@ internal static class DatabaseInitialization
                 catch (SqlException fileError) when (fileError.Errors.Cast<SqlError>().Any(error => error.Number == 5170))
                 {
                     throw new InvalidOperationException(
-                        "Garage_spare_parts is not accessible as a registered database, but a physical SQL database file already exists. " +
+                        "DBGSP_AnwaarBabjee is not accessible as a registered database, but a physical SQL database file already exists. " +
                         "Check sys.databases and sys.master_files on the same SQL Server instance. " +
                         "Preserve the MDF/LDF files and resolve their ownership before retrying. No files will be deleted or overwritten.", fileError);
                 }
@@ -325,7 +325,7 @@ internal static class DatabaseInitialization
                 }
                 if (pending.Length == 0)
                 {
-                    Console.WriteLine("Garage_spare_parts is already up to date.");
+                    Console.WriteLine("DBGSP_AnwaarBabjee is already up to date.");
                     return;
                 }
 
@@ -339,7 +339,7 @@ internal static class DatabaseInitialization
                         throw new InvalidOperationException("SQL Server default backup directory is unavailable. Configure a valid server-side backup path before upgrading.");
                     var separator = directory.Contains('\\') ? '\\' : '/';
                     var backup = directory.TrimEnd('\\', '/') + separator +
-                        $"Garage_spare_parts_{DateTime.UtcNow:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.bak";
+                        $"DBGSP_AnwaarBabjee_{DateTime.UtcNow:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.bak";
                     command.CommandTimeout = 1800;
                     var path = command.CreateParameter();
                     path.ParameterName = "@path";
@@ -347,7 +347,7 @@ internal static class DatabaseInitialization
                     command.Parameters.Add(path);
                     try
                     {
-                        command.CommandText = "BACKUP DATABASE [Garage_spare_parts] TO DISK=@path WITH COPY_ONLY, CHECKSUM, STOP_ON_ERROR;";
+                        command.CommandText = "BACKUP DATABASE [DBGSP_AnwaarBabjee] TO DISK=@path WITH COPY_ONLY, CHECKSUM, STOP_ON_ERROR;";
                         await command.ExecuteNonQueryAsync(ct);
                         command.CommandText = "RESTORE VERIFYONLY FROM DISK=@path WITH CHECKSUM, STOP_ON_ERROR;";
                         await command.ExecuteNonQueryAsync(ct);
@@ -361,7 +361,7 @@ internal static class DatabaseInitialization
                 }
                 Console.WriteLine("Applying reviewed migrations: " + string.Join(", ", pending));
                 await db.Database.MigrateAsync(ct);
-                Console.WriteLine("Garage_spare_parts upgrade completed.");
+                Console.WriteLine("DBGSP_AnwaarBabjee upgrade completed.");
             }
             finally
             {

@@ -760,7 +760,12 @@ body.app-ready:has(#sales-form) .nav-backdrop:not([hidden]) {display:block;posit
 /* Compact counter: invoice search beside customer; invoice number belongs to the cart header. */
 #sales-form .pos-invoice-number{font-size:.8rem;gap:.3rem;justify-content:flex-end;max-inline-size:100%;color:#fff;}
 #sales-form .pos-invoice-number strong{color:#fff;overflow-wrap:anywhere;font-size:.85rem;}
-#sales-form .pos-customer-fields.pos-two-fields{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;gap:.4rem;}
+#sales-form .pos-customer-fields.pos-two-fields{display:flex;flex-wrap:wrap;align-items:end;gap:.4rem;}
+#sales-form .pos-two-fields > .reference-field{flex:1.1 1 11rem;}
+#sales-form .pos-two-fields > .pos-previous-field{flex:1 1 13rem;}
+#sales-form .pos-two-fields > .pos-terminal-settings{flex-basis:100%;}
+#sales-form .pos-two-fields > .pos-customer-account{flex-basis:100%;order:1;}
+#sales-form #pos-new-customer{padding:.3rem .5rem;}
 #sales-form .pos-terminal-settings{grid-column:1/-1;}
 #sales-form .pos-previous-field{margin:0;min-inline-size:0;}
 #sales-form .pos-previous-field .pos-dialog-search{gap:.25rem;}
@@ -784,7 +789,6 @@ body.app-ready:has(#sales-form) .nav-backdrop:not([hidden]) {display:block;posit
 .sidebar .nav-section-links{margin-block:.1rem .2rem;}
 .sidebar .nav-section-links .nav-link{padding:.3rem .45rem;min-block-size:1.8rem;font-size:.8rem;}
 @media(pointer:coarse){.sidebar .nav-section-toggle,.sidebar .nav-link,.sidebar .nav-section-links .nav-link{min-block-size:2.75rem;}}
-@media(max-width:36rem){#sales-form .pos-customer-fields.pos-two-fields{grid-template-columns:minmax(0,1fr);}}
 
 /* Compact stock entry: search or scan before inserting a voucher line. */
 #stock-form .stock-entry-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.6rem;margin-block:.4rem;}
