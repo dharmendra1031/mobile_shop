@@ -52,12 +52,14 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
         if (!await db.BusinessSettings.AnyAsync(x => x.Id == 1 && x.SpareParts, ct)) return NotFound();
         if (printBarcode && !await access.CanAsync("Products","Print")) return Forbid();
         input.SupplierId = null;
+        string? savedBarcode = null;
         if(input.Id>0)
         {
             var saved = await db.Products.Where(x => x.Id == input.Id)
-                .Select(x => new { x.ImageUrl, x.BarcodeFormat }).SingleOrDefaultAsync(ct);
+                .Select(x => new { x.ImageUrl, x.BarcodeFormat, x.Barcode }).SingleOrDefaultAsync(ct);
             if (saved == null) return NotFound();
             input.BarcodeFormat = saved.BarcodeFormat;
+            savedBarcode = saved.Barcode;
             ViewData["ProductImage"]=ProductImages.Resolve(env.WebRootPath,input.Id,saved.ImageUrl);
         }
         else input.BarcodeFormat = await BranchBarcodeFormatAsync(ct);
@@ -83,7 +85,15 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
         else
         {
             input.Barcode = string.IsNullOrWhiteSpace(input.Barcode) ? BarcodeNumbers.GenerateForProduct(input) : input.Barcode.Trim();
-            if (!BarcodeNumbers.Valid(input.Barcode, input.BarcodeFormat))
+            // Unchanged legacy barcodes remain usable; only new or changed Code 128 values must be numeric.
+            if (input.BarcodeFormat == BarcodeFormat.Code128 &&
+                !string.Equals(input.Barcode, savedBarcode, StringComparison.Ordinal) &&
+                input.Barcode?.All(c => c is >= '0' and <= '9') != true)
+            {
+                ModelState.AddModelError(nameof(input.Barcode),
+                    UiText.Pick("Use digits 0–9 only for the barcode.", "استخدم الأرقام من 0 إلى 9 فقط للباركود."));
+            }
+            else if (!BarcodeNumbers.Valid(input.Barcode, input.BarcodeFormat))
                 ModelState.AddModelError(nameof(input.Barcode), input.BarcodeFormat == BarcodeFormat.Ean13
                     ? UiText.Pick("Enter a valid 13-digit EAN barcode.", "أدخل باركود EAN صالحاً من 13 رقماً.")
                     : UiText.Pick("Use printable ASCII characters for the barcode.", "استخدم أحرف ASCII قابلة للطباعة للباركود."));
