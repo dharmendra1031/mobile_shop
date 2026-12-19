@@ -749,6 +749,10 @@ namespace Garage_spare_parts.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
                     b.Property<decimal?>("MaximumStock")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");

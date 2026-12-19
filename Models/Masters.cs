@@ -102,5 +102,6 @@ public class LookupItem
 public record MasterRow(int Id, string Code, string Name, string? Detail, bool Active)
 {
     public string? ArabicName { get; init; }
+    public string? ImageUrl { get; init; }
 }
 public record MasterList(string Title, string? Search, int Page, bool HasNext, IReadOnlyList<MasterRow> Rows, string? Kind = null);

@@ -10,6 +10,8 @@
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.34" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.34" PrivateAssets="all" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.8.0" PrivateAssets="all" />
+    <PackageReference Include="SkiaSharp" Version="4.156.3" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.156.3" />
     <PackageReference Include="ClosedXML" Version="0.104.2" />
     <PackageReference Include="PDFsharp" Version="6.2.0" />
     <PackageReference Include="ReportViewerCore.NETCore" Version="15.1.33" />

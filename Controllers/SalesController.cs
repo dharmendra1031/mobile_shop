@@ -240,7 +240,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
                      (p.ArabicName!=null && p.ArabicName.Contains(q)) || p.Barcode.StartsWith(q) ||
                      (p.OemNumber!=null && p.OemNumber.StartsWith(q)) ||
                      (p.AlternateNumber!=null && p.AlternateNumber.StartsWith(q)))
-                  select new {p.Id,p.Code,p.Barcode,Name=arabic && p.ArabicName!=null && p.ArabicName!=""?p.ArabicName:p.Name,
+                  select new {p.Id,p.Code,p.Barcode,p.ImageUrl,Name=arabic && p.ArabicName!=null && p.ArabicName!=""?p.ArabicName:p.Name,
                       Unit=u.Code,Rate=p.SellingPrice};
         var count=await query.CountAsync(ct);
         var last=Math.Max(1,(int)(((long)count+size-1)/size));
@@ -251,8 +251,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         return Json(new {Page=page,LastPage=last,HasMore=page<last,Items=rows.Take(size).Select(x=>new {
             x.Id,x.Code,x.Barcode,x.Name,x.Unit,Rate=x.Rate.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture),
             Available=inventory?QtyText(balances.GetValueOrDefault(x.Id)):null,
-            Image=!string.IsNullOrEmpty(env.WebRootPath) && System.IO.File.Exists(System.IO.Path.Combine(env.WebRootPath,"images","products",x.Id+".webp"))
-                ?Url.Content("~/images/products/"+x.Id+".webp"):null
+            Image=Url.Content(ProductImages.Resolve(env.WebRootPath,x.Id,x.ImageUrl))
         })});
     }
 

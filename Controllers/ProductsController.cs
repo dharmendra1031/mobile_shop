@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Garage_spare_parts.Controllers;
 
 [Authorize]
-public class ProductsController(AppDbContext db, AccessControl access) : Controller
+public class ProductsController(AppDbContext db, AccessControl access, IWebHostEnvironment env, ILogger<ProductsController> logger) : Controller
 {
     public async Task<IActionResult> Index(string? q, int page = 1, CancellationToken ct = default)
     {
@@ -22,8 +22,9 @@ public class ProductsController(AppDbContext db, AccessControl access) : Control
         var listQuery=query.OrderBy(x => x.Code).ThenBy(x => x.Id);
         page=await Garage_spare_parts.Data.ListPaging.PrepareAsync(this,listQuery,page,ct);
         var rows=await listQuery.Skip((page-1)*10).Take(11)
-            .Select(x => new MasterRow(x.Id, x.Code, arabic && x.ArabicName != null && x.ArabicName != "" ? x.ArabicName : x.Name, x.Barcode, x.Active)).ToListAsync(ct);
-        return View("MasterIndex", new MasterList("Products", q, page, rows.Count > 10, rows.Take(10).ToList()));
+            .Select(x => new MasterRow(x.Id, x.Code, arabic && x.ArabicName != null && x.ArabicName != "" ? x.ArabicName : x.Name, x.Barcode, x.Active) { ImageUrl=x.ImageUrl }).ToListAsync(ct);
+        var displayRows=rows.Take(10).Select(x=>x with { ImageUrl=ProductImages.Resolve(env.WebRootPath,x.Id,x.ImageUrl) }).ToList();
+        return View("MasterIndex", new MasterList("Products", q, page, rows.Count > 10, displayRows));
     }
 
     [HttpGet]
@@ -37,14 +38,21 @@ public class ProductsController(AppDbContext db, AccessControl access) : Control
             var format = await db.GeneralPreferences.AsNoTracking().Where(x=>x.BranchId==branch).Select(x=>x.BarcodeFormat).SingleOrDefaultAsync(ct);
             item.BarcodeFormat = format=="EAN13" ? BarcodeFormat.Ean13 : BarcodeFormat.Code128;
         }
-        return item == null ? NotFound() : View(item);
+        if(item == null) return NotFound();
+        ViewData["ProductImage"]=ProductImages.Resolve(env.WebRootPath,item.Id,item.ImageUrl);
+        return View(item);
     }
 
-    [HttpPost]
-    public async Task<IActionResult> Edit(Product input, CancellationToken ct, bool printBarcode=false)
+    [HttpPost, RequestSizeLimit(9 * 1024 * 1024)]
+    public async Task<IActionResult> Edit(Product input, CancellationToken ct, bool printBarcode=false, IFormFile? photo=null)
     {
         if (!await db.BusinessSettings.AnyAsync(x => x.Id == 1 && x.SpareParts, ct)) return NotFound();
         if (printBarcode && !await access.CanAsync("Products","Print")) return Forbid();
+        if(input.Id>0)
+        {
+            var savedUrl=await db.Products.Where(x=>x.Id==input.Id).Select(x=>x.ImageUrl).SingleOrDefaultAsync(ct);
+            ViewData["ProductImage"]=ProductImages.Resolve(env.WebRootPath,input.Id,savedUrl);
+        }
         ModelState.Remove(nameof(input.Code)); // The server allocates codes.
         if (!ModelState.IsValid) return View(input);
         input.Name = input.Name.Trim();
@@ -79,10 +87,36 @@ public class ProductsController(AppDbContext db, AccessControl access) : Control
             }
         }
         if (!ModelState.IsValid) return View(input);
+        byte[]? webp=null;
+        if(photo != null)
+        {
+            if(photo.Length is <= 0 or > ProductImages.MaxUploadBytes)
+                ModelState.AddModelError(nameof(photo),UiText.Pick("Choose an image up to 8 MB.", "اختر صورة بحجم لا يتجاوز ٨ ميغابايت."));
+            else
+            {
+                try
+                {
+                    using var buffer=new MemoryStream((int)photo.Length);
+                    await photo.CopyToAsync(buffer,ct);
+                    webp=ProductImages.EncodeWebP(buffer.ToArray());
+                    if(webp == null)
+                        ModelState.AddModelError(nameof(photo),UiText.Pick("Choose a readable JPG, PNG, WebP, GIF or BMP up to 40 megapixels.",
+                            "اختر صورة JPG أو PNG أو WebP أو GIF أو BMP قابلة للقراءة حتى ٤٠ ميغابكسل."));
+                }
+                catch(IOException ex)
+                {
+                    logger.LogWarning(ex,"Could not read the uploaded product image");
+                    ModelState.AddModelError(nameof(photo),UiText.Pick("The photo could not be read. Choose it again.", "تعذرت قراءة الصورة. اخترها مجدداً."));
+                }
+            }
+        }
+        if(!ModelState.IsValid) return View(input);
         ModelState.Remove(nameof(input.Barcode));
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        Product target;
         if (input.Id == 0)
         {
+            target=input;
             input.Code = await MasterCodes.NextAsync(db,"Products",ct);
             input.RowVersion = null;
             db.Products.Add(input);
@@ -91,6 +125,7 @@ public class ProductsController(AppDbContext db, AccessControl access) : Control
         {
             var item = await db.Products.SingleOrDefaultAsync(x => x.Id == input.Id, ct);
             if (item == null) return NotFound();
+            target=item;
             if (input.RowVersion is not { Length: 8 }) return BadRequest();
             db.Entry(item).Property(x => x.RowVersion).OriginalValue = input.RowVersion;
             input.Code = item.Code; // Existing codes are immutable.
@@ -126,7 +161,26 @@ public class ProductsController(AppDbContext db, AccessControl access) : Control
             }
             item.Active = input.Active;
         }
-        try { await db.SaveChangesAsync(ct); }
+        string? newImageUrl=null;
+        var commitStarted=false;
+        try
+        {
+            if(webp!=null)
+            {
+                try { newImageUrl=await ProductImages.SaveAsync(env.WebRootPath,webp,ct); }
+                catch(Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    logger.LogWarning(ex,"Could not write the product images folder");
+                    ModelState.AddModelError(nameof(photo),UiText.Pick("Photo could not be saved. Check the upload folder and try again.",
+                        "تعذر حفظ الصورة. تحقق من مجلد الرفع وأعد المحاولة."));
+                    return View(input);
+                }
+                target.ImageUrl=newImageUrl;
+            }
+            await db.SaveChangesAsync(ct);
+            commitStarted=true;
+            await tx.CommitAsync(ct);
+        }
         catch (DbUpdateConcurrencyException)
         {
             ModelState.AddModelError("", UiText.Get("This record has changed. Reopen it before saving."));
@@ -137,7 +191,11 @@ public class ProductsController(AppDbContext db, AccessControl access) : Control
             ModelState.AddModelError("", UiText.Get("A record with this unique code or identifier already exists."));
             return View(input);
         }
-        await tx.CommitAsync(ct);
+        finally
+        {
+            // A commit error can have an unknown database outcome. Keep the file in that case.
+            if(!commitStarted) ProductImages.DiscardUncommitted(env.WebRootPath,newImageUrl);
+        }
         TempData["Message"] = "Record saved.";
         return printBarcode ? RedirectToAction(nameof(Barcode),new {id=input.Id}) : RedirectToAction(nameof(Index));
     }

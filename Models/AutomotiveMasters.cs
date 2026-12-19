@@ -30,6 +30,8 @@ public class Product
     [Required(ErrorMessage = "{0} is required."), StringLength(30, ErrorMessage = "{0} must be at most {1} characters.")] public string Code { get; set; } = "";
     [Required(ErrorMessage = "{0} is required."), StringLength(150, ErrorMessage = "{0} must be at most {1} characters.")] public string Name { get; set; } = "";
     [StringLength(150, ErrorMessage = "{0} must be at most {1} characters.")] public string? ArabicName { get; set; }
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever, StringLength(120)]
+    public string? ImageUrl { get; set; }
     [StringLength(64, ErrorMessage = "{0} must be at most {1} characters.")] public string? Barcode { get; set; }
     public BarcodeFormat BarcodeFormat { get; set; } = BarcodeFormat.Code128;
     [StringLength(64, ErrorMessage = "{0} must be at most {1} characters.")] public string? OemNumber { get; set; }

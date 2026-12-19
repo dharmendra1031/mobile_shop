@@ -20,3 +20,6 @@ obj/
 *.pfx
 .env
 publish/
+
+# Uploaded product photographs belong to the deployment, not Git.
+/wwwroot/images/products/

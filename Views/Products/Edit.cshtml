@@ -4,7 +4,7 @@
 <div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index">@UiText.Get("Back to list")</a></div>
 @if(Model.Id>0 && await Access.IsAdminAsync() && (await Access.SettingsAsync())?.Warranty==true){<div class="form-actions"><a class="button secondary" asp-controller="PartWarranty" asp-action="Terms" asp-route-id="@Model.Id">@UiText.Pick("Warranty terms","شروط الضمان")</a></div>}
 @if(Model.Id>0 && await Access.IsAdminAsync() && await Access.CanAsync("Products","Edit")){<div class="form-actions"><a class="button secondary" asp-controller="BatteryCores" asp-action="RetailProduct" asp-route-id="@Model.Id">@UiText.Pick("Battery core eligibility","أهلية البطارية القديمة")</a></div>}
-<form asp-action="Edit" method="post" class="form-panel" data-enter-next data-master-keyboard>
+<form asp-action="Edit" method="post" enctype="multipart/form-data" class="form-panel" data-enter-next data-master-keyboard>
     <div asp-validation-summary="All" class="validation"></div>
     <input asp-for="Id" type="hidden">
     <input type="hidden" name="RowVersion" value="@(Model.RowVersion == null ? "" : Convert.ToBase64String(Model.RowVersion))">
@@ -26,6 +26,16 @@
         <div class="field"><label asp-for="MinimumStock">@UiText.Get("Minimum stock")</label><input asp-for="MinimumStock" required type="number" step="0.001" min="0" max="999999999999999.999"><span asp-validation-for="MinimumStock"></span></div>
         <div class="field"><label asp-for="MaximumStock">@UiText.Get("Maximum stock")</label><input asp-for="MaximumStock" type="number" step="0.001" min="0" max="999999999999999.999"><span asp-validation-for="MaximumStock"></span></div>
         <div class="field wide"><label asp-for="VehicleCompatibility">@UiText.Get("Vehicle compatibility")</label><textarea asp-for="VehicleCompatibility" rows="2" maxlength="500"></textarea><span asp-validation-for="VehicleCompatibility"></span></div>
+        <div class="field wide">
+            <label for="product-photo">@UiText.Pick("Product photo (optional)", "صورة الصنف (اختيارية)")</label>
+            @if(ViewData["ProductImage"] is string image)
+            {
+                <img src="@Url.Content(image)" alt="@Model.Name" width="120" height="90" style="object-fit:contain" />
+            }
+            <input type="file" name="photo" id="product-photo" data-enter-native accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,.bmp" aria-describedby="product-photo-help" />
+            <small id="product-photo-help" class="muted">@UiText.Pick("JPG, PNG, WebP, GIF or BMP, up to 8 MB. Saved as WebP. Leave blank to keep the current photo.",
+                "JPG أو PNG أو WebP أو GIF أو BMP بحد أقصى ٨ ميغابايت. تحفظ بصيغة WebP. اتركه فارغاً للإبقاء على الصورة الحالية.")</small>
+        </div>
         @if(Model.Id==0 || !PermissionCatalog.Valid("Products"+".Delete") || await Access.CanAsync("Products","Delete"))
         {
             <label class="check-field"><input asp-for="Active"> @UiText.Get("Active")</label>
