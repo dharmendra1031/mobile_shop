@@ -1,0 +1,30 @@
+name: Barcode label Windows check
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - '.github/workflows/barcode-label-checks.yml'
+      - 'Data/BarcodeLabelPdf.cs'
+      - 'Reports/BarcodeLabel.rdlc'
+      - 'Reports/BarcodeLabelDataSet.xsd'
+      - 'Tools/Test-BarcodeLabelReports.ps1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  barcode-pdf:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Render static RDLC barcode label
+        shell: pwsh
+        run: ./Tools/Test-BarcodeLabelReports.ps1

@@ -15,6 +15,8 @@
     <PackageReference Include="ClosedXML" Version="0.104.2" />
     <PackageReference Include="PDFsharp" Version="6.2.0" />
     <PackageReference Include="ReportViewerCore.NETCore" Version="15.1.33" />
+    <EmbeddedResource Include="Reports/BarcodeLabel.rdlc" />
+    <EmbeddedResource Include="Reports/BarcodeLabelDataSet.xsd" />
     <EmbeddedResource Include="Reports/FinancialSummary.rdlc" />
     <EmbeddedResource Include="Reports/SupplierStatement.rdlc" />
     <EmbeddedResource Include="Reports/PurchaseDocument.rdlc" />

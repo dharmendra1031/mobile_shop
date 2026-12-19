@@ -232,24 +232,17 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         q=q?.Trim()??"";
         if(!ModelState.IsValid || q.Length>150 || page<1 || page>10000) return BadRequest();
         const int size=30;
-        var arabic=UiText.Arabic;
-        var query=from p in db.Products.AsNoTracking()
-                  join u in db.Lookups.AsNoTracking() on p.UnitId equals u.Id
-                  where p.Active && u.Active && u.Kind==LookupKind.Unit &&
-                    (q=="" || p.Code.StartsWith(q) || p.Name.Contains(q) ||
-                     (p.ArabicName!=null && p.ArabicName.Contains(q)) || p.Barcode.StartsWith(q) ||
-                     (p.OemNumber!=null && p.OemNumber.StartsWith(q)) ||
-                     (p.AlternateNumber!=null && p.AlternateNumber.StartsWith(q)))
-                  select new {p.Id,p.Code,p.Barcode,p.ImageUrl,Name=arabic && p.ArabicName!=null && p.ArabicName!=""?p.ArabicName:p.Name,
-                      Unit=u.Code,Rate=p.SellingPrice};
+        var terms=PosProductSearch.Terms(q);
+        if(terms.Length>PosProductSearch.MaxTerms) return BadRequest();
+        var query=PosProductSearch.Items(db,q,terms,UiText.Arabic);
         var count=await query.CountAsync(ct);
         var last=Math.Max(1,(int)(((long)count+size-1)/size));
         page=Math.Min(page,last);
-        var rows=await query.OrderBy(x=>x.Name).ThenBy(x=>x.Id).Skip((page-1)*size).Take(size+1).ToListAsync(ct);
+        var rows=await PosProductSearch.Order(query,q,terms).Skip((page-1)*size).Take(size+1).ToListAsync(ct);
         var inventory=(await access.SettingsAsync())!.Inventory;
         var balances=inventory?await AvailableStock(rows.Take(size).Select(x=>x.Id).ToArray(),ct):new Dictionary<int,decimal>();
         return Json(new {Page=page,LastPage=last,HasMore=page<last,Items=rows.Take(size).Select(x=>new {
-            x.Id,x.Code,x.Barcode,x.Name,x.Unit,Rate=x.Rate.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture),
+            x.Id,x.Code,x.Barcode,x.Name,x.Unit,x.Brand,PartNumber=x.OemNumber,Rate=x.Rate.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture),
             Available=inventory?QtyText(balances.GetValueOrDefault(x.Id)):null,
             Image=Url.Content(ProductImages.Resolve(env.WebRootPath,x.Id,x.ImageUrl))
         })});

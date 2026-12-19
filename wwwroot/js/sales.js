@@ -464,6 +464,12 @@
             const barcode=document.createElement("span");barcode.className="pos-product-barcode";barcode.dir="ltr";
             barcode.textContent=(p.barcode||"").trim()||"—";
             barcode.title=catalog.dataset.barcodeLabel+": "+barcode.textContent;
+            if(p.brand||p.partNumber){
+                const details=document.createElement("span");details.className="pos-product-code";
+                details.textContent=[p.brand,p.partNumber].filter(Boolean).join(" · ");
+                details.title=details.textContent;
+                meta.append(details);
+            }
             meta.append(unit,barcode);
             const price=document.createElement("span");price.className="pos-product-price";price.textContent=milli(p.rate)<=0n?form.dataset.priceNotSet:catalog.dataset.currency+" "+p.rate;
             b.append(picture,name,meta,price);

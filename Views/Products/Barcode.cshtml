@@ -17,6 +17,6 @@
         <label class="check-field"><input asp-for="Input.ShowArabic">@UiText.Pick("Arabic name","الاسم العربي")</label>
         <label class="check-field"><input asp-for="Input.ShowPrice">@UiText.Pick("Selling price","سعر البيع")</label>
     </div>
-    <p class="muted">@UiText.Pick("Select the physical label printer in the browser print dialog. Match paper size and use actual-size scaling.","اختر طابعة الملصقات من نافذة الطباعة. طابق حجم الورق واستخدم الحجم الفعلي.")</p>
-    <div class="form-actions"><button type="submit" class="button primary" disabled="@(Model.Profiles.Count==0)">@UiText.Pick("Prepare labels","تجهيز الملصقات")</button></div>
+    <p class="muted">@UiText.Pick("Select the physical label printer in the PDF print dialog. Match paper size and use actual-size scaling.","اختر طابعة الملصقات من نافذة طباعة PDF. طابق حجم الورق واستخدم الحجم الفعلي.")</p>
+    <div class="form-actions"><button type="submit" class="button primary" disabled="@(Model.Profiles.Count==0)">@UiText.Pick("Open barcode label PDF","فتح ملف ملصقات الباركود")</button></div>
 </form>

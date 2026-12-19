@@ -225,7 +225,7 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
     }
 
     [HttpPost]
-    public async Task<IActionResult> Barcode(BarcodeLabelInput input,CancellationToken ct)
+    public async Task<IActionResult> Barcode(BarcodeLabelInput input,[FromServices] Branding branding,CancellationToken ct)
     {
         var product=await db.Products.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==input.ProductId,ct);
         if(product?.Barcode is not string barcode || !BarcodeNumbers.Valid(barcode,product.BarcodeFormat))
@@ -235,22 +235,33 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
         var profile=profiles.FirstOrDefault(x=>x.Id==input.ProfileId);
         if(profile==null) ModelState.AddModelError("",UiText.Pick("Select an active barcode print profile for this branch.","اختر ملف طباعة باركود نشطاً لهذا الفرع."));
         var minModule=product.BarcodeFormat==BarcodeFormat.Ean13?0.264m:0.25m;
-        if(input.WidthMm-2*input.MarginMm < BarcodeNumbers.ModuleCount(barcode,product.BarcodeFormat)*minModule)
+        if((input.WidthMm-2*input.MarginMm)*BarcodeLabelPdf.BarWidthRatio < BarcodeNumbers.ModuleCount(barcode,product.BarcodeFormat)*minModule)
             ModelState.AddModelError("",UiText.Pick("The barcode is too wide for this label. Increase label width or use a shorter barcode.","الباركود أعرض من الملصق. زد العرض أو استخدم باركود أقصر."));
         var lines=3+(input.ShowCompany?1:0)+(input.ShowArabic&&!string.IsNullOrWhiteSpace(product.ArabicName)?1:0);
         var minBarHeight=product.BarcodeFormat==BarcodeFormat.Ean13?18:12;
-        if(input.HeightMm-2*input.MarginMm < lines*3+minBarHeight)
+        var contentHeight=input.HeightMm-2*input.MarginMm;
+        if(contentHeight < lines*3+minBarHeight || contentHeight*BarcodeLabelPdf.BarHeightRatio < minBarHeight)
             ModelState.AddModelError("",UiText.Pick("Increase label height or hide optional text.","زد ارتفاع الملصق أو أخف النص الاختياري."));
         var page=new BarcodeLabelPage(product,input,profiles);
         if(!ModelState.IsValid || profile==null) return View(page);
+        var currency=input.ShowPrice?await db.GeneralPreferences.AsNoTracking().Where(x=>x.BranchId==branch)
+            .Select(x=>x.CurrencyLabel).SingleOrDefaultAsync(ct):null;
+        var company=input.ShowCompany?(await branding.GetAsync(ct)).CompanyName:"";
+        byte[] pdf;
+        try { pdf=BarcodeLabelPdf.Render(product,input,company,currency??"KD"); }
+        catch(Exception e) when(e is not OperationCanceledException)
+        {
+            logger.LogError(e,"Barcode label PDF preparation failed for product {ProductId}",product.Id);
+            ModelState.AddModelError("",UiText.Pick("Could not prepare barcode PDF. Your product is saved; retry from here.",
+                "تعذر تجهيز ملف الباركود. تم حفظ الصنف؛ أعد المحاولة من هنا."));
+            return View(page);
+        }
         db.AccessAudits.Add(new AccessAudit { ActorId=access.UserId,TargetId=product.Id,TargetType="Product",
             Action="Barcode print prepared",ChangedUtc=DateTime.UtcNow,
             Details=System.Text.Json.JsonSerializer.Serialize(new {branch,profile.Id,input.Quantity,input.WidthMm,input.HeightMm,input.MarginMm}) });
         await db.SaveChangesAsync(ct);
-        var currency=await db.GeneralPreferences.AsNoTracking().Where(x=>x.BranchId==branch).Select(x=>x.CurrencyLabel).SingleOrDefaultAsync(ct);
-        ViewData["CurrencyLabel"]=currency??"KD";
-        ViewData["DeviceName"]=profile.DeviceName;
-        return View("BarcodePrint",page);
+        Response.Headers.CacheControl="no-store";
+        return File(pdf,"application/pdf");
     }
 
     private Task<List<PrintProfile>> BarcodeProfiles(int branch,CancellationToken ct) =>

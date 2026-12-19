@@ -76,7 +76,7 @@
         <div class="pos-catalog-toolbar">
             <input id="sale-catalog-search" type="search" data-enter-native maxlength="150" autocomplete="off" autofocus="@(!customerMode)"
                 aria-label="@(barcodeMode?UiText.Pick("Scan barcode","مسح الباركود"):UiText.Pick("Search products","بحث الأصناف"))"
-                placeholder="@(barcodeMode?UiText.Pick("Scan barcode and press Enter","امسح الباركود واضغط إدخال"):UiText.Pick("Search name, code, barcode or OEM","بحث بالاسم أو الرمز أو الباركود أو رقم القطعة"))">
+                placeholder="@(barcodeMode?UiText.Pick("Scan barcode and press Enter","امسح الباركود واضغط إدخال"):UiText.Pick("Search name, brand, model, Ah, barcode or OEM","بحث بالاسم أو العلامة أو الطراز أو السعة أو الباركود أو رقم القطعة"))">
             <button type="button" class="button secondary pos-icon-btn" id="sale-catalog-retry" aria-label="@UiText.Pick("Search","بحث")" title="@UiText.Pick("Search","بحث")">⌕</button>
             <button hidden="@(customerMode || barcodeMode)" type="button" class="button secondary pos-icon-btn" data-catalog-view="grid" aria-pressed="true" title="@UiText.Pick("Grid view","عرض شبكي")" aria-label="@UiText.Pick("Grid view","عرض شبكي")">▦</button>
             <button hidden="@(customerMode || barcodeMode)" type="button" class="button secondary pos-icon-btn" data-catalog-view="list" aria-pressed="false" title="@UiText.Pick("List view","عرض قائمة")" aria-label="@UiText.Pick("List view","عرض قائمة")">☰</button>
