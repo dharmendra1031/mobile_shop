@@ -61,6 +61,8 @@ public sealed class CounterBatteryUnits : Migration
             """));
         migrationBuilder.Sql($"""
             DECLARE @sql nvarchar(max)=OBJECT_DEFINITION(OBJECT_ID(N'dbo.PostSalesInvoice',N'P')),@old nvarchar(max);
+            IF CHARINDEX(N'CREATE PROCEDURE dbo.PostSalesInvoice',@sql)=1
+                SET @sql=STUFF(@sql,1,6,N'ALTER');
             IF @sql IS NULL OR CHARINDEX(N'ALTER PROCEDURE dbo.PostSalesInvoice',@sql)<>1
                 THROW 51906,'Missing expected invoice procedure.',1;
             {patch}
