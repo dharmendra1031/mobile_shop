@@ -73,6 +73,14 @@
     <p class="validation" id="sale-error" role="alert" hidden></p>
     <p class="validation" id="sale-status" aria-live="polite"></p>
     <div class="pos-workspace pos-with-catalog">
+    @if(simpleCounter)
+    {
+        <div class="pos-counter-meta">
+            <div><span>@UiText.Pick("Expected invoice","رقم الفاتورة المتوقع")</span><strong dir="ltr">@(ViewData["NextInvoiceNumber"]??UiText.Pick("Not configured","غير مهيأ"))</strong></div>
+            <div><span>@UiText.Pick("Invoice date","تاريخ الفاتورة")</span><strong dir="ltr">@(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(3)).ToString("dd-MM-yyyy",culture))</strong></div>
+            <div><span>@UiText.Pick("Cashier","أمين الصندوق")</span><strong dir="auto">@User.Identity?.Name</strong></div>
+        </div>
+    }
     <section class="pos-catalog" id="sale-catalog" aria-label="@UiText.Pick("Products","الأصناف")"
         data-url="@Url.Action("Catalog")"
         data-empty="@UiText.Pick("No products found.","لا توجد أصناف.")"
@@ -82,6 +90,7 @@
         data-add-label="@UiText.Pick("Add","إضافة")"
         data-oem-label="@UiText.Pick("OEM No.","رقم القطعة الأصلي")"
         data-currency="KD">
+        @if(simpleCounter){<div class="pos-panel-heading"><h2>@UiText.Pick("Add Products","إضافة أصناف")</h2></div>}
         <div class="pos-catalog-toolbar">
             <input id="sale-catalog-search" type="search" data-enter-native maxlength="150" autocomplete="off" autofocus="@(!customerMode)"
                 aria-label="@((barcodeMode || simpleCounter)?UiText.Pick("Scan barcode","مسح الباركود"):UiText.Pick("Search products","بحث الأصناف"))"
@@ -108,7 +117,7 @@
     </section>
     <div class="pos-order-area" id="pos-order-area">
     <section class="pos-customer" id="pos-customer-sale">
-        <div class="pos-panel-heading"><h2>@ViewData["Title"]</h2>
+        <div class="pos-panel-heading"><h2>@(simpleCounter?UiText.Pick("Customer & Counter","العميل ونقطة البيع"):ViewData["Title"])</h2>
         @if(canViewSales){<div class="pos-previous"><a class="button secondary" asp-action="Index" target="_blank" rel="noopener">@UiText.Pick("Sales history","سجل المبيعات")</a></div>}
         @if(simpleCounter && ViewData["CounterDrafts"] is IReadOnlyList<PosDraftRow> drafts && drafts.Count>0)
         {
@@ -159,7 +168,7 @@
         </div>
     </section>
     <section class="pos-items" aria-labelledby="pos-items-title">
-    <div class="pos-panel-heading"><h2 id="pos-items-title">@UiText.Pick("Invoice Items","أصناف الفاتورة") <span id="sale-count" class="pos-count">0</span></h2><div class="pos-invoice-number"><span>@UiText.Pick("Expected invoice:","الفاتورة المتوقعة:")</span> <strong dir="ltr">@(ViewData["NextInvoiceNumber"]??UiText.Pick("Not configured","غير مهيأ"))</strong></div></div>
+    <div class="pos-panel-heading"><h2 id="pos-items-title">@UiText.Pick("Invoice Items","أصناف الفاتورة") <span id="sale-count" class="pos-count">0</span></h2>@if(!simpleCounter){<div class="pos-invoice-number"><span>@UiText.Pick("Expected invoice:","الفاتورة المتوقعة:")</span> <strong dir="ltr">@(ViewData["NextInvoiceNumber"]??UiText.Pick("Not configured","غير مهيأ"))</strong></div>}</div>
     <div class="pos-cart-scroll @(Model.CanDiscount?"with-discount":"") @(Model.Taxes.Count>0?"with-tax":"")">
     <div class="pos-cart-head" aria-hidden="true">
         <span>@UiText.Pick("Product","الصنف")</span><span>@UiText.Pick("Qty","الكمية")</span><span>@UiText.Pick("Rate","السعر")</span>
@@ -168,11 +177,12 @@
         <span>@UiText.Pick("Total","الإجمالي")</span><span></span>
     </div>
     <div id="pos-historical-lines" hidden></div>
+    @if(simpleCounter){<p class="pos-empty-cart">@UiText.Pick("Scan a barcode or press F2 to add the first item.","امسح الباركود أو اضغط F2 لإضافة أول صنف.")</p>}
     <div id="sale-lines">
         @for(var i=0;i<input.Lines.Count;i++){<partial name="_SaleLine" model="new SaleLineEditor(i.ToString(culture),input.Lines[i],Model.CanDiscount,Model.Taxes,simpleCounter)" />}
     </div>
     </div>
-    @if(simpleCounter && Model.CanDiscount)
+    @if(simpleCounter)
     {
         <section class="pos-exchange" aria-labelledby="pos-exchange-title">
             <h2 id="pos-exchange-title">@UiText.Pick("Old Battery Exchange","استبدال البطارية القديمة")</h2>
@@ -188,21 +198,21 @@
     <template id="sale-template"><partial name="_SaleLine" model='new SaleLineEditor("__index__",new SaleLineInput(),Model.CanDiscount,Model.Taxes,simpleCounter)' /></template>
     </section>
     <section class="pos-checkout" aria-labelledby="pos-checkout-title">
-    <div class="pos-panel-heading"><h2 id="pos-checkout-title">@UiText.Pick("Order Summary","ملخص الطلب")</h2></div>
+    <div class="pos-panel-heading"><h2 id="pos-checkout-title">@UiText.Pick("Invoice Summary","ملخص الفاتورة")</h2></div>
     <div id="pos-historical-summary" hidden></div>
     <div class="form-grid pos-summary">
         <div><strong>@UiText.Pick("Subtotal (KD)","المجموع الفرعي (د.ك)")</strong><p id="sale-subtotal">0.000</p></div>
         <div><strong>@UiText.Pick("Discount (KD)","الخصم (د.ك)")</strong><p id="sale-discount-total">0.000</p></div>
-        @if(simpleCounter && Model.CanDiscount){<div id="pos-exchange-summary" hidden><strong>@UiText.Pick("Exchange discount (KD)","خصم الاستبدال (د.ك)")</strong><p id="sale-exchange-total">0.000</p></div>}
+        @if(simpleCounter){<div id="pos-exchange-summary" hidden><strong>@UiText.Pick("Exchange discount (KD)","خصم الاستبدال (د.ك)")</strong><p id="sale-exchange-total">0.000</p></div>}
         <div><strong>@UiText.Pick("Taxable amount (KD)","المبلغ قبل الضريبة (د.ك)")</strong><p id="sale-taxable">0.000</p></div>
         <div><strong>@UiText.Pick("VAT (KD)","الضريبة (د.ك)")</strong><p id="sale-vat">0.000</p></div>
-        <div class="field pos-grand-total"><label for="sale-total">@UiText.Pick("Invoice total (KD)","إجمالي الفاتورة (د.ك)")</label><input id="sale-total" name="ConfirmedTotal" type="text" value="0.000" readonly dir="ltr"></div>
+        <div class="field pos-grand-total"><label for="sale-total">@(simpleCounter?UiText.Pick("Net Payable (KD)","صافي المبلغ المستحق (د.ك)"):UiText.Pick("Invoice total (KD)","إجمالي الفاتورة (د.ك)"))</label><input id="sale-total" name="ConfirmedTotal" type="text" value="0.000" readonly dir="ltr"></div>
         <div><strong>@UiText.Pick("Paid","المدفوع")</strong><p id="sale-paid">0.000</p></div>
         <div><strong>@UiText.Pick("Due","المتبقي")</strong><p id="sale-due">0.000</p></div>
         <div id="sale-received-summary" hidden><strong>@UiText.Pick("Cash received (KD)","النقد المستلم (د.ك)")</strong><p id="sale-received-value"></p></div>
         <div id="sale-change-summary" hidden><strong>@UiText.Pick("Change return (KD)","الباقي للعميل (د.ك)")</strong><p id="sale-change-value"></p></div>
     </div>
-    <h3 class="pos-payment-heading">@UiText.Pick("Payment method","طريقة الدفع")</h3>
+    <h3 class="pos-payment-heading">@(simpleCounter?UiText.Pick("Payment Information","معلومات الدفع"):UiText.Pick("Payment method","طريقة الدفع"))</h3>
     <div class="pos-payment-options" id="sale-payment-options" role="group" aria-label="@UiText.Pick("Payment method","طريقة الدفع")">
         @for(var i=0;i<Model.PaymentTypes.Count;i++)
         {
