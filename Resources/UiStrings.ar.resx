@@ -301,4 +301,37 @@
   <data name="3 decimal places" xml:space="preserve"><value>ثلاث منازل عشرية</value></data>
   <data name="Spare parts quotations" xml:space="preserve"><value>عروض أسعار قطع الغيار</value></data>
   <data name="Civil ID must contain exactly 12 digits." xml:space="preserve"><value>يجب أن يتكون الرقم المدني من ١٢ رقمًا بالضبط.</value></data>
+  <data name="Actions" xml:space="preserve"><value>الإجراءات</value></data>
+  <data name="All" xml:space="preserve"><value>الكل</value></data>
+  <data name="Approve" xml:space="preserve"><value>اعتماد</value></data>
+  <data name="Back" xml:space="preserve"><value>رجوع</value></data>
+  <data name="Close" xml:space="preserve"><value>إغلاق</value></data>
+  <data name="Consolidated" xml:space="preserve"><value>موحد</value></data>
+  <data name="Customer accounts" xml:space="preserve"><value>حسابات العملاء</value></data>
+  <data name="Daily cash book" xml:space="preserve"><value>دفتر النقد اليومي</value></data>
+  <data name="Date" xml:space="preserve"><value>التاريخ</value></data>
+  <data name="Delete" xml:space="preserve"><value>حذف</value></data>
+  <data name="Description" xml:space="preserve"><value>الوصف</value></data>
+  <data name="Discount" xml:space="preserve"><value>الخصم</value></data>
+  <data name="Expense category" xml:space="preserve"><value>فئة المصروف</value></data>
+  <data name="Expenses" xml:space="preserve"><value>المصروفات</value></data>
+  <data name="Export" xml:space="preserve"><value>تصدير</value></data>
+  <data name="Job cards" xml:space="preserve"><value>بطاقات العمل</value></data>
+  <data name="Net" xml:space="preserve"><value>الصافي</value></data>
+  <data name="No records found." xml:space="preserve"><value>لا توجد سجلات.</value></data>
+  <data name="Payment type" xml:space="preserve"><value>طريقة الدفع</value></data>
+  <data name="Post" xml:space="preserve"><value>ترحيل</value></data>
+  <data name="Print" xml:space="preserve"><value>طباعة</value></data>
+  <data name="Product" xml:space="preserve"><value>الصنف</value></data>
+  <data name="Quantity" xml:space="preserve"><value>الكمية</value></data>
+  <data name="Receive" xml:space="preserve"><value>استلام</value></data>
+  <data name="Report" xml:space="preserve"><value>التقرير</value></data>
+  <data name="Reverse" xml:space="preserve"><value>عكس القيد</value></data>
+  <data name="Service" xml:space="preserve"><value>الخدمة</value></data>
+  <data name="Service package" xml:space="preserve"><value>باقة الخدمة</value></data>
+  <data name="Supplier accounts" xml:space="preserve"><value>حسابات الموردين</value></data>
+  <data name="Tax" xml:space="preserve"><value>الضريبة</value></data>
+  <data name="Total" xml:space="preserve"><value>الإجمالي</value></data>
+  <data name="Type" xml:space="preserve"><value>النوع</value></data>
+  <data name="VAT" xml:space="preserve"><value>ضريبة القيمة المضافة</value></data>
 </root>

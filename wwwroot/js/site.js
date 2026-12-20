@@ -210,7 +210,7 @@ document.querySelectorAll("form").forEach(form => {
     arabic.addEventListener("input", () => { automatic = !arabic.value.trim(); });
     name.addEventListener("blur", () => {
         if (!automatic || arabic.disabled || arabic.readOnly) return;
-        const suggestion = suggestArabicName(name.value);
+        const suggestion = name.dataset.nameKind === "part-number" ? name.value.trim() : suggestArabicName(name.value);
         arabic.value = arabic.maxLength < 0 || suggestion.length <= arabic.maxLength ? suggestion : "";
     });
 });

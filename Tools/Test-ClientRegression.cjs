@@ -79,6 +79,13 @@ function run(sources){
         f.blur("Anwaar Babjee");eq(f.arabic.value,"أنوار بابجي");
         f.blur("");eq(f.arabic.value,"");
     });
+    test("masters","Arabic product defaults preserve exact part number instead of transliterating identifiers",()=>{
+        const f=bilingualNames("","");
+        f.name.dataset.nameKind="part-number";
+        f.blur(" MF105D31L ");eq(f.arabic.value,"MF105D31L");
+        f.blur("DIN-44/55D23R");eq(f.arabic.value,"DIN-44/55D23R");
+        f.edit("رقم خاص");f.blur("N100");eq(f.arabic.value,"رقم خاص");
+    });
     test("company","preserve saved and manually edited names until cleared",()=>{
         const f=bilingualNames("Test","شركة");
         f.blur("New");eq(f.arabic.value,"شركة");
