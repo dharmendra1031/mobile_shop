@@ -2,10 +2,6 @@
 @inject Garage_spare_parts.Data.AccessControl Access
 @{ViewData["Title"]=Model.Invoice.Number;}
 <div class="page-heading"><h1>@(Model.Invoice.JobCardId.HasValue?UiText.Pick("Workshop invoice","فاتورة الورشة"):UiText.Pick("Sales invoice","فاتورة مبيعات")) @Model.Invoice.Number</h1><div class="form-actions"><a class="button secondary" asp-action="Index">@UiText.Pick("History","السجل")</a>@if((await Access.SettingsAsync())!.SpareParts && await Access.CanAsync("Sales","Add") && await Access.CanAsync("Sales","Post")){<a class="button primary" asp-action="Create">@UiText.Pick("New invoice","فاتورة جديدة")</a>}</div></div>
-@if(Model.Invoice.VehicleLabel is string vehicle)
-{
-    <p><strong>@UiText.Pick("Vehicle","المركبة")</strong> <bdi>@vehicle</bdi></p>
-}
 @if(TempData["SalesError"] is string error){<p class="validation" role="alert">@error</p>}
 @if(Model.Invoice.JobCardId.HasValue && await Access.CanAsync("JobCards","View"))
 {

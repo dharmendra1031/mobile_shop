@@ -38,7 +38,6 @@ public static class SalesInvoicePdf
         var header = data.Tables["InvoiceHeader"]!.NewRow();
         header["Logo"] = (object?)CompanyLogoFiles.ReadPath(branch.LogoPath) ?? DBNull.Value;
         var invoice=model.Invoice;
-        var vehicle=invoice.VehicleLabel==null?"":"\n"+invoice.VehicleLabel;
         if (resource == "InvoiceA4")
         {
             header["BranchName"] = branch.Name;
@@ -47,7 +46,7 @@ public static class SalesInvoicePdf
             header["Address"] = branch.Address ?? "";
             header["InvoiceNumber"] = invoice.Number;
             header["InvoiceDate"] = invoice.PostedUtc.AddHours(3);
-            header["Customer"] = (invoice.CustomerName ?? "Walk-in / نقدي")+vehicle;
+            header["Customer"] = invoice.CustomerName ?? "Walk-in / نقدي";
             header["Mobile"] = preferences.ShowCustomerMobile ? invoice.CustomerMobile ?? "" : "";
             header["CustomerAddress"] = customerAddress ?? "";
             header["Salesman"] = invoice.Cashier;
@@ -82,7 +81,7 @@ public static class SalesInvoicePdf
             new("Branch",UiText.Pick("Branch code","رمز الفرع")+": "+branch.Code),
             new("Contact",string.Join(" · ",new[]{branch.Phone,branch.Address}.Where(x=>!string.IsNullOrWhiteSpace(x)))),
             new("Invoice",invoice.Number+" · "+invoice.PostedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")),
-            new("Customer",UiText.Pick("Customer","العميل")+": "+(invoice.CustomerName??UiText.Pick("Walk-in","نقدي"))+(preferences.ShowCustomerMobile?" "+invoice.CustomerMobile:"")+vehicle),
+            new("Customer",UiText.Pick("Customer","العميل")+": "+(invoice.CustomerName??UiText.Pick("Walk-in","نقدي"))+(preferences.ShowCustomerMobile?" "+invoice.CustomerMobile:"")),
             new("Cashier",UiText.Pick("Cashier","أمين الصندوق")+": "+invoice.Cashier+" / "+invoice.Terminal),
             new("Totals",totals),
             new("Payments",string.Join(" | ",model.Payments.Select(x=>SaleText.Entry(x.EntryKind)+" "+x.PaymentCode+" "+x.Amount.ToString(fmt)+currency+(x.CashReceived.HasValue && x.ChangeAmount.HasValue?" | "+UiText.Pick("Cash received","النقد المستلم")+": "+x.CashReceived.Value.ToString(fmt)+currency+" | "+UiText.Pick("Change return","الباقي للعميل")+": "+x.ChangeAmount.Value.ToString(fmt)+currency:"")))+(invoice.AdvanceAllocated>0?" | "+UiText.Pick("Advance allocated","دفعة مقدمة مخصصة")+" "+invoice.AdvanceAllocated.ToString(fmt)+currency:"")),

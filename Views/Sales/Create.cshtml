@@ -184,18 +184,6 @@
             }
         </div>
     </section>
-    @if(simpleCounter)
-    {
-        <section class="pos-vehicle">
-            <div class="pos-panel-heading"><h2>@UiText.Pick("Vehicle (optional)","المركبة (اختياري)")</h2></div>
-            <div class="vehicle-grid">
-                <label>@UiText.Pick("Make","الشركة")<input name="VehicleMake" maxlength="40" value="@input.VehicleMake" dir="auto"></label>
-                <label>@UiText.Pick("Model","الطراز")<input name="VehicleModel" maxlength="60" value="@input.VehicleModel" dir="auto"></label>
-                <label>@UiText.Pick("Year","السنة")<input name="VehicleYear" type="number" min="1886" max="9999" value="@input.VehicleYear"></label>
-                <label>@UiText.Pick("Plate no.","رقم اللوحة")<input name="VehiclePlate" maxlength="24" value="@input.VehiclePlate" dir="auto"></label>
-            </div>
-        </section>
-    }
     <section class="pos-items" aria-labelledby="pos-items-title">
     <div class="pos-panel-heading"><h2 id="pos-items-title">@UiText.Pick("Invoice Items","أصناف الفاتورة") <span id="sale-count" class="pos-count">0</span></h2>@if(!simpleCounter){<div class="pos-invoice-number"><span>@UiText.Pick("Expected invoice:","الفاتورة المتوقعة:")</span> <strong id="pos-current-invoice-number" dir="ltr">@(ViewData["NextInvoiceNumber"]??UiText.Pick("Not configured","غير مهيأ"))</strong></div>}</div>
     <div class="pos-cart-scroll @(Model.CanDiscount?"with-discount":"") @(Model.Taxes.Count>0?"with-tax":"")">

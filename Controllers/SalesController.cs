@@ -145,9 +145,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         if(mode=="customer" && input.CustomerId is not >0) ModelState.AddModelError(nameof(input.CustomerId),UiText.Pick("Select a customer.","اختر العميل."));
         var ajax=Request.Headers["X-Pos-Submit"]=="1";
         var counter=string.IsNullOrEmpty(mode)&&!input.CorrectsInvoiceId.HasValue;
-        var vehicle=string.Join(" / ",new[]{input.VehicleMake?.Trim(),input.VehicleModel?.Trim(),
-            input.VehicleYear?.ToString(),input.VehiclePlate?.Trim()}.Where(x=>!string.IsNullOrWhiteSpace(x)));
-        if(!counter && (vehicle.Length>0 || input.Lines.Any(x=>x.ExtraUnits.Count>0)))return BadRequest();
+        if(!counter && input.Lines.Any(x=>x.ExtraUnits.Count>0))return BadRequest();
         if(print && !await access.CanAsync("Sales","Print")) return Forbid();
         if((saveDraft || input.DraftId.HasValue || input.OldBatteryReceived) && !counter) return BadRequest();
         var draftVersion=new byte[8];
@@ -239,7 +237,6 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
                 Param("@CorrectionReason",SqlDbType.NVarChar,input.CorrectionReason?.Trim(),250),Amount("@OriginalNetTotal",input.OriginalNetTotal),Amount("@OriginalPaid",input.OriginalPaid),Param("@CorrectionConfirmed",SqlDbType.Bit,input.CorrectionConfirmed),Param("@CorrectionRefunds",SqlDbType.NVarChar,input.CorrectsInvoiceId.HasValue?JsonSerializer.Serialize(input.OriginalRefunds):null,-1),
                 Param("@Counter",SqlDbType.Bit,counter),Param("@DraftId",SqlDbType.Int,input.DraftId),
                 Param("@DraftVersion",SqlDbType.Binary,input.DraftId.HasValue?draftVersion:null,8),
-                Param("@VehicleLabel",SqlDbType.NVarChar,vehicle.Length==0?null:vehicle,150),
                 Param("@CoreCount",SqlDbType.Int,input.OldBatteryReceived?input.OldBatteryQuantity:1),
                 Param("@ExchangeProductId",SqlDbType.Int,input.OldBatteryReceived?input.OldBatteryProductId:null),
                 Param("@ExchangeBrandId",SqlDbType.Int,input.OldBatteryReceived?input.OldBatteryBrandId:null),
@@ -826,7 +823,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
             lookups.Where(x=>x.Kind==LookupKind.PaymentType).ToList(),customer,mobile);
     }
     private IQueryable<SaleInvoiceRow> Invoices()=>db.Database.SqlQuery<SaleInvoiceRow>($"""
-        SELECT i.Id,i.VehicleLabel,i.CustomerId,i.JobCardId,i.Number,i.CustomerName,i.CustomerMobile,t.Code Terminal,u.UserName Cashier,i.PostedUtc,r.Number ReturnNumber,
+        SELECT i.Id,i.CustomerId,i.JobCardId,i.Number,i.CustomerName,i.CustomerMobile,t.Code Terminal,u.UserName Cashier,i.PostedUtc,r.Number ReturnNumber,
         CONVERT(decimal(18,3),a.Total) Total,CONVERT(decimal(18,3),CONVERT(decimal(28,3),COALESCE(p.Paid,0))+CONVERT(decimal(28,3),COALESCE(aa.Amount,0))) Paid,CONVERT(decimal(18,3),CONVERT(decimal(28,3),COALESCE(aa.Amount,0))) AdvanceAllocated,
         CONVERT(decimal(18,3),COALESCE(rl.Amount,0)) ReturnedAmount,
         CONVERT(bit,CASE WHEN r.Number IS NOT NULL AND NOT EXISTS(SELECT 1 FROM dbo.SalesLines sl WHERE sl.InvoiceId=i.Id AND sl.Quantity>COALESCE((SELECT SUM(x.Quantity) FROM dbo.SalesReturnLines x WHERE x.InvoiceId=i.Id AND x.LineId=sl.Id),0)) THEN 1 ELSE 0 END) Returned,

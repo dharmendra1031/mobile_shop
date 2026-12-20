@@ -17,10 +17,6 @@ public class SaleInput
     [Range(typeof(decimal),"0.001","999999999999999.999")] public decimal ConfirmedTotal { get; set; }
     public int? DraftId { get; set; }
     public string? DraftVersion { get; set; }
-    [StringLength(40)] public string? VehicleMake { get; set; }
-    [StringLength(60)] public string? VehicleModel { get; set; }
-    [Range(1886,9999)] public int? VehicleYear { get; set; }
-    [StringLength(24)] public string? VehiclePlate { get; set; }
     [Range(1,999999999)] public int OldBatteryQuantity { get; set; }=1;
     public bool OldBatteryReceived { get; set; }
     public int? OldBatteryProductId { get; set; }
@@ -61,7 +57,6 @@ public record SaleEditor(SaleInput Input,BusinessSettings Settings,bool CanDisco
 public record SaleLineEditor(string Index,SaleLineInput Line,bool CanDiscount,IReadOnlyList<LookupItem> Taxes,bool Counter=false);
 public class SaleInvoiceRow
 {
-    public string? VehicleLabel { get; set; }
     public int Id { get; set; }
     public int? CustomerId { get; set; }
     public int? JobCardId { get; set; }
