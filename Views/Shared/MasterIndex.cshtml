@@ -25,7 +25,7 @@
         "Branches" => UiText.Get("Branch name"),
         "Customers" => UiText.Pick("Customer name (English)","اسم العميل بالإنجليزية"),
         "Suppliers" => UiText.Pick("Supplier name (English)","اسم المورد بالإنجليزية"),
-        "Products" => UiText.Pick("Product name", "اسم الصنف"),
+        "Products" => UiText.Pick("Part No.", "رقم القطعة"),
         "Technicians" => UiText.Pick("Technician name (English)","اسم الفني بالإنجليزية"),
         "GarageServices" => UiText.Get("Service name"),
         "Vehicles" => UiText.Pick("Make / model", "الماركة / الموديل"),
@@ -35,7 +35,7 @@
     {
         "Branches" => UiText.Pick("Branch code", "رمز الفرع"),
         "Vehicles" => UiText.Pick("Vehicle registration number", "رقم تسجيل المركبة"),
-        "Products" => UiText.Get("SKU / item code"),
+        "Products" => UiText.Pick("Serial No.", "الرقم التسلسلي"),
         "Suppliers" => UiText.Get("Supplier code"),
         "Customers" => UiText.Get("Customer code"),
         "Technicians" => UiText.Get("Technician code"),
@@ -45,7 +45,7 @@
     var searchHint = module switch
     {
         "Vehicles" => UiText.Pick("Search registration, VIN or engine number", "بحث برقم التسجيل أو الهيكل أو المحرك"),
-        "Products" => UiText.Pick("Search SKU, name, barcode or part number", "بحث برمز الصنف أو الاسم أو الباركود أو رقم القطعة"),
+        "Products" => UiText.Pick("Search serial no., part no. or barcode", "بحث بالرقم التسلسلي أو رقم القطعة أو الباركود"),
         "Branches" => UiText.Pick("Search code, name or phone", "بحث بالرمز أو الاسم أو الهاتف"),
         "Suppliers" or "Customers" or "Technicians" => UiText.Pick("Search code, name or mobile", "بحث بالرمز أو الاسم أو الجوال"),
         _ => UiText.Pick("Search by code or name", "بحث بالرمز أو الاسم")

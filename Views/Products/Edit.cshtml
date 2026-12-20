@@ -9,21 +9,25 @@
     <input asp-for="Id" type="hidden">
     <input type="hidden" name="RowVersion" value="@(Model.RowVersion == null ? "" : Convert.ToBase64String(Model.RowVersion))">
     <div class="form-grid">
-        <div class="field"><label asp-for="Code">@UiText.Get("SKU / item code")</label>@await Component.InvokeAsync("MasterCodePreview", new { scope = "Products", creating = Model.Id == 0, code = Model.Code, kind = (LookupKind?)null })<span asp-validation-for="Code"></span></div>
-        <div class="field"><label asp-for="Name">@UiText.Get("Product name")</label><input asp-for="Name" type="text" maxlength="150" required><span asp-validation-for="Name"></span></div>
-        <div class="field"><label asp-for="ArabicName">@UiText.Get("Arabic name")</label><input asp-for="ArabicName" type="text" maxlength="150"><span asp-validation-for="ArabicName"></span></div>
+        <div class="field"><label asp-for="Code">@UiText.Pick("Serial No.", "الرقم التسلسلي")</label>@await Component.InvokeAsync("MasterCodePreview", new { scope = "Products", creating = Model.Id == 0, code = Model.Code, kind = (LookupKind?)null })<span asp-validation-for="Code"></span></div>
+        <partial name="_ReferenceField" model='new ReferenceField("BrandId", "Brand", "Brand", Model.BrandId, false)' />
         <partial name="_ReferenceField" model='new ReferenceField("CategoryId", "Category", "ProductCategory", Model.CategoryId, true)' />
         <partial name="_ReferenceField" model='new ReferenceField("SubcategoryId", "Subcategory", "ProductSubcategory", Model.SubcategoryId, true, "CategoryId")' />
-        <partial name="_ReferenceField" model='new ReferenceField("BrandId", "Brand", "Brand", Model.BrandId, false)' />
+        <div class="field"><label asp-for="Name">@UiText.Pick("Part No. (English)", "رقم القطعة (إنجليزي)")</label><input asp-for="Name" type="text" maxlength="150" required><span asp-validation-for="Name"></span></div>
+        <div class="field"><label asp-for="ArabicName">@UiText.Pick("Part No. (Arabic)", "رقم القطعة (عربي)")</label><input asp-for="ArabicName" type="text" maxlength="150"><span asp-validation-for="ArabicName"></span></div>
+        <div class="field"><label asp-for="PurchasePrice">@UiText.Pick("Cost Price (KD)", "سعر التكلفة (د.ك)")</label><input asp-for="PurchasePrice" required type="number" step="0.001" min="0" max="999999999999999.999"><span asp-validation-for="PurchasePrice"></span></div>
+        <div class="field"><label asp-for="SellingPrice">@UiText.Get("Selling price (KD)")</label><input asp-for="SellingPrice" required type="number" step="0.001" min="0" max="999999999999999.999"><span asp-validation-for="SellingPrice"></span></div>
         <div class="field"><label asp-for="Barcode">@UiText.Get("Barcode (blank = generate)")</label><input asp-for="Barcode" type="text" maxlength="64" dir="ltr" data-format="@Model.BarcodeFormat"><span asp-validation-for="Barcode"></span></div>
         <div class="field"><label asp-for="OemNumber">@UiText.Pick("OEM number (optional)", "رقم القطعة الأصلي (اختياري)")</label><input asp-for="OemNumber" type="text" maxlength="64"><span asp-validation-for="OemNumber"></span></div>
-        <div class="field"><label asp-for="AlternateNumber">@UiText.Pick("Serial Number", "الرقم التسلسلي")</label><input asp-for="AlternateNumber" type="text" maxlength="64"><span asp-validation-for="AlternateNumber"></span></div>
-        <partial name="_ReferenceField" model='new ReferenceField("UnitId", "Unit", "Unit", Model.UnitId, true)' />
-         <div class="field"><label asp-for="PurchasePrice">@UiText.Get("Purchase price (KD)")</label><input asp-for="PurchasePrice" required type="number" step="0.001" min="0" max="999999999999999.999"><span asp-validation-for="PurchasePrice"></span></div>
-        <div class="field"><label asp-for="SellingPrice">@UiText.Get("Selling price (KD)")</label><input asp-for="SellingPrice" required type="number" step="0.001" min="0" max="999999999999999.999"><span asp-validation-for="SellingPrice"></span></div>
         <div class="field"><label asp-for="MinimumStock">@UiText.Get("Minimum stock")</label><input asp-for="MinimumStock" required type="number" step="0.001" min="0" max="999999999999999.999"><span asp-validation-for="MinimumStock"></span></div>
         <div class="field"><label asp-for="MaximumStock">@UiText.Get("Maximum stock")</label><input asp-for="MaximumStock" type="number" step="0.001" min="0" max="999999999999999.999"><span asp-validation-for="MaximumStock"></span></div>
-        <div class="field wide"><label asp-for="VehicleCompatibility">@UiText.Get("Vehicle compatibility")</label><textarea asp-for="VehicleCompatibility" rows="2" maxlength="500"></textarea><span asp-validation-for="VehicleCompatibility"></span></div>
+        <div class="field"><label asp-for="OriginCountry">@UiText.Pick("Origin Country (optional)", "بلد المنشأ (اختياري)")</label><input asp-for="OriginCountry" type="text" maxlength="80" dir="auto"><span asp-validation-for="OriginCountry"></span></div>
+        <partial name="_ReferenceField" model='new ReferenceField("UnitId", "Unit", "Unit", Model.UnitId, true)' />
+        <details class="field wide">
+            <summary>@UiText.Pick("Additional details", "تفاصيل إضافية")</summary>
+            <div class="field"><label asp-for="AlternateNumber">@UiText.Pick("Alternate Part No. (optional)", "رقم القطعة البديل (اختياري)")</label><input asp-for="AlternateNumber" type="text" maxlength="64"><span asp-validation-for="AlternateNumber"></span></div>
+            <div class="field wide"><label asp-for="VehicleCompatibility">@UiText.Get("Vehicle compatibility")</label><textarea asp-for="VehicleCompatibility" rows="2" maxlength="500"></textarea><span asp-validation-for="VehicleCompatibility"></span></div>
+        </details>
         <div class="field wide">
             <label for="product-photo">@UiText.Pick("Product photo (optional)", "صورة الصنف (اختيارية)")</label>
             @if(ViewData["ProductImage"] is string image)

@@ -774,6 +774,10 @@ namespace Garage_spare_parts.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<string>("OriginCountry")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
                     b.Property<decimal>("PurchasePrice")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
