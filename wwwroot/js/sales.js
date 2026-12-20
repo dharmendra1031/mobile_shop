@@ -44,6 +44,19 @@
     }
     const stockMessage=e=>e?.message==="stock"?form.dataset.stockError:e?.message==="price"?form.dataset.priceError:undefined;
     const qtyText=(row,n)=>wholeQty(row)?String(n/1000n):format(n).replace(/0+$/,"").replace(/\.$/,"");
+    function updateExpiry(panel){
+        const output=panel.querySelector("[data-expiry]");
+        const start=panel.querySelector('input[type="date"]').valueAsDate;
+        const months=panel.querySelector('input[type="number"]').valueAsNumber;
+        output.textContent="—";
+        if(!start || !Number.isInteger(months) || months<1 || months>1200)return;
+        const day=start.getUTCDate();
+        start.setUTCMonth(start.getUTCMonth()+months,1);
+        const last=new Date(start);
+        last.setUTCMonth(last.getUTCMonth()+1,0);
+        start.setUTCDate(Math.min(day,last.getUTCDate()));
+        if(start.getUTCFullYear()<=9999)output.textContent=start.toISOString().slice(0,10);
+    }
     function applyItem(row,found,preserveRate=false){
         const qty=row.querySelector("[data-qty]");
         row.dataset.wholeQty=String(String(found.unit||"").trim().toUpperCase()==="PCS");
@@ -52,6 +65,12 @@
         qty.min=wholeQty(row)?"1":"0.001";
         const label=row.querySelector("[data-product-name]");
         if(label){label.textContent=found.text;label.title=found.text;}
+        const photo=row.querySelector("[data-cart-photo]");
+        if(photo && found.image){
+            photo.onerror=()=>{photo.hidden=true;};
+            photo.hidden=false;
+            photo.src=found.image;
+        }
         const barcode=row.querySelector("[data-line-barcode]");
         if(barcode){barcode.textContent=found.barcode??"";barcode.hidden=!barcodeMode || !barcode.textContent;}
         const rate=row.querySelector("[data-rate]"),master=row.querySelector("[data-master-rate]");
@@ -64,7 +83,7 @@
         if(!keepRate)rate.value=found.rate;
         row.dataset.batteryEligible=found.batteryCoreEligible===true && wholeQty(row)?"true":"false";
         const battery=row.querySelector("[data-battery-line]");
-        if(battery){battery.hidden=row.dataset.batteryEligible!=="true";battery.querySelectorAll("input").forEach(x=>x.disabled=battery.hidden);}
+        if(battery){updateExpiry(battery);battery.hidden=row.dataset.batteryEligible!=="true";battery.querySelectorAll("input").forEach(x=>x.disabled=battery.hidden);}
         // Never round an invalid submitted quantity on reload.
         try{const n=milli(qty.value);if(!wholeQty(row)||n%1000n===0n)qty.value=qtyText(row,n);}catch{}
         row.dataset.loading="false";
@@ -82,11 +101,15 @@
     let exchangeChoices="";
     function syncExchange(){
         if(!exchangeFields)return null;
+        const eligible=[...lines.children].filter(row=>row.dataset.batteryEligible==="true" && Number(product(row).value)>0);
+        const panel=document.getElementById("pos-exchange-panel");
+        if(panel)panel.hidden=!eligible.length && !exchangeEnabled.checked;
+        const choice=document.getElementById("pos-exchange-choice");
+        if(choice)choice.hidden=eligible.length===1;
         exchangeFields.hidden=exchangeFields.disabled=!exchangeEnabled.checked;
         const exchangeSummary=document.getElementById("pos-exchange-summary");
         if(exchangeSummary)exchangeSummary.hidden=!exchangeEnabled.checked;
         if(!exchangeEnabled.checked)return null;
-        const eligible=[...lines.children].filter(row=>row.dataset.batteryEligible==="true" && product(row).value);
         const signature=eligible.map(row=>product(row).value+":"+row.querySelector("[data-product-name]")?.textContent).join("|");
         if(signature!==exchangeChoices){
             const selected=exchangeProduct.value||exchangeProduct.dataset.selected;
@@ -97,7 +120,9 @@
             });
             exchangeProduct.replaceChildren(exchangeProduct.options[0],...options);
             if(options.some(x=>x.value===selected))exchangeProduct.value=selected;
-            else if(!selected && options.length===1)exchangeProduct.value=options[0].value;
+            else if(options.length===1)exchangeProduct.value=options[0].value;
+            if(options.length)exchangeProduct.dataset.selected="";
+            window.jQuery(exchangeProduct).trigger?.("change.select2");
             exchangeChoices=signature;
         }
         const id=exchangeProduct.value;
@@ -359,12 +384,27 @@
         if(!b)return;
         const row=b.closest("[data-sale-line]");
         row.querySelectorAll(".select2-hidden-accessible").forEach(s=>window.jQuery(s).select2("destroy"));
+        if(exchangeEnabled?.checked && product(row).value===exchangeProduct.value){
+            exchangeEnabled.checked=false;
+            exchangeProduct.value="";
+            exchangeProduct.dataset.selected="";
+            exchangeChoices="";
+            exchangeCredit.value="0.000";
+            for(const id of ["pos-exchange-model","pos-capacity"]){
+                const field=document.getElementById(id);
+                if(field)field.value="";
+            }
+            exchangeBrand.value="";
+            window.jQuery(exchangeBrand).trigger?.("change.select2");
+        }
         row.remove();
         if(!lines.children.length){fullTender=null;clearCash();tenders.forEach(t=>t.value="0.000");}
         sync();
     });
     window.jQuery(form).on("change","select",sync);
     form.addEventListener("input",event=>{
+        const panel=event?.target?.closest?.("[data-battery-line]");
+        if(panel)updateExpiry(panel);
         if(event?.target?.matches?.("[data-tender]")){fullTender=null;clearCash();}
         sync();
     });

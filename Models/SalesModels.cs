@@ -21,6 +21,7 @@ public class SaleInput
     public int? OldBatteryProductId { get; set; }
     public int? OldBatteryBrandId { get; set; }
     [StringLength(80)] public string? OldBatteryModel { get; set; }
+    [Range(1,9999)] public int? OldBatteryCapacityAh { get; set; }
     [Range(typeof(decimal),"0","999999999")] public decimal OldBatteryCredit { get; set; }
     public List<SaleLineInput> Lines { get; set; } = [];
     public List<SalePaymentInput> Payments { get; set; } = [];

@@ -28,7 +28,7 @@ async function run(source) {
             const exchangeProduct={dataset:{selected:""},options:[{value:""}],value:"",
                 replaceChildren(...opts){this.options=opts;this.value=opts[0].value;}};
             Object.assign(els,{"pos-product-search-dialog":dialog,"pos-product-query":input,"pos-open-product-search":trigger,
-                "pos-exchange-enabled":{checked:false},"pos-exchange-fields":{},"pos-exchange-product":exchangeProduct,
+                "pos-exchange-panel":{},"pos-exchange-choice":{},"pos-exchange-enabled":{checked:false},"pos-exchange-fields":{},"pos-exchange-product":exchangeProduct,
                 "pos-filter-brand":{value:"",dataset:{filter:"brandId"}},"pos-filter-category":{value:"",dataset:{filter:"categoryId"}},"pos-exchange-credit":{value:"0"},"OldBatteryBrandId":{value:"7"},"sale-exchange-total":{},"pos-exchange-summary":{}});
         }
         if(cashTracking)Object.assign(els,{"cash-received-0":{value:""},"sale-received-summary":{},"sale-change-summary":{},"sale-received-value":{},"sale-change-value":{}});
@@ -75,6 +75,15 @@ async function run(source) {
             eq(s.catalogQueries[0].get("page"),"1");
             s.els["pos-product-search-dialog"].close();s.scan.value="123";s.enter();
             eq(s.requests[0].barcode,"123");s.complete(0);await s.flush();eq(s.select.value,"1");
+        },
+        "Counter shows exchange only for batteries and selects the only battery":async()=>{
+            const s=setup(false,false,"",false,false,true);
+            s.sync();eq(s.els["pos-exchange-panel"].hidden,true);
+            s.scan.value="111";s.enter();s.complete(0);await s.flush();
+            eq(s.els["pos-exchange-panel"].hidden,false);
+            s.els["pos-exchange-enabled"].checked=true;s.sync();
+            eq(s.els["pos-exchange-choice"].hidden,true);
+            eq(s.els["pos-exchange-product"].value,"1");
         },
         "Old battery credit is deducted once before VAT and cannot exceed the line":async()=>{
             const s=setup(false,false,"",false,false,true);s.scan.value="111";s.enter();

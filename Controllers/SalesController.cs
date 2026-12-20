@@ -175,6 +175,13 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
                 return await PosSaveFailure(input,ajax,ct);
             }
         }
+        var exchangeModel=input.OldBatteryModel?.Trim();
+        if(input.OldBatteryReceived && input.OldBatteryCapacityAh is int ah)
+        {
+            exchangeModel=$"{exchangeModel} {ah} Ah".Trim();
+            if(exchangeModel.Length>80)
+                ModelState.AddModelError("",UiText.Pick("Shorten the old battery model to fit the capacity.","اختصر طراز البطارية القديمة لإضافة السعة."));
+        }
         if(input.OldBatteryReceived && (input.OldBatteryProductId is not >0 || input.OldBatteryBrandId is not >0 || input.OldBatteryCredit<0 || input.OldBatteryCredit!=decimal.Round(input.OldBatteryCredit,3)))
             ModelState.AddModelError("",UiText.Pick("Select the battery line and old brand, and check the exchange amount.","حدد سطر البطارية والعلامة التجارية القديمة وتحقق من مبلغ الاستبدال."));
         if(input.CorrectsInvoiceId.HasValue)
@@ -213,7 +220,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
                 Param("@DraftVersion",SqlDbType.Binary,input.DraftId.HasValue?draftVersion:null,8),
                 Param("@ExchangeProductId",SqlDbType.Int,input.OldBatteryReceived?input.OldBatteryProductId:null),
                 Param("@ExchangeBrandId",SqlDbType.Int,input.OldBatteryReceived?input.OldBatteryBrandId:null),
-                Param("@ExchangeModel",SqlDbType.NVarChar,input.OldBatteryReceived?input.OldBatteryModel?.Trim():null,80),
+                Param("@ExchangeModel",SqlDbType.NVarChar,input.OldBatteryReceived?exchangeModel:null,80),
                 new SqlParameter("@ExchangeCredit",SqlDbType.Decimal){Precision=28,Scale=9,Value=input.OldBatteryReceived?(object)input.OldBatteryCredit:DBNull.Value});
             HttpContext.Session.SetInt32("PosTerminalId",input.TerminalId);
             if(print || !counter) TempData["NewInvoicePrint"]=id;
@@ -332,7 +339,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
     }
 
     [HttpGet,ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
-    public async Task<IActionResult> Item(int? id,string? barcode,CancellationToken ct)
+    public async Task<IActionResult> Item(int? id,string? barcode,CancellationToken ct,[FromServices] Microsoft.AspNetCore.Hosting.IWebHostEnvironment env)
     {
         if(!ModelState.IsValid || (id.HasValue==!string.IsNullOrWhiteSpace(barcode))) return BadRequest();
         var settings=await access.SettingsAsync();
@@ -344,11 +351,11 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
                   where p.Active && unit.Active && unit.Kind==LookupKind.Unit
                     && (id.HasValue?p.Id==id:p.Barcode==barcode)
                   select new {p.Id,Text=p.Code+" - "+(arabic && p.ArabicName!=null && p.ArabicName!=""?p.ArabicName:p.Name)+" ("+unit.Code+")",
-                    Rate=p.SellingPrice,Unit=unit.Code,p.Barcode,BatteryCoreEligible=batteryProducts.Contains(p.Id)};
+                    Rate=p.SellingPrice,Unit=unit.Code,p.Barcode,p.ImageUrl,BatteryCoreEligible=batteryProducts.Contains(p.Id)};
         var item=await query.SingleOrDefaultAsync(ct);
         if(item==null)return NotFound();
         var available=settings?.Inventory==true?QtyText((await AvailableStock([item.Id],ct)).GetValueOrDefault(item.Id)):null;
-        return Json(new {item.Id,item.Text,item.Unit,item.Barcode,item.BatteryCoreEligible,Rate=item.Rate.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture),Available=available});
+        return Json(new {item.Id,item.Text,item.Unit,item.Barcode,item.BatteryCoreEligible,Image=Url.Content(ProductImages.Resolve(env.WebRootPath,item.Id,item.ImageUrl)),Rate=item.Rate.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture),Available=available});
     }
     [HttpGet]
     public async Task<IActionResult> Details(int id,bool print=false,CancellationToken ct=default,bool a4=false)

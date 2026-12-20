@@ -8,6 +8,7 @@
     }
     <div class="field pos-cart-product">
         <input type="hidden" name="Lines[@i].ProductId" value="@line.ProductId">
+        @if(Model.Counter){<img data-cart-photo hidden alt="" width="44" height="44">}
         <span data-product-name dir="auto">@(line.ProductId>0?UiText.Pick("Loading item…","جار تحميل الصنف…"):"")</span><small data-line-barcode dir="ltr" hidden></small>
     </div>
     <div class="field"><label for="qty-@i">@UiText.Pick("Quantity","الكمية")</label><div class="pos-qty-control"><button type="button" data-qty-change="-1" tabindex="-1" aria-label="@UiText.Pick("Decrease quantity","تقليل الكمية")">−</button><input id="qty-@i" name="Lines[@i].Quantity" data-qty type="number" min="0.001" max="999999999" step="0.001" value="@line.Quantity.ToString(culture)" required><button type="button" data-qty-change="1" tabindex="-1" aria-label="@UiText.Pick("Increase quantity","زيادة الكمية")">+</button></div></div>
@@ -18,12 +19,13 @@
     <button type="button" class="button secondary" data-sale-remove title="@UiText.Pick("Remove","إزالة")" aria-label="@UiText.Pick("Remove item","إزالة الصنف")">×</button>
     @if(Model.Counter)
     {
-        <details class="pos-battery-line" data-battery-line hidden>
-            <summary>@UiText.Pick("Battery details (optional)","تفاصيل البطارية (اختيارية)")</summary>
+        <details open class="pos-battery-line" data-battery-line hidden>
+            <summary>@UiText.Pick("New battery details (optional)","تفاصيل البطارية الجديدة (اختيارية)")</summary>
             <div class="form-grid">
                 <div class="field"><label for="battery-serial-@i">@UiText.Pick("Battery serial no.","الرقم التسلسلي للبطارية")</label><input id="battery-serial-@i" name="Lines[@i].BatterySerial" value="@line.BatterySerial" maxlength="80" dir="auto"></div>
                 <div class="field"><label for="battery-install-@i">@UiText.Pick("Installation date","تاريخ التركيب")</label><input id="battery-install-@i" name="Lines[@i].InstallationDate" type="date" value="@(line.InstallationDate?.ToString("yyyy-MM-dd",culture))"></div>
                 <div class="field"><label for="battery-warranty-@i">@UiText.Pick("Warranty months","مدة الضمان بالأشهر")</label><input id="battery-warranty-@i" name="Lines[@i].WarrantyMonths" type="number" min="1" max="1200" value="@line.WarrantyMonths"></div>
+                <div class="field"><label for="expiry-@i">@UiText.Pick("Warranty expiry","انتهاء الضمان")</label><output id="expiry-@i" data-expiry dir="ltr">—</output></div>
             </div>
         </details>
     }
