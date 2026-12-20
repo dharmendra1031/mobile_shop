@@ -44,7 +44,7 @@ public class ReferencesController(AppDbContext db, AccessControl access) : Contr
     }
 
     [HttpGet]
-    public async Task<IActionResult> Search(string source, string? q, int? parentId, int? selectedId, CancellationToken ct)
+    public async Task<IActionResult> Search(string source, string? q, int? parentId, int? selectedId, CancellationToken ct, string? counterField=null)
     {
         q = q?.Trim() ?? "";
         if (q.Length > 150) return BadRequest();
@@ -138,8 +138,18 @@ public class ReferencesController(AppDbContext db, AccessControl access) : Contr
         else if (source is "Customer" or "SalesCustomer" or "AccountCustomer" or "JobCustomer" or "QuoteCustomer")
         {
             if (!await db.BusinessSettings.AnyAsync(x => x.Id == 1 && x.Customer && (source != "Customer" || x.Vehicle), ct)) return NotFound();
-            query = db.Customers.AsNoTracking()
-                .Where(x => (x.Active || source=="AccountCustomer" || x.Id == selectedId) && (x.Id == selectedId || x.Code.StartsWith(q) || x.Name.Contains(q) || (x.ArabicName != null && x.ArabicName.Contains(q)) || (x.Mobile != null && x.Mobile.Contains(q))))
+            var customers=db.Customers.AsNoTracking()
+                .Where(x=>x.Active || source=="AccountCustomer" || x.Id==selectedId);
+            if(source=="SalesCustomer" && counterField=="mobile" && !selectedId.HasValue)
+            {
+                if(q.Length is <1 or >8 || !q.All(char.IsAsciiDigit))return BadRequest();
+                customers=customers.Where(x=>x.Mobile!=null && (q.Length==8?x.Mobile==q:x.Mobile.Contains(q)));
+            }
+            else if(source=="SalesCustomer" && counterField=="name" && !selectedId.HasValue)
+                customers=customers.Where(x=>x.Name.Contains(q) || (x.ArabicName!=null && x.ArabicName.Contains(q)));
+            else
+                customers=customers.Where(x=>x.Id==selectedId || x.Code.StartsWith(q) || x.Name.Contains(q) || (x.ArabicName!=null && x.ArabicName.Contains(q)) || (x.Mobile!=null && x.Mobile.Contains(q)));
+            query = customers
                 .Select(x => new ReferenceOption { Id = x.Id, Text = x.Code + " - " + (arabic && x.ArabicName != null && x.ArabicName != "" ? x.ArabicName : x.Name)+(source=="SalesCustomer" && x.Mobile!=null && x.Mobile!=""?" · "+x.Mobile:""),
                     CustomerName=source=="SalesCustomer"?(arabic && x.ArabicName!=null && x.ArabicName!=""?x.ArabicName:x.Name):null,
                     CustomerMobile=source=="SalesCustomer"?x.Mobile:null });

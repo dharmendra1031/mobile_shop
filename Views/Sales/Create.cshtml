@@ -169,13 +169,16 @@
             @if(simpleCounter && Model.Settings.Customer)
             {
                 <div class="pos-customer-readout" id="counter-contact" data-url="@Url.Action("Search","References")"
+                     data-reselect="@UiText.Pick("Select a match or clear to start a new customer.","اختر عميلاً أو امسح البيانات لإضافة عميل جديد.")"
                      data-hint="@UiText.Pick("Enter all 8 digits.","أدخل الأرقام الثمانية.")" data-add="@canQuickCustomer.ToString().ToLowerInvariant()" data-mobile="@Model.RequireCustomerMobile.ToString().ToLowerInvariant()"
                      data-new="@UiText.Pick("New customer · saved with invoice","عميل جديد · يحفظ مع الفاتورة")"
                      data-error="@UiText.Pick("Check mobile or select a customer.","تحقق من الجوال أو اختر عميلاً.")">
                     <input type="hidden" name="CustomerId" id="CustomerId" value="@input.CustomerId">
-                    <div class="field"><label for="pos-customer-mobile">@UiText.Pick("Mobile Number","رقم الجوال")</label><input type="tel" name="CounterMobile" value="@input.CounterMobile" id="pos-customer-mobile" dir="ltr" maxlength="8" autocomplete="off" inputmode="numeric"></div>
-                    <div class="field"><label for="pos-customer-name">@UiText.Pick("Customer Name","اسم العميل")</label><input name="CounterName" value="@input.CounterName" id="pos-customer-name" dir="auto" maxlength="150" autocomplete="off"></div>
-                    <div class="counter-matches" id="counter-matches" aria-live="polite"></div>
+                    <div class="field"><label for="pos-customer-mobile">@UiText.Pick("Mobile Number","رقم الجوال")</label><input type="tel" name="CounterMobile" value="@input.CounterMobile" id="pos-customer-mobile" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="counter-matches" dir="ltr" maxlength="8" autocomplete="off" inputmode="numeric"></div>
+                    <div class="field"><label for="pos-customer-name">@UiText.Pick("Customer Name","اسم العميل")</label><input name="CounterName" value="@input.CounterName" id="pos-customer-name" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="counter-matches" dir="auto" maxlength="150" autocomplete="off"></div>
+                    <button type="button" id="counter-customer-clear" class="button secondary" hidden aria-label="@UiText.Pick("Clear customer","مسح العميل")" title="@UiText.Pick("Clear customer","مسح العميل")">×</button>
+                    <div class="counter-matches" id="counter-contact-status" role="status"></div>
+                    <div class="counter-matches" id="counter-matches" role="listbox" aria-label="@UiText.Pick("Matching customers","العملاء المطابقون")"></div>
                 </div>
             }
             else if(Model.Settings.Customer)

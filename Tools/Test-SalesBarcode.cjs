@@ -44,17 +44,17 @@ async function run(source) {
         const requests=[],accountRequests=[],catalogQueries=[];let catalogRequests=0;
         const accountLink={dataset:{customerAccountLink:"ledger"},removeAttribute(){delete this.href;}};
         if(accountTracking)Object.assign(els,{"CustomerId":customer,"pos-customer-account":{dataset:{url:"/Sales/PosCustomerAccount",ledger:"/Sales/Ledger",loading:"Loading",error:"Account error"},querySelectorAll:()=>[accountLink]},"pos-customer-outstanding":{},"pos-customer-account-retry":{addEventListener(n,fn){this[n]=fn;}}});
+        const input=()=>({value:"",dataset:{},setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},scrollIntoView(){},focus(){},select(){},addEventListener(k,fn){this[k]=fn;}});
         if(inline){
-            const input=()=>({value:"",dataset:{},focus(){},select(){},addEventListener(k,fn){this[k]=fn;}});
             customer.value="";
             Object.assign(els,{"CustomerId":customer,"counter-contact":{dataset:{url:"/References/Search",add:"true",mobile:"true"}},
-                "pos-customer-mobile":input(),"pos-customer-name":input(),"counter-matches":{append(){}},
+                "pos-customer-mobile":input(),"pos-customer-name":input(),"counter-contact-status":{},"counter-customer-clear":input(),"counter-matches":{items:[],append(b){this.items.push(b);},replaceChildren(){this.items=[];}},
                 "counter-credit-choice":input(),"counter-received":input(),"counter-default-cash":input(),"counter-cash-field":{},
                 "sale-payment-options":{querySelectorAll:()=>[]}});
         }
         const fetch=url=>url.path==="/Sales/Catalog"
             ?(catalogRequests++,catalogQueries.push(new Map(url.searchParams)),Promise.resolve({ok:true,json:async()=>({items:[],hasMore:false})}))
-            :url.path==="/Sales/PosCustomerAccount"?new Promise(resolve=>accountRequests.push({id:url.searchParams.get("customerId"),resolve})):new Promise(resolve=>requests.push({ids:url.searchParams.get("ids"),barcode:url.searchParams.get("barcode"),resolve}));
+            :url.path==="/Sales/PosCustomerAccount"?new Promise(resolve=>accountRequests.push({id:url.searchParams.get("customerId"),resolve})):new Promise(resolve=>requests.push({q:url.searchParams.get("q"),field:url.searchParams.get("counterField"),ids:url.searchParams.get("ids"),barcode:url.searchParams.get("barcode"),resolve}));
         if(draftSize){
             lines.children=Array.from({length:draftSize},(_,i)=>{
                 const id={value:String(i+1)};
@@ -64,9 +64,9 @@ async function run(source) {
             els["pos-exchange-product"].dataset.selected="2";
             els["pos-exchange-rate"].value="5";
         }
-        const doc={getElementById:id=>els[id]??null,activeElement:scan,createElement:()=>({})};
+        const doc={getElementById:id=>els[id]??null,activeElement:scan,createElement:tag=>tag==="button"?input():{}};
         scan.focus=()=>focus.push("barcode");
-        const window={jQuery:node=>({on(name,...args){if(node===customer)customer[name]=args.at(-1);},trigger(){}}),focusNext:(field,open,direction)=>moves.push(direction)};
+        const window={jQuery:node=>({on(name,...args){if(node===customer)customer[name]=args.at(-1);},trigger(name){if(node===customer)customer[name]?.();}}),focusNext:(field,open,direction)=>moves.push(direction)};
         const Option=function(text,value){this.value=value;};
         const RequestUrl=function(path){this.path=path;this.searchParams=new Map();Object.defineProperty(this,"href",{get:()=>path+"?"+[...this.searchParams].map(([k,v])=>k+"="+v).join("&")});};
         new Function("document","window","fetch","location","URL","Option","AbortController","clearTimeout","setTimeout",source)(doc,window,fetch,{origin:"http://localhost"},RequestUrl,Option,class{constructor(){this.signal={}}abort(){}},()=>{},inline?fn=>fn():()=>{});
@@ -124,8 +124,54 @@ async function run(source) {
             phone.value="87654321";phone.input();
             s.requests[1].resolve({ok:true,json:async()=>[{id:7,customerName:"Ahmed",customerMobile:"87654321"}]});await s.flush();
             s.requests[0].resolve({ok:true,json:async()=>[]});await s.flush();
-            eq(s.customer.value,7);eq(s.els["pos-customer-name"].value,"Ahmed");
-            phone.value="";phone.input();eq(s.customer.value,"");eq(s.els["pos-customer-name"].value,"");
+            eq(s.customer.value,"7");eq(s.els["pos-customer-name"].value,"Ahmed");
+            phone.value="";phone.input();eq(s.customer.value,"");eq(s.els["pos-customer-name"].value,"Ahmed");
+            eq(s.els["counter-contact"].dataset.blocked,"true");
+            s.els["counter-customer-clear"].click();eq(s.els["pos-customer-name"].value,"");
+        },
+        "Partial mobile and keyboard selection load outstanding and clear it on edit":async()=>{
+            const s=setup(false,true,"",true,false,true,true);
+            const phone=s.els["pos-customer-mobile"],name=s.els["pos-customer-name"];
+            phone.value="876";phone.input();
+            eq(s.requests[0].q,"876");eq(s.requests[0].field,"mobile");
+            s.requests[0].resolve({ok:true,json:async()=>[
+                {id:3,customerName:"Ali",customerMobile:"87650000",text:"Ali"},
+                {id:7,customerName:"Ahmed",customerMobile:"87654321",text:"Ahmed"}
+            ]});await s.flush();
+            eq(s.els["counter-contact"].dataset.blocked,"true");
+            for(const key of ["ArrowDown","ArrowUp","Enter"])phone.keydown({key,preventDefault(){},stopPropagation(){}});
+            eq(s.customer.value,"7");eq(name.value,"Ahmed");eq(phone.value,"87654321");
+            eq(s.accountRequests[0].id,"7");
+            s.accountRequests[0].resolve({ok:true,json:async()=>({customerId:7,outstanding:"14.000"})});await s.flush();
+            eq(s.els["pos-customer-outstanding"].textContent,"14.000");
+            name.value="Moh";name.input();
+            eq(s.customer.value,"");eq(phone.value,"87654321");eq(s.requests[1].field,"name");
+            eq(s.els["pos-customer-account"].hidden,true);
+            s.els["counter-customer-clear"].click();
+            s.requests[1].resolve({ok:true,json:async()=>[{id:8,customerName:"Moh"}]});await s.flush();
+            eq(name.value,"");eq(phone.value,"");eq(s.els["counter-matches"].items.length,0);
+        },
+        "Counter name search lists more than six customers and supports click":async()=>{
+            const s=setup(false,true,"",false,false,true,true);
+            const name=s.els["pos-customer-name"];
+            name.value="Ali";name.input();eq(s.requests[0].field,"name");
+            s.requests[0].resolve({ok:true,json:async()=>Array.from({length:8},(_,i)=>({id:i+1,customerName:"Ali "+i,text:"Ali "+i}))});await s.flush();
+            const list=s.els["counter-matches"].items;
+            eq(list.length,8);list[7].click();eq(s.customer.value,"8");eq(name.value,"Ali 7");
+        },
+        "Duplicate mobile and conflicting name never silently select a customer":async()=>{
+            const s=setup(false,true,"",false,false,true,true);
+            const phone=s.els["pos-customer-mobile"],name=s.els["pos-customer-name"];
+            const record={id:5,customerMobile:"98765432",customerName:"Ahmed",text:"Ahmed"};
+            phone.value=record.customerMobile;phone.input();
+            s.requests[0].resolve({ok:true,json:async()=>[record,{...record,id:6}]});await s.flush();
+            eq(s.customer.value,"");eq(s.els["counter-contact"].dataset.blocked,"true");
+            eq(s.els["counter-matches"].items.length,2);
+            name.value="Ali";name.input();
+            s.requests[1].resolve({ok:true,json:async()=>[record]});await s.flush();
+            eq(s.customer.value,"");eq(name.value,"Ali");eq(s.els["counter-contact"].dataset.blocked,"true");
+            name.keydown({key:"Escape",preventDefault(){},stopPropagation(){}});
+            eq(s.els["counter-matches"].items.length,0);
         },
         "Counter new mobile and name are ready for invoice without creating an ID":async()=>{
             const s=setup(false,true,"",false,false,true,true);

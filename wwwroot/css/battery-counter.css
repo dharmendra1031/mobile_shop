@@ -22,3 +22,9 @@
 #counter-contact[data-blocked=true] .counter-matches{color:#943514}
 #sales-form.pos-simple-counter #counter-contact input{background:white}
 #sales-form.pos-simple-counter .pos-customer{align-self:start}
+
+#counter-contact{position:relative}
+#counter-contact #counter-customer-clear{position:absolute;inset-block-start:0;inset-inline-end:0;padding:0 .4rem;min-height:0;line-height:1.1;font-size:1rem}
+#counter-contact #counter-customer-clear[hidden]{display:none}
+#counter-contact #counter-matches{max-block-size:9rem;overflow:auto}
+#counter-contact #counter-matches [aria-selected=true]{background:#103d69;color:white;outline:2px solid #1374c4;outline-offset:-2px}

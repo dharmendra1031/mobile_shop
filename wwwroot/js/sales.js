@@ -630,6 +630,8 @@
     form.addEventListener("keydown",event=>{
         if(event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
         const target=event.target;
+        if(target?.closest?.("#counter-contact") && target.getAttribute("aria-expanded")==="true" &&
+            (event.key==="ArrowDown" || event.key==="ArrowUp"))return;
         const selection=target?.closest?.(".select2-selection");
         const container=selection?.closest(".select2-container");
         if(container?.classList.contains("select2-container--open") || target?.closest?.(".select2-dropdown")) return;
@@ -673,36 +675,65 @@
     const customerName=document.getElementById("pos-customer-name"), customerMobile=document.getElementById("pos-customer-mobile");
     if(contact){
         const matches=document.getElementById("counter-matches");
-        let timer,request,sequence=0;
+        const clear=document.getElementById("counter-customer-clear");
+        const fields=[customerMobile,customerName];
+        let timer,request,sequence=0,detached=false,choices=[],active=-1;
+        function closeList(){
+            choices=[];active=-1;
+            matches.replaceChildren();
+            for(const field of fields){
+                field.setAttribute("aria-expanded","false");
+                field.removeAttribute("aria-activedescendant");
+            }
+        }
         function state(blocked,message=""){
+            closeList();
             contact.dataset.blocked=String(blocked);
             contact.dataset.ready=String(!blocked && !!customerName.value.trim());
-            matches.textContent=message;
+            document.getElementById("counter-contact-status").textContent=message;
+            clear.hidden=!(customerSelect.value || customerName.value || customerMobile.value);
             sync();
         }
-        function choose(record){
-            setCreditIntent();
+        function cancel(){
             ++sequence;clearTimeout(timer);request?.abort();
-            customerSelect.value=record.id;
+            setCreditIntent();
+        }
+        function bind(id){
+            customerSelect.value=String(id);
+            window.jQuery(customerSelect).trigger("change");
+        }
+        function choose(record){
+            cancel();detached=false;
             customerName.value=record.customerName;
             customerMobile.value=record.customerMobile||"";
-            window.jQuery(customerSelect).trigger("change");
-            state(false,record.text);
+            bind(record.id);
+            state(false);
+        }
+        clear.addEventListener("click",()=>{
+            cancel();detached=false;
+            customerName.value="";customerMobile.value="";
+            bind("");state(false);customerMobile.focus();
+        });
+        function suggest(records){
+            choices=records.map((record,i)=>{
+                const button=document.createElement("button");
+                button.type="button";button.className="button secondary";button.textContent=record.text;
+                button.id="counter-match-"+i;button.setAttribute("role","option");
+                button.setAttribute("aria-selected","false");
+                button.addEventListener("click",()=>{choose(record);scan?.focus();});
+                matches.append(button);
+                return {record,button};
+            });
+            if(choices.length)for(const field of fields)field.setAttribute("aria-expanded","true");
         }
         function find(field,restore=false){
-            setCreditIntent();
-            const seq=++sequence;
-            clearTimeout(timer);request?.abort();
-            const previous=customerSelect.value;
-            if(!restore && previous){
-                customerSelect.value="";
-                if(field===customerMobile)customerName.value="";
-                else customerMobile.value="";
-                window.jQuery(customerSelect).trigger("change");
-            }
+            cancel();
+            const seq=sequence,previous=customerSelect.value;
+            if(!restore && previous){detached=true;bind("");}
             const phone=customerMobile.value.trim(),name=customerName.value.trim();
-            if(!restore && !phone && !name){state(false);return;}
-            if(!restore && phone && !/^[0-9]{8}$/.test(phone)){state(true,/^[0-9]+$/.test(phone)?contact.dataset.hint:contact.dataset.error);return;}
+            if(!restore && !phone && !name){detached=false;state(false);return;}
+            const byPhone=!!phone && (field===customerMobile || !name || (!detached && phone.length===8));
+            if(!restore && phone && !/^[0-9]{1,8}$/.test(phone)){state(true,contact.dataset.hint);return;}
             state(true);
             timer=setTimeout(async()=>{
                 request=new AbortController();
@@ -710,27 +741,50 @@
                     const url=new URL(contact.dataset.url,location.origin);
                     url.searchParams.set("source","SalesCustomer");
                     if(restore)url.searchParams.set("selectedId",previous);
-                    else url.searchParams.set("q",phone||name);
+                    else{
+                        url.searchParams.set("q",byPhone?phone:name);
+                        url.searchParams.set("counterField",byPhone?"mobile":"name");
+                    }
                     const response=await fetch(url,{cache:"no-store",signal:request.signal});
                     if(!response.ok)throw Error();
                     const rows=await response.json();
                     if(seq!==sequence)return;
-                    const exact=rows.filter(r=>restore?String(r.id)===previous:phone && r.customerMobile===phone);
+                    const exact=rows.filter(r=>restore?String(r.id)===previous:byPhone && phone.length===8 && r.customerMobile===phone);
                     if(exact.length===1 && (restore || !name || name===exact[0].customerName)){
                         choose(exact[0]);return;
                     }
-                    const allowed=!restore && !exact.length && contact.dataset.add==="true" && name &&
-                        (phone || contact.dataset.mobile!=="true");
-                    state(!allowed,allowed?contact.dataset.new:contact.dataset.error);
-                    for(const row of (phone?exact:rows).slice(0,6)){
-                        const button=document.createElement("button");
-                        button.type="button";button.className="button secondary";button.textContent=row.text;
-                        button.addEventListener("click",()=>choose(row));matches.append(button);
-                    }
+                    const partial=phone && phone.length!==8;
+                    const allowed=!restore && !detached && !partial && !exact.length && contact.dataset.add==="true" && !!name &&
+                        (!!phone || contact.dataset.mobile!=="true");
+                    state(!allowed,allowed?contact.dataset.new:partial?contact.dataset.hint:detached?contact.dataset.reselect:rows.length?"":contact.dataset.error);
+                    suggest(rows);
                 }catch{if(seq===sequence)state(true,contact.dataset.error);}
-            },restore || phone.length===8?0:150);
+            },restore || (byPhone && phone.length===8)?0:150);
         }
-        for(const field of [customerMobile,customerName])field.addEventListener("input",()=>find(field));
+        for(const field of fields){
+            field.addEventListener("input",()=>find(field));
+            field.addEventListener("keydown",e=>{
+                if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
+                if(e.key==="Enter"){
+                    e.preventDefault();e.stopPropagation();
+                    if(e.repeat)return;
+                    if(active>=0){choose(choices[active].record);scan?.focus();}
+                    else if(customerSelect.value || contact.dataset.ready==="true")scan?.focus();
+                    else if(field===customerMobile)customerName.focus();
+                    return;
+                }
+                if(!choices.length || !["Escape","ArrowDown","ArrowUp"].includes(e.key))return;
+                e.preventDefault();e.stopPropagation();
+                if(e.key==="Escape"){closeList();return;}
+                if(active>=0)choices[active].button.setAttribute("aria-selected","false");
+                const step=e.key==="ArrowDown"?1:-1;
+                active=active<0?(step===1?0:choices.length-1):(active+step+choices.length)%choices.length;
+                const button=choices[active].button;
+                button.setAttribute("aria-selected","true");
+                field.setAttribute("aria-activedescendant",button.id);
+                button.scrollIntoView({block:"nearest"});
+            });
+        }
         if(customerSelect.value || customerName.value || customerMobile.value)find(customerMobile,!!customerSelect.value);
     }
     const catalog=document.getElementById("sale-catalog");
