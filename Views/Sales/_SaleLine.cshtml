@@ -26,7 +26,8 @@
                 <div class="field"><label for="battery-serial-@i">@UiText.Pick("Battery serial no.","الرقم التسلسلي للبطارية")</label><input id="battery-serial-@i" name="Lines[@i].BatterySerial" value="@line.BatterySerial" maxlength="80" dir="auto"></div>
                 <div class="field"><label for="battery-install-@i">@UiText.Pick("Installation date","تاريخ التركيب")</label><input id="battery-install-@i" name="Lines[@i].InstallationDate" type="date" value="@(line.InstallationDate?.ToString("yyyy-MM-dd",culture))"></div>
                 <div class="field"><label for="battery-warranty-@i">@UiText.Pick("Warranty months","مدة الضمان بالأشهر")</label><input id="battery-warranty-@i" name="Lines[@i].WarrantyMonths" type="number" min="1" max="1200" value="@line.WarrantyMonths"></div>
-                <div class="field"><label for="expiry-@i">@UiText.Pick("Warranty expiry","انتهاء الضمان")</label><output id="expiry-@i" data-expiry dir="ltr">—</output></div>
+                <div class="field"><label for="expiry-@i">@UiText.Pick("Warranty expiry","انتهاء الضمان")</label><output id="expiry-@i" data-expiry dir="ltr">—</output>
+                    <small hidden data-warranty-difference role="alert">@UiText.Pick("Different product warranty expiry (invoice date + days)","انتهاء ضمان المنتج مختلف (تاريخ الفاتورة + الأيام)") <bdi></bdi></small></div>
             </div>
         </details>
     }

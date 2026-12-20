@@ -222,8 +222,14 @@
                 <div class="field" id="pos-exchange-choice"><label for="pos-exchange-product">@UiText.Pick("New battery on this bill","البطارية الجديدة في هذه الفاتورة")</label><select id="pos-exchange-product" name="OldBatteryProductId" data-selected="@input.OldBatteryProductId"><option value="">@UiText.Get("Select")</option></select></div>
                 <div class="field">
                     <label for="pos-exchange-brand">@UiText.Pick("Old battery brand","علامة البطارية القديمة")</label>
-                    <input id="pos-exchange-brand" name="OldBatteryBrandName" value="@input.OldBatteryBrandName" maxlength="80" autocomplete="off" dir="auto"
-                           placeholder="@UiText.Pick("Type the brand name","اكتب اسم العلامة التجارية")">
+                    <input id="pos-exchange-brand" list="old-battery-brands" name="OldBatteryBrandName" value="@input.OldBatteryBrandName" maxlength="80" autocomplete="off" dir="auto"
+                           placeholder="@UiText.Pick("Select or type a brand","اختر أو اكتب العلامة التجارية")">
+                    <datalist id="old-battery-brands">
+                        @if(ViewData["PosFilterOptions"] is IEnumerable<PosFilterOption> brandOptions)
+                        {
+                            foreach(var brand in brandOptions.Where(x=>x.Kind==LookupKind.Brand)){<option value="@brand.Name"></option>}
+                        }
+                    </datalist>
                 </div>
                 <div class="field"><label for="pos-exchange-model">@UiText.Pick("Old battery name / model (optional)","اسم أو طراز البطارية القديمة (اختياري)")</label><input id="pos-exchange-model" name="OldBatteryModel" value="@input.OldBatteryModel" maxlength="80"></div>
                 @* Keep the capacity recorded in older drafts. *@
@@ -361,8 +367,10 @@
     data-loading="@UiText.Pick("Loading…","جار التحميل…")"
     data-error="@UiText.Pick("Unable to load invoice. Try again.","تعذر تحميل الفاتورة. حاول مرة أخرى.")">
     <div class="pos-dialog-heading"><h2 id="pos-invoice-title">@UiText.Pick("Find previous invoice","بحث عن فاتورة سابقة")</h2><button type="button" class="button secondary" id="pos-invoice-close">@UiText.Get("Close")</button></div>
-    <div class="pos-dialog-search">
-        <input type="search" id="pos-invoice-query" maxlength="150" autocomplete="off" aria-label="@UiText.Get("Search")" placeholder="@UiText.Pick("Invoice number, customer name or mobile","رقم الفاتورة أو اسم العميل أو الجوال")">
+    <div class="form-grid">
+        <input type="search" id="pos-invoice-query" maxlength="150" autocomplete="off" aria-label="@UiText.Pick("Invoice number","رقم الفاتورة")" placeholder="@UiText.Pick("Invoice number","رقم الفاتورة")">
+        <input type="search" id="pos-invoice-name" maxlength="150" autocomplete="off" aria-label="@UiText.Pick("Customer name","اسم العميل")" placeholder="@UiText.Pick("Customer name","اسم العميل")">
+        <input type="search" id="pos-invoice-mobile" maxlength="32" inputmode="tel" autocomplete="off" aria-label="@UiText.Pick("Mobile number","رقم الجوال")" placeholder="@UiText.Pick("Mobile number","رقم الجوال")">
         <button type="button" class="button primary" id="pos-invoice-search">@UiText.Get("Search")</button>
     </div>
     <p id="pos-invoice-message" role="status" aria-live="polite" hidden></p>

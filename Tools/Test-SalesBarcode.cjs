@@ -92,8 +92,17 @@ async function run(source) {
             s.complete(0,false);await s.flush();s.complete(1);await s.flush();
             eq(s.qty.value,"1");eq(s.submit.disabled,true);
         },
+        "A fresh counter defaults to full cash for a walk-in sale":async()=>{
+            const s=setup(false,true,"",false,false,true,true);
+            s.customer.value="";s.scan.value="111";s.enter();s.complete(0);await s.flush();
+            eq(s.els["counter-default-cash"].checked,true);
+            eq(s.tender.value,"5.000");eq(s.submit.disabled,false);
+            eq(s.els["counter-credit-choice"].value,"");
+        },
         "Customer selection cannot silently create credit and a changed total cancels credit approval":async()=>{
             const s=setup(false,true,"",false,false,true,true);
+            const defaultCash=s.els["counter-default-cash"];
+            defaultCash.checked=false;defaultCash.change();
             s.customer.value="7";s.scan.value="111";s.enter();s.complete(0);await s.flush();
             eq(s.submit.disabled,true);
             s.credit();eq(s.els["counter-credit-choice"].value,"credit");eq(s.submit.disabled,false);

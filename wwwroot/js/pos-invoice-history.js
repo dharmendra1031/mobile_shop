@@ -4,12 +4,13 @@
     const open=document.getElementById("pos-find-invoice"), close=document.getElementById("pos-invoice-close");
     const quick=document.getElementById("pos-previous-query");
     const query=document.getElementById("pos-invoice-query"), search=document.getElementById("pos-invoice-search");
+    const customer=document.getElementById("pos-invoice-name"),mobile=document.getElementById("pos-invoice-mobile");
     const results=document.getElementById("pos-invoice-results"),message=document.getElementById("pos-invoice-message");
     const form=document.getElementById("sales-form"),catalog=document.getElementById("sale-catalog");
     const slots=["customer","lines","summary"].map(name=>({name,node:document.getElementById("pos-historical-"+name)}));
     const number=document.getElementById("pos-current-invoice-number"),count=document.getElementById("sale-count");
     if(!form||!number||!count||!open)return;
-    let request,sequence=0,page=1,lastQuery="",previousNumber="",previousCount="";
+    let request,sequence=0,page=1,lastQuery={},previousNumber="",previousCount="";
     let hidden=new Map(), priorCatalogInert=false;
     function hide(node){if(!node||hidden.has(node))return;hidden.set(node,{hidden:node.hidden,inert:node.inert});node.hidden=true;node.inert=true;}
     function bindInvoice(fragment){
@@ -60,26 +61,43 @@
             // Razor encodes invoice/customer data. Only accept the expected same-origin partial.
             const template=document.createElement("template");template.innerHTML=html;
             if(!template.content.querySelector(kind==="list"?"[data-pos-history-list]":"[data-pos-history-detail]"))throw Error("invoice");
-            if(kind==="list"&&autoOpen&&params.q){
-                const exact=[...template.content.querySelectorAll("[data-pos-invoice-number]")].filter(b=>b.dataset.posInvoiceNumber.trim().toUpperCase()===params.q.trim().toUpperCase());
+            if(kind==="list"&&autoOpen&&params.invoiceNo){
+                const exact=[...template.content.querySelectorAll("[data-pos-invoice-number]")].filter(b=>b.dataset.posInvoiceNumber.trim().toUpperCase()===params.invoiceNo.trim().toUpperCase());
                 if(exact.length===1){await load("detail",{id:exact[0].dataset.posInvoiceId});return;}
             }
             if(kind==="detail"&&bindInvoice(template.content))return;
             results.replaceChildren(template.content);status("");
         }catch(e){if(seq===sequence && e.name!=="AbortError" && dialog.open)status(dialog.dataset.error);}
     }
-    function find(wanted=1,autoOpen=false){page=wanted;lastQuery=query.value.trim();load("list",{q:lastQuery,page},autoOpen);}
-    function openLookup(){query.value=quick?.value.trim()||"";dialog.showModal();find(1,true);query.focus();}
+    function find(wanted=1,autoOpen=false){
+        page=wanted;
+        lastQuery={invoiceNo:query.value.trim(),customerName:customer.value.trim(),mobileNo:mobile.value.trim()};
+        load("list",{...lastQuery,page},autoOpen);
+    }
+    function restore(wanted){
+        query.value=lastQuery.invoiceNo;
+        customer.value=lastQuery.customerName;
+        mobile.value=lastQuery.mobileNo;
+        find(wanted);
+    }
+    function openLookup(){
+        const term=quick?.value.trim()||"";
+        const phone=/^[0-9]{8}$/.test(term);
+        query.value=phone?"":term;
+        mobile.value=phone?term:"";
+        customer.value="";
+        dialog.showModal();find(1,true);query.focus();
+    }
     open.addEventListener("click",openLookup);
     quick?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();e.stopPropagation();if(!e.repeat)openLookup();}});
     close.addEventListener("click",()=>dialog.close());
     dialog.addEventListener("close",()=>{++sequence;request?.abort();results.replaceChildren();status("");if(form?.dataset.historyBound==="true")slots[0].node.querySelector("[data-history-resume]")?.focus();else (quick||open).focus();});
     search.addEventListener("click",()=>find(1,true));
-    query.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();find(1,true);}});
+    for(const field of [query,customer,mobile])field.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();find(1,true);}});
     results.addEventListener("click",e=>{
         const item=e.target.closest("[data-pos-invoice-id]"),next=e.target.closest("[data-pos-history-page]");
         if(item)load("detail",{id:item.dataset.posInvoiceId});
-        else if(next&&!next.disabled){query.value=lastQuery;find(Number(next.dataset.posHistoryPage));}
-        else if(e.target.closest("[data-pos-history-back]")){query.value=lastQuery;find(page);}
+        else if(next&&!next.disabled){restore(Number(next.dataset.posHistoryPage));}
+        else if(e.target.closest("[data-pos-history-back]")){restore(page);}
     });
 })();

@@ -1,0 +1,3 @@
+<input type="search" name="invoiceNo" value="@Context.Request.Query["invoiceNo"].ToString()" maxlength="150" autocomplete="off" aria-label="@UiText.Pick("Invoice number","رقم الفاتورة")" placeholder="@UiText.Pick("Invoice number","رقم الفاتورة")">
+        <input type="search" name="customerName" value="@Context.Request.Query["customerName"].ToString()" maxlength="150" autocomplete="off" aria-label="@UiText.Pick("Customer name","اسم العميل")" placeholder="@UiText.Pick("Customer name","اسم العميل")">
+        <input type="search" name="mobileNo" value="@Context.Request.Query["mobileNo"].ToString()" maxlength="32" inputmode="tel" autocomplete="off" aria-label="@UiText.Pick("Mobile number","رقم الجوال")" placeholder="@UiText.Pick("Mobile number","رقم الجوال")">

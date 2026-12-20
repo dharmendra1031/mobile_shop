@@ -26,7 +26,8 @@
     let editedCash=false;
     if(inlineCash && cashDefault && counterCash>=0){
         const key="pos.cash."+cashDefault.dataset.terminal;
-        try{cashDefault.checked=localStorage.getItem(key)==="yes";}catch{}
+        cashDefault.checked=true;
+        try{cashDefault.checked=localStorage.getItem(key)!=="no";}catch{}
         if(cashDefault.checked && tenders.every(t=>Number(t.value)===0))fullTender=counterCash;
         cashDefault.addEventListener("change",()=>{
             try{localStorage.setItem(key,cashDefault.checked?"yes":"no");}catch{}
@@ -75,7 +76,18 @@
         const output=panel.querySelector("[data-expiry]");
         const start=panel.querySelector('input[type="date"]').valueAsDate;
         const months=panel.querySelector('input[type="number"]').valueAsNumber;
+        const warning=panel.querySelector("[data-warranty-difference]");
+        if(warning)warning.hidden=true;
         output.textContent="—";
+        const battery=panel.closest?.("[data-battery-line]");
+        const days=Number(battery?.dataset.warrantyDays);
+        let masterExpiry="";
+        if(days>0 && battery.dataset.today){
+            const date=new Date(battery.dataset.today+"T00:00:00Z");
+            date.setUTCDate(date.getUTCDate()+days);
+            if(date.getUTCFullYear()<=9999)masterExpiry=date.toISOString().slice(0,10);
+        }
+        if(!Number.isInteger(months)&&masterExpiry)output.textContent=masterExpiry;
         if(!start || !Number.isInteger(months) || months<1 || months>1200)return;
         const day=start.getUTCDate();
         start.setUTCMonth(start.getUTCMonth()+months,1);
@@ -83,6 +95,10 @@
         last.setUTCMonth(last.getUTCMonth()+1,0);
         start.setUTCDate(Math.min(day,last.getUTCDate()));
         if(start.getUTCFullYear()<=9999)output.textContent=start.toISOString().slice(0,10);
+        if(warning && masterExpiry && masterExpiry!==output.textContent){
+            warning.querySelector("bdi").textContent=masterExpiry;
+            warning.hidden=false;
+        }
     }
     function syncUnits(panel,quantity){
         if(!panel || panel.hidden)return;
@@ -106,11 +122,11 @@
             }
             panel.append(row);
             rows.push(row);
-            updateExpiry(row);
         }
         rows.forEach((row,n)=>{
             row.hidden=n>=count;
             row.querySelectorAll("input").forEach(field=>field.disabled=row.hidden);
+            updateExpiry(row);
         });
         panel.dataset.count=String(count);
     }
@@ -142,7 +158,7 @@
         const battery=row.querySelector("[data-battery-line]");
         if(battery){
             delete battery.dataset.count;
-            updateExpiry(battery);
+            battery.dataset.warrantyDays=found.warrantyDays??"";
             battery.hidden=row.dataset.batteryEligible!=="true";
             battery.querySelectorAll("input").forEach(x=>x.disabled=battery.hidden);
             const warranty=battery.querySelector("[data-master-warranty]");

@@ -5,6 +5,14 @@
     var draftId=ViewData["DraftId"] as int?;
 }
 <h1>@ViewData["Title"]</h1>
+@if(ViewData["WalkInAllowed"] is bool walkIn)
+{
+    <p>@(walkIn?UiText.Pick("Full payment can be saved without a customer.","يمكن حفظ الدفع الكامل دون عميل."):UiText.Pick("Customer required. Check customer and mobile requirements in Operations.","العميل مطلوب. راجع متطلبات العميل والجوال في إعدادات التشغيل."))</p>
+}
+@if(ViewData["MissingCounterPayments"] is string[] missing)
+{
+    <p role="status">@(missing.Length==0?UiText.Pick("Cash, KNET, WAMD and Link are active.","النقد وكي نت وومض والرابط مفعلة."):UiText.Pick("Check inactive or missing payment codes","تحقق من رموز الدفع غير المفعلة أو المفقودة")) <bdi>@string.Join(", ",missing)</bdi></p>
+}
 @if(TempData["CounterSetupError"] is string error){<p class="validation" role="alert">@error</p>}
 @if(Model.Count==0)
 {

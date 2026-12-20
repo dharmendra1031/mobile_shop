@@ -24,13 +24,13 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
             .Where(x=>ids.Contains(x.ProductId)).ToDictionaryAsync(x=>x.ProductId,x=>x.Quantity,ct);
     private static string QtyText(decimal quantity)=>Math.Max(0m,quantity).ToString("0.000",System.Globalization.CultureInfo.InvariantCulture);
     [HttpGet]
-    public async Task<IActionResult> Index(string? q,int? customerId,int page=1,CancellationToken ct=default)
+    public async Task<IActionResult> Index(string? q,int? customerId,string? invoiceNo,string? customerName,string? mobileNo,int page=1,CancellationToken ct=default)
     {
         q=q?.Trim()??"";
-        if(!ModelState.IsValid || q.Length>150 || customerId is <=0) return BadRequest();
+        if(!ModelState.IsValid || invoiceNo?.Length>150 || customerName?.Length>150 || mobileNo?.Length>32 || q.Length>150 || customerId is <=0) return BadRequest();
         if(customerId.HasValue && !await access.CanAsync("Customers","View")) return Forbid();
         page=Math.Clamp(page,1,100000);
-        var query=Invoices().Where(x=>x.Number.StartsWith(q) || (x.CustomerName!=null && x.CustomerName.StartsWith(q)) ||
+        var query=FilterHistory(invoiceNo,customerName,mobileNo).Where(x=>x.Number.StartsWith(q) || (x.CustomerName!=null && x.CustomerName.StartsWith(q)) ||
             (x.CustomerMobile!=null && x.CustomerMobile.StartsWith(q)));
         if(customerId.HasValue) query=query.Where(x=>x.CustomerId==customerId);
         var listQuery=query.OrderByDescending(x=>x.Id);
@@ -39,14 +39,14 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         return View(new SaleHistory(q,page,rows.Count>10,rows.Take(10).ToList(),customerId));
     }
     [HttpGet,ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
-    public async Task<IActionResult> PreviousInvoices(string? q,int page=1,CancellationToken ct=default)
+    public async Task<IActionResult> PreviousInvoices(string? q,string? invoiceNo,string? customerName,string? mobileNo,int page=1,CancellationToken ct=default)
     {
         q=q?.Trim()??"";
-        if(!ModelState.IsValid || q.Length>150 || page<1 || page>100000) return BadRequest();
-        var query=Invoices().Where(x=>!x.JobCardId.HasValue && (x.Number.StartsWith(q) ||
+        if(!ModelState.IsValid || invoiceNo?.Length>150 || customerName?.Length>150 || mobileNo?.Length>32 || q.Length>150 || page<1 || page>100000) return BadRequest();
+        var query=FilterHistory(invoiceNo,customerName,mobileNo).Where(x=>!x.JobCardId.HasValue && (x.Number.StartsWith(q) ||
             (x.CustomerName!=null && x.CustomerName.StartsWith(q)) ||
             (x.CustomerMobile!=null && x.CustomerMobile.StartsWith(q))));
-        var listQuery=query.OrderByDescending(x=>x.Number==q).ThenByDescending(x=>x.Id);
+        var listQuery=query.OrderByDescending(x=>x.Number==(invoiceNo??q)).ThenByDescending(x=>x.Id);
         page=await Garage_spare_parts.Data.ListPaging.PrepareAsync(this,listQuery,page,ct);
         var rows=await listQuery.Skip((page-1)*10).Take(11).ToListAsync(ct);
         return PartialView("_PreviousInvoices",new SaleHistory(q,page,rows.Count>10,rows.Take(10).ToList(),null));
@@ -133,6 +133,13 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
     public async Task<IActionResult> CounterSetup(int? draftId,CancellationToken ct)
     {
         ViewData["DraftId"]=draftId;
+        var settings=await access.SettingsAsync();
+        var activeCodes=(await CounterLookups(settings?.Vat==true,ct))
+            .Where(x=>x.Kind==LookupKind.PaymentType).Select(x=>x.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var rules=await db.GeneralPreferences.AsNoTracking().Where(x=>x.BranchId==BranchId)
+            .Select(x=>new{x.RequireCustomer,x.RequireCustomerMobile}).SingleOrDefaultAsync(ct);
+        ViewData["WalkInAllowed"]=settings?.Customer!=true || (rules?.RequireCustomer!=true && rules?.RequireCustomerMobile!=true);
+        ViewData["MissingCounterPayments"]=new[]{"CASH","KNET","WAMD","LINK"}.Where(code=>!activeCodes.Contains(code)).ToArray();
         return View(await ActiveTerminals(ct));
     }
     [HttpPost]
@@ -870,6 +877,9 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
             Param("@InvoiceId",SqlDbType.Int,input.InvoiceId),Param("@Token",SqlDbType.UniqueIdentifier,input.Token),
             Param("@PaymentTypeId",SqlDbType.Int,input.PaymentTypeId),Amount("@Amount",input.Amount),
             Param("@Reference",SqlDbType.NVarChar,input.Reference?.Trim(),100),Param("@OriginalId",SqlDbType.Int,originalId));
+    private Task<List<LookupItem>> CounterLookups(bool vat,CancellationToken ct)=>
+        db.Lookups.AsNoTracking().Where(x=>x.Active && ((x.Kind==LookupKind.PaymentType && x.Code!="CREDIT") ||
+            (vat && x.Kind==LookupKind.Tax && x.Rate!=null))).OrderBy(x=>x.Code).Take(200).ToListAsync(ct);
     private Task<List<LookupItem>> PaymentTypes(CancellationToken ct)=>db.Lookups.AsNoTracking().Where(x=>x.Active && x.Kind==LookupKind.PaymentType && x.Code!="CREDIT").OrderBy(x=>x.Code).Take(100).ToListAsync(ct);
     private static bool CorrectionError(SqlException e)=>e.Number is >=51800 and <=51910 or >=51000 and <=51012 or 1205 or 1222 or 2601 or 2627 or 8115;
     private static string CorrectionMessage(int error)=>error switch {
@@ -918,8 +928,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         var series=await db.DocumentSeries.AsNoTracking().SingleOrDefaultAsync(x=>x.BranchId==BranchId && x.Kind==DocumentKind.Invoice,ct);
         ViewData["NextInvoiceNumber"]=series==null?null:series.Prefix+series.NextNumber.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(series.Digits,'0');
         var terminal=await ActiveTerminals(ct);
-        var lookups=await db.Lookups.AsNoTracking().Where(x=>x.Active && ((x.Kind==LookupKind.PaymentType && x.Code!="CREDIT") ||
-            (settings.Vat && x.Kind==LookupKind.Tax && x.Rate!=null))).OrderBy(x=>x.Code).Take(200).ToListAsync(ct);
+        var lookups=await CounterLookups(settings.Vat,ct);
         var preferences=await db.GeneralPreferences.AsNoTracking().Where(x=>x.BranchId==BranchId)
             .Select(x=>new{x.RequireCustomer,x.RequireCustomerMobile}).SingleOrDefaultAsync(ct);
         var mobile=settings.Customer && preferences?.RequireCustomerMobile==true;
@@ -937,6 +946,18 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         return new(input,settings,await access.CanAsync("Sales","Approve"),terminal,lookups.Where(x=>x.Kind==LookupKind.Tax).ToList(),
             lookups.Where(x=>x.Kind==LookupKind.PaymentType).ToList(),customer,mobile);
     }
+    private IQueryable<SaleInvoiceRow> FilterHistory(string? invoiceNo,string? customerName,string? mobileNo)
+    {
+        var rows=Invoices();
+        var number=invoiceNo?.Trim();
+        var name=customerName?.Trim();
+        var mobile=mobileNo?.Trim();
+        if(!string.IsNullOrEmpty(number)) rows=rows.Where(x=>x.Number.StartsWith(number));
+        if(!string.IsNullOrEmpty(name)) rows=rows.Where(x=>x.CustomerName!=null && x.CustomerName.StartsWith(name));
+        if(!string.IsNullOrEmpty(mobile)) rows=rows.Where(x=>x.CustomerMobile!=null && x.CustomerMobile.StartsWith(mobile));
+        return rows;
+    }
+
     private IQueryable<SaleInvoiceRow> Invoices()=>db.Database.SqlQuery<SaleInvoiceRow>($"""
         SELECT i.Id,i.CustomerId,i.JobCardId,i.Number,i.CustomerName,i.CustomerMobile,t.Code Terminal,u.UserName Cashier,i.PostedUtc,r.Number ReturnNumber,
         CONVERT(decimal(18,3),a.Total) Total,CONVERT(decimal(18,3),CONVERT(decimal(28,3),COALESCE(p.Paid,0))+CONVERT(decimal(28,3),COALESCE(aa.Amount,0))) Paid,CONVERT(decimal(18,3),CONVERT(decimal(28,3),COALESCE(aa.Amount,0))) AdvanceAllocated,
