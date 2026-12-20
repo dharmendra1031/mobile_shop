@@ -20,6 +20,7 @@ public class SaleInput
     public int? DraftId { get; set; }
     public string? DraftVersion { get; set; }
     [Range(1,999999999)] public int OldBatteryQuantity { get; set; }=1;
+    public string? CounterCreditChoice { get; set; }
     public bool OldBatteryReceived { get; set; }
     public int? OldBatteryProductId { get; set; }
     public int? OldBatteryBrandId { get; set; }

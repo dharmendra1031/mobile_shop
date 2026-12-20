@@ -165,6 +165,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
             if(!ModelState.IsValid) return await PosSaveFailure(input,ajax,ct);
             input.Payments.Clear(); // A draft never confirms or stores a tender.
             input.ConfirmedTotal=0;
+            input.CounterCreditChoice=null;
             var payload=JsonSerializer.Serialize(input);
             if(payload.Length>131072) return BadRequest();
             try
@@ -229,6 +230,16 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         {
             ModelState.AddModelError("",UiText.Pick("Enter a whole quantity for PCS items.","أدخل كمية صحيحة للأصناف بالقطعة."));
             return await PosSaveFailure(input,ajax,ct);
+        }
+        if(counter && input.Payments.Sum(x=>x.Amount)<input.ConfirmedTotal)
+        {
+            var expected=input.Payments.Any(x=>x.Amount>0)?"partial":"credit";
+            if(input.CounterCreditChoice!=expected || (input.CustomerId==null && !hasContact))
+            {
+                ModelState.AddModelError("",UiText.Pick("Select a customer and confirm Credit Sale or Partial payment.",
+                    "اختر العميل وأكد البيع الآجل أو الدفع الجزئي."));
+                return await PosSaveFailure(input,ajax,ct);
+            }
         }
         var customerId=input.CustomerId;
         var mobile=input.CounterMobile;

@@ -238,6 +238,12 @@
         <div id="sale-change-summary" hidden><strong>@UiText.Pick("Change return (KD)","الباقي للعميل (د.ك)")</strong><p id="sale-change-value"></p></div>
     </div>
     <h3 class="pos-payment-heading">@(simpleCounter?UiText.Pick("Payment Information","معلومات الدفع"):UiText.Pick("Payment method","طريقة الدفع"))</h3>
+    @if(simpleCounter)
+    {
+        <input type="hidden" id="counter-credit-choice" name="CounterCreditChoice" value=""
+               data-method="@UiText.Pick("Select a payment method.","اختر طريقة الدفع.")"
+               data-short="@UiText.Pick("Check cash received or choose Partial payment.","تحقق من النقد المستلم أو اختر الدفع الجزئي.")">
+    }
     <div class="pos-payment-options" id="sale-payment-options" role="group" aria-label="@UiText.Pick("Payment method","طريقة الدفع")">
         @for(var i=0;i<Model.PaymentTypes.Count;i++)
         {

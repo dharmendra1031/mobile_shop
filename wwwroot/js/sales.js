@@ -11,6 +11,13 @@
     const splitChoice=document.getElementById("sale-split-choice"),partialChoice=document.getElementById("sale-partial-choice");
     const contact=document.getElementById("counter-contact");
     const hasCustomer=()=>form.querySelector('[name="CustomerId"]')?.value || contact?.dataset.ready==="true";
+    const creditIntent=document.getElementById("counter-credit-choice");
+    let approvedTotal=null;
+    function setCreditIntent(choice=""){
+        if(!creditIntent)return;
+        creditIntent.value=choice;
+        approvedTotal=choice?total:null;
+    }
     let fullTender=null;
     const cashFields=tenders.map((_,i)=>document.getElementById("cash-received-"+i));
     const inlineCash=document.getElementById("counter-received");
@@ -31,7 +38,7 @@
         });
         inlineCash.addEventListener("input",()=>{editedCash=true;});
     }
-    function clearCash(){editedCash=false;cashFields.forEach(field=>{if(field)field.value="";});}
+    function clearCash(){setCreditIntent();editedCash=false;cashFields.forEach(field=>{if(field)field.value="";});}
     function cashSummary(received,change){
         for(const [key,value] of [["received",received],["change",change]]){
             const panel=document.getElementById("sale-"+key+"-summary"),label=document.getElementById("sale-"+key+"-value");
@@ -249,6 +256,10 @@
             for(const tender of tenders){const value=milli(tender.value);paid+=value;if(value>0n)used++;}
             calculated=true;
             const due=total-paid;
+            if(creditIntent){
+                if(!validLines || approvedTotal!==total || !hasCustomer())setCreditIntent();
+                if(due>0n && creditIntent.value!==(paid===0n?"credit":"partial"))ok=false;
+            }
             const customer=hasCustomer();
             ok=ok && contact?.dataset.blocked!=="true" && total>0n && due>=0n && (due===0n || (form.dataset.credit==="true"&&!!customer))
                 && (form.dataset.requireCustomer!=="true" || !!customer) && used<=10 && (used<=1 || form.dataset.split==="true");
@@ -275,7 +286,9 @@
         else if(invalidWholeQty)issue=form.dataset.wholeQty||form.dataset.invalid;
         else if(duplicate)issue=form.dataset.duplicate||form.dataset.invalid;
         else if(validLines && calculated){
-            if(paid>total)issue=form.dataset.overpaid||form.dataset.invalid;
+            if(creditIntent && paid<total && !creditIntent.value)
+                issue=paid===0n?creditIntent.dataset.method:partialChoice?creditIntent.dataset.short:form.dataset.payRequired;
+            else if(paid>total)issue=form.dataset.overpaid||form.dataset.invalid;
             else if(usedTenders>1 && form.dataset.split!=="true")issue=form.dataset.splitRequired||form.dataset.invalid;
             else if((form.dataset.requireCustomer==="true" || (paid<total && form.dataset.credit==="true" && paid>0n))&&!customerId)issue=form.dataset.customerRequired||form.dataset.invalid;
             else if(paid>0n&&paid<total&&form.dataset.credit!=="true")issue=form.dataset.payRequired||form.dataset.invalid;
@@ -289,8 +302,9 @@
             let active=false;try{active=milli(tender.value)>0n;}catch{}
             b.classList.toggle("is-paid",active);
         });
+        if(creditIntent)document.getElementById("sale-credit-choice")?.setAttribute("aria-pressed",String(creditIntent.value==="credit"));
         if(splitChoice && splitChoice.setAttribute)splitChoice.setAttribute("aria-pressed",String(usedTenders>1));
-        if(partialChoice && partialChoice.setAttribute)partialChoice.setAttribute("aria-pressed",String(usedTenders===1 && paid>0n && paid<total));
+        if(partialChoice && partialChoice.setAttribute)partialChoice.setAttribute("aria-pressed",String(usedTenders===1 && paid>0n && paid<total && (!creditIntent || creditIntent.value==="partial")));
         if(paymentOptions){
             paymentOptions.querySelectorAll("[data-pay-method]").forEach(b=>{
                 const i=Number(b.dataset.payMethod);
@@ -385,6 +399,7 @@
             const values=refreshModal();
             if(!values)return;
             fullTender=null;clearCash();
+            if(modalMode==="partial")setCreditIntent("partial");
             tenders.forEach((t,i)=>t.value=format(values[i]));
             if(modalMode==="cash"&&cashFields[cashIndex])cashFields[cashIndex].value=format(amount(modal.received.value));
             error.hidden=true;paymentDialog.close();sync();
@@ -493,7 +508,8 @@
         if(creditChoice){
             if(form.dataset.credit!=="true"||!hasCustomer()){showError(form.dataset.customerRequired);return;}
             if(!sync().validLines){showError();return;}
-            fullTender=null;clearCash();tenders.forEach(t=>t.value="0.000");error.hidden=true;sync();return;
+            fullTender=null;clearCash();setCreditIntent("credit");
+            tenders.forEach(t=>t.value="0.000");error.hidden=true;sync();return;
         }
         const b=e.target.closest("[data-fill-tender]");
         if(!b)return;
@@ -605,6 +621,7 @@
             sync();
         }
         function choose(record){
+            setCreditIntent();
             ++sequence;clearTimeout(timer);request?.abort();
             customerSelect.value=record.id;
             customerName.value=record.customerName;
@@ -613,6 +630,7 @@
             state(false,record.text);
         }
         function find(field,restore=false){
+            setCreditIntent();
             const seq=++sequence;
             clearTimeout(timer);request?.abort();
             const previous=customerSelect.value;

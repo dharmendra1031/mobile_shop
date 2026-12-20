@@ -41,7 +41,7 @@ async function run(source) {
             customer.value="";
             Object.assign(els,{"CustomerId":customer,"counter-contact":{dataset:{url:"/References/Search",add:"true",mobile:"true"}},
                 "pos-customer-mobile":input(),"pos-customer-name":input(),"counter-matches":{append(){}},
-                "counter-received":input(),"counter-default-cash":input(),"counter-cash-field":{},
+                "counter-credit-choice":input(),"counter-received":input(),"counter-default-cash":input(),"counter-cash-field":{},
                 "sale-payment-options":{querySelectorAll:()=>[]}});
         }
         const fetch=url=>url.path==="/Sales/Catalog"
@@ -54,13 +54,30 @@ async function run(source) {
         const RequestUrl=function(path){this.path=path;this.searchParams=new Map();Object.defineProperty(this,"href",{get:()=>path+"?"+[...this.searchParams].map(([k,v])=>k+"="+v).join("&")});};
         new Function("document","window","fetch","location","URL","Option","AbortController","clearTimeout","setTimeout",source)(doc,window,fetch,{origin:"http://localhost"},RequestUrl,Option,class{constructor(){this.signal={}}abort(){}},()=>{},inline?fn=>fn():()=>{});
         const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve();};
-        return {scan,button,error,select,qty,rate,discount,tax,els,focus,moves,form,customer,tender,requests,submit,flush,get catalogRequests(){return catalogRequests;},accountRequests,catalogQueries,accountLink, adjust:n=>lineHandlers.click({target:{closest:k=>k==="[data-qty-change]"?{dataset:{qtyChange:String(n)},closest:()=>row}:null}}), sync:()=>handlers.input(),
+        return {scan,button,error,select,qty,rate,discount,tax,els,focus,moves,form,customer,tender,requests,submit,flush,get catalogRequests(){return catalogRequests;},accountRequests,catalogQueries,accountLink, adjust:n=>lineHandlers.click({target:{closest:k=>k==="[data-qty-change]"?{dataset:{qtyChange:String(n)},closest:()=>row}:null}}), sync:()=>handlers.input(),credit:()=>handlers.click({target:{closest:key=>key==="[data-credit-choice]"?{}:null}}),
             key:(key,props={})=>{const e={key,prevented:false,preventDefault(){this.prevented=true;},stopPropagation(){},...props};handlers.keydown(e);return e.prevented;},
             enter:()=>scan.keydown({key:"Enter",preventDefault(){},repeat:false}),
             complete:(i,ok=true,available="99.000",rate="5.000")=>requests[i].resolve({ok,status:ok?200:mode==="barcode"?404:500,json:async()=>({id:1,text:"Part",unit:"PCS",rate,available,batteryCoreEligible:counterSetup})})};
     }
     const eq=(actual,expected)=>{if(actual!==expected)throw Error("Expected "+expected+"; got "+actual);};
     const cases={
+        "Customer selection cannot silently create credit and a changed total cancels credit approval":async()=>{
+            const s=setup(false,true,"",false,false,true,true);
+            s.customer.value="7";s.scan.value="111";s.enter();s.complete(0);await s.flush();
+            eq(s.submit.disabled,true);
+            s.credit();eq(s.els["counter-credit-choice"].value,"credit");eq(s.submit.disabled,false);
+            s.qty.value="2";s.sync();eq(s.submit.disabled,true);eq(s.els["counter-credit-choice"].value,"");
+        },
+        "Short cash after adding an item cannot silently become partial credit":async()=>{
+            const s=setup(false,true,"",false,false,true,true);
+            s.customer.value="7";
+            const d=s.els["counter-default-cash"];d.checked=true;d.change();
+            s.scan.value="111";s.enter();s.complete(0);await s.flush();
+            const received=s.els["counter-received"];received.value="6";received.input();s.sync();
+            eq(s.submit.disabled,false);eq(s.els["sale-change-value"].textContent,"1.000");
+            s.qty.value="2";s.sync();eq(s.submit.disabled,true);eq(s.els["sale-due"].textContent,"4.000");
+            received.value="10";received.input();s.sync();eq(s.submit.disabled,false);
+        },
         "Counter exact mobile resolves the existing customer, stale lookup cannot replace it":async()=>{
             const s=setup(false,true,"",false,false,true,true),phone=s.els["pos-customer-mobile"];
             phone.value="12345678";phone.input();
