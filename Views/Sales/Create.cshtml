@@ -111,14 +111,12 @@
         @if(simpleCounter)
         {
             var options=ViewData["PosFilterOptions"] as IReadOnlyList<PosFilterOption>??Array.Empty<PosFilterOption>();
-            <details class="pos-filter-toggle"><summary>@UiText.Pick("Brand / Category","العلامة / الفئة")</summary>
             <div class="pos-search-filters">
                 <div class="field"><label for="pos-filter-brand">@UiText.Pick("Brand","العلامة التجارية")</label>
                     <select id="pos-filter-brand" data-filter="brandId" data-search-clear><option value="">@UiText.Pick("All brands","كل العلامات التجارية")</option>@foreach(var option in options.Where(x=>x.Kind==LookupKind.Brand)){<option value="@option.Id">@option.Name</option>}</select></div>
                 <div class="field"><label for="pos-filter-category">@UiText.Pick("Category","الفئة")</label>
                     <select id="pos-filter-category" data-filter="categoryId" data-search-clear><option value="">@UiText.Pick("All categories","كل الفئات")</option>@foreach(var option in options.Where(x=>x.Kind==LookupKind.ProductCategory)){<option value="@option.Id">@option.Name</option>}</select></div>
             </div>
-            </details>
             <dialog id="pos-product-search-dialog" class="pos-product-search-dialog" aria-labelledby="pos-product-search-title">
                 <div class="pos-dialog-heading"><h2 id="pos-product-search-title">@UiText.Pick("Product Search","بحث الأصناف")</h2><button type="button" class="button secondary" id="pos-close-product-search">@UiText.Get("Close")</button></div>
                 <label for="pos-product-query">@UiText.Pick("Part No. or Brand","رقم القطعة أو العلامة التجارية")</label>

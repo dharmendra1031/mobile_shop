@@ -21,4 +21,4 @@
 #counter-contact .counter-matches:empty{display:none}
 #counter-contact[data-blocked=true] .counter-matches{color:#943514}
 #sales-form.pos-simple-counter #counter-contact input{background:white}
-.pos-filter-toggle summary{cursor:pointer;padding-block:.4rem}
+#sales-form.pos-simple-counter .pos-customer{align-self:start}
