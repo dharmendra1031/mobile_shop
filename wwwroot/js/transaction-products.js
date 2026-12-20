@@ -43,7 +43,7 @@
    if(!added)return {error:entry.dataset.limit};
    init(added);
    show(added,item);
-   entryBarcode.value="";
+   // A lookup may finish while the next barcode is being typed.
    sync();
    return {row:added};
  }
@@ -90,6 +90,7 @@
           if(form.dataset.submitting)return;
           const selected=selectItem(target,item);
           if(selected.error){message(status,selected.error);return;}
+          if(target===entry)entryBarcode.value="";
           const row=selected.row;dialog.close();message(error,"");fields(row).qty.focus();fields(row).qty.select();net(row);
         });
         results.append(tr);
@@ -133,26 +134,72 @@
       if(!entryBusy)open(entry,entryBarcode.value.trim());
    });
    entryBarcode.addEventListener("input",()=>message(error,""));
-   entryBarcode.addEventListener("keydown",async e=>{
+   const queue=[];
+   let unresolved=0;
+   function failed(term,reason,keepSeparate){
+      if(!keepSeparate&&!queue.length&&!entryBarcode.value&&!entryBarcode.disabled&&!dialog.open){
+         entryBarcode.value=term;
+         if(document.activeElement===entryBarcode)entryBarcode.select();
+         message(error,reason);
+         return;
+      }
+      // Keep failures separate so neither a queued scan nor partial input is overwritten.
+      const line=document.createElement("div");
+      line.className="validation";
+      line.setAttribute("role","alert");
+      line.textContent=term+" — "+reason+" ";
+      unresolved++;
+      for(const retry of [true,false]){
+         const button=document.createElement("button");
+         button.type="button";
+         button.className="button secondary";
+         button.textContent=retry?entry.dataset.retry:entry.dataset.dismiss;
+         button.addEventListener("click",()=>{
+            line.remove();
+            unresolved--;
+            if(retry)enqueue(term,true);
+            if(!entryBarcode.disabled)entryBarcode.focus();
+         },{once:true});
+         line.append(button);
+      }
+      error.after(line);
+   }
+   async function enqueue(term,keepSeparate=false){
+      queue.push(term);
+      if(entryBusy)return;
+      entryBusy=true;
+      message(error,"");
+      try{
+         for(;queue.length;keepSeparate=true){
+            const code=queue.shift();
+            let data;
+            try{data=await get({q:code,exactBarcode:true});}
+            catch{failed(code,lines.dataset.error,keepSeparate);continue;}
+            if(data.items?.length!==1){
+               failed(code,lines.dataset.required,keepSeparate);
+               if(!keepSeparate&&entryBarcode.value===code&&!queue.length&&!entryBarcode.disabled&&!dialog.open)open(entry,code);
+               continue;
+            }
+            const selected=selectItem(entry,data.items[0]);
+            if(selected.error)failed(code,selected.error,keepSeparate);
+         }
+      }finally{entryBusy=false;}
+   }
+   entryBarcode.addEventListener("keydown",e=>{
       if(e.key!=="Enter"||e.isComposing)return;
       e.preventDefault();e.stopPropagation();
-      if(e.repeat||entryBusy||form.dataset.submitting||entryBarcode.disabled)return;
+      if(e.repeat||form.dataset.submitting||entryBarcode.disabled)return;
       const term=entryBarcode.value.trim();
-      if(!term||term.length>64||lines.dataset.barcodeEnabled!=="true"){open(entry,term);return;}
-      entryBusy=true;message(error,"");
-      try{
-        const data=await get({q:term,exactBarcode:true});
-        if(entryBarcode.value.trim()!==term)return;
-        if(data.items.length!==1){open(entry,term);return;}
-        const selected=selectItem(entry,data.items[0]);
-        if(selected.error){message(error,selected.error);return;}
-        fields(selected.row).qty.focus();fields(selected.row).qty.select();net(selected.row);
-      }catch{if(entryBarcode.value.trim()===term)message(error,lines.dataset.error);}
-      finally{entryBusy=false;}
+      if(!term||term.length>64||lines.dataset.barcodeEnabled!=="true"){
+         if(!entryBusy)open(entry,term);
+         return;
+      }
+      entryBarcode.value="";
+      return enqueue(term);
    });
    form.addEventListener("submit",e=>{
-      if(entryBusy||rows().some(r=>state.get(r)?.busy)||dialog.open||entryBarcode.value.trim()||!rows().length){
-        e.preventDefault();e.stopImmediatePropagation();message(error,lines.dataset.required);
+      if(entryBusy||unresolved||rows().some(r=>state.get(r)?.busy)||dialog.open||entryBarcode.value.trim()||!rows().length){
+        e.preventDefault();e.stopImmediatePropagation();message(error,entryBusy?entry.dataset.pending:lines.dataset.required);
         if(!entryBarcode.disabled)entryBarcode.focus();
       }
    },true);

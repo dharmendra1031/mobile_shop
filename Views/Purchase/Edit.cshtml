@@ -33,7 +33,10 @@ ViewData["Title"]=direct?UiText.Pick("Direct Purchase","شراء مباشر"):Pu
             <partial name="_Line" model="new PurchaseLineEditor(i.ToString(System.Globalization.CultureInfo.InvariantCulture),Model.Lines[i],vat)" />
         }
         </div>
-        <div class="transaction-item-row" id="purchase-entry" data-limit="@UiText.Pick("Maximum 100 products per document.","الحد الأقصى 100 صنف لكل مستند.")">
+        <div class="transaction-item-row" id="purchase-entry"
+             data-retry="@UiText.Pick("Retry","إعادة المحاولة")" data-dismiss="@UiText.Pick("Skip scan","تخطي المسح")"
+             data-pending="@UiText.Pick("Wait for barcode scans to finish.","انتظر حتى يكتمل مسح الباركود.")"
+             data-limit="@UiText.Pick("Maximum 100 products per document.","الحد الأقصى 100 صنف لكل مستند.")">
             <span data-entry-seq>@(Model.Lines.Count+1)</span>
             <div class="item-picker">
                 <input type="text" data-entry-barcode data-enter-native maxlength="150" autocomplete="off" aria-label="@UiText.Pick("Add product by barcode or search","إضافة صنف بالباركود أو البحث")" placeholder="@UiText.Pick("Barcode / search","الباركود / البحث")">
