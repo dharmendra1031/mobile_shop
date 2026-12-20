@@ -19,8 +19,9 @@
     <button type="button" class="button secondary" data-sale-remove title="@UiText.Pick("Remove","إزالة")" aria-label="@UiText.Pick("Remove item","إزالة الصنف")">×</button>
     @if(Model.Counter)
     {
-        <details open class="pos-battery-line" data-battery-line data-units="@System.Text.Json.JsonSerializer.Serialize(line.ExtraUnits)" hidden>
+        <details open class="pos-battery-line" data-battery-line data-today="@DateTimeOffset.UtcNow.AddHours(3).ToString("yyyy-MM-dd",culture)" data-units="@System.Text.Json.JsonSerializer.Serialize(line.ExtraUnits)" hidden>
             <summary>@UiText.Pick("New battery details (optional)","تفاصيل البطارية الجديدة (اختيارية)")</summary>
+            <small hidden data-master-warranty>@UiText.Pick("Product warranty from invoice date","ضمان المنتج من تاريخ الفاتورة") · <bdi></bdi> @UiText.Pick("days","يوم")</small>
             <div class="form-grid" data-unit>
                 <div class="field"><label for="battery-serial-@i">@UiText.Pick("Battery serial no.","الرقم التسلسلي للبطارية")</label><input id="battery-serial-@i" name="Lines[@i].BatterySerial" value="@line.BatterySerial" maxlength="80" dir="auto"></div>
                 <div class="field"><label for="battery-install-@i">@UiText.Pick("Installation date","تاريخ التركيب")</label><input id="battery-install-@i" name="Lines[@i].InstallationDate" type="date" value="@(line.InstallationDate?.ToString("yyyy-MM-dd",culture))"></div>

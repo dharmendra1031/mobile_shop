@@ -8,6 +8,8 @@ public class SaleInput
     [BindRequired] public Guid Token { get; set; }
     [Range(1,int.MaxValue)] public int TerminalId { get; set; }
     public int? CustomerId { get; set; }
+    [StringLength(150)] public string? CounterName { get; set; }
+    [StringLength(8)] public string? CounterMobile { get; set; }
     public int? CorrectsInvoiceId { get; set; }
     public decimal OriginalNetTotal { get; set; }
     public decimal OriginalPaid { get; set; }
@@ -304,3 +306,10 @@ public sealed record JobInvoiceEditor(JobInvoiceHeader Job,IReadOnlyList<JobEsti
 }
 
 public record PosFilterOption(int Id,LookupKind Kind,string Name);
+
+public sealed class CounterProductTerms
+{
+    public int Id { get; set; }
+    public bool BatteryCoreEligible { get; set; }
+    public int? WarrantyDays { get; set; }
+}

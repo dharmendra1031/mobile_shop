@@ -9,9 +9,29 @@
     const paymentOptions=document.getElementById("sale-payment-options"),paymentDetails=document.getElementById("sale-payment-details");
     const paymentDialog=document.getElementById("sale-payment-dialog");
     const splitChoice=document.getElementById("sale-split-choice"),partialChoice=document.getElementById("sale-partial-choice");
+    const contact=document.getElementById("counter-contact");
+    const hasCustomer=()=>form.querySelector('[name="CustomerId"]')?.value || contact?.dataset.ready==="true";
     let fullTender=null;
     const cashFields=tenders.map((_,i)=>document.getElementById("cash-received-"+i));
-    function clearCash(){cashFields.forEach(field=>{if(field)field.value="";});}
+    const inlineCash=document.getElementById("counter-received");
+    const cashDefault=document.getElementById("counter-default-cash");
+    const counterCash=cashFields.findIndex(Boolean);
+    let editedCash=false;
+    if(inlineCash && cashDefault && counterCash>=0){
+        const key="pos.cash."+cashDefault.dataset.terminal;
+        try{cashDefault.checked=localStorage.getItem(key)==="yes";}catch{}
+        if(cashDefault.checked && tenders.every(t=>Number(t.value)===0))fullTender=counterCash;
+        cashDefault.addEventListener("change",()=>{
+            try{localStorage.setItem(key,cashDefault.checked?"yes":"no");}catch{}
+            if(cashDefault.checked && tenders.every(t=>Number(t.value)===0))fullTender=counterCash;
+            else if(!cashDefault.checked && fullTender===counterCash && !editedCash){
+                fullTender=null;clearCash();tenders[counterCash].value="0.000";
+            }
+            sync();
+        });
+        inlineCash.addEventListener("input",()=>{editedCash=true;});
+    }
+    function clearCash(){editedCash=false;cashFields.forEach(field=>{if(field)field.value="";});}
     function cashSummary(received,change){
         for(const [key,value] of [["received",received],["change",change]]){
             const panel=document.getElementById("sale-"+key+"-summary"),label=document.getElementById("sale-"+key+"-value");
@@ -73,7 +93,7 @@
                 if(field.tagName==="INPUT"){
                     const key=field.name.split(".").pop();
                     field.name=field.name.replace("].","].ExtraUnits["+(n-1)+"].");
-                    field.value=saved[n-1]?.[key]??"";
+                    field.value=saved[n-1]?.[key]??(key==="InstallationDate" && !saved[n-1]?panel.dataset.today:"");
                     label.textContent+=" #"+(n+1);
                 }
             }
@@ -113,7 +133,15 @@
         if(!keepRate)rate.value=found.rate;
         row.dataset.batteryEligible=found.batteryCoreEligible===true && wholeQty(row)?"true":"false";
         const battery=row.querySelector("[data-battery-line]");
-        if(battery){delete battery.dataset.count;updateExpiry(battery);battery.hidden=row.dataset.batteryEligible!=="true";battery.querySelectorAll("input").forEach(x=>x.disabled=battery.hidden);}
+        if(battery){
+            delete battery.dataset.count;
+            updateExpiry(battery);
+            battery.hidden=row.dataset.batteryEligible!=="true";
+            battery.querySelectorAll("input").forEach(x=>x.disabled=battery.hidden);
+            const warranty=battery.querySelector("[data-master-warranty]");
+            warranty.hidden=!(found.warrantyDays>0);
+            warranty.querySelector("bdi").textContent=found.warrantyDays??"";
+        }
         // Never round an invalid submitted quantity on reload.
         try{const n=milli(qty.value);if(!wholeQty(row)||n%1000n===0n)qty.value=qtyText(row,n);}catch{}
         row.dataset.loading="false";
@@ -200,6 +228,13 @@
             if(paymentOptions && fullTender!==null && validLines){
                 tenders.forEach((t,i)=>t.value=i===fullTender?format(total):"0.000");
             }
+            if(inlineCash && fullTender===counterCash && validLines){
+                if(!editedCash)inlineCash.value=format(total);
+                const received=milli(inlineCash.value);
+                if(received<=0n)ok=false;
+                cashFields[counterCash].value=received>=total?format(received):"";
+                tenders[counterCash].value=format(received<total?received:total);
+            }
             // An explicitly confirmed cash payment belongs to this exact cart total.
             // Changing the total invalidates that confirmation instead of inventing change.
             if(validLines){
@@ -214,12 +249,13 @@
             for(const tender of tenders){const value=milli(tender.value);paid+=value;if(value>0n)used++;}
             calculated=true;
             const due=total-paid;
-            const customer=form.querySelector('[name="CustomerId"]')?.value;
-            ok=ok && total>0n && due>=0n && (due===0n || (form.dataset.credit==="true"&&!!customer))
+            const customer=hasCustomer();
+            ok=ok && contact?.dataset.blocked!=="true" && total>0n && due>=0n && (due===0n || (form.dataset.credit==="true"&&!!customer))
                 && (form.dataset.requireCustomer!=="true" || !!customer) && used<=10 && (used<=1 || form.dataset.split==="true");
         }catch{ok=false;}
         let received=null,change=null;
         if(validLines){try{const i=cashFields.findIndex(field=>field&&field.value!=="");if(i>=0){received=milli(cashFields[i].value);change=received-milli(tenders[i].value);}}catch{received=null;change=null;}}
+        if(inlineCash)document.getElementById("counter-cash-field").hidden=fullTender!==counterCash || !validLines;
         cashSummary(received,change);
         totalField.value=format(total);
         // Never show partial aggregates as valid if a line is incomplete or a lookup is in flight.
@@ -229,7 +265,7 @@
         }
         document.getElementById("sale-paid").textContent=format(paid);
         document.getElementById("sale-due").textContent=format(total-paid);
-        const customerId=form.querySelector('[name="CustomerId"]')?.value;
+        const customerId=hasCustomer();
         const usedTenders=tenders.filter(t=>{try{return milli(t.value)>0n;}catch{return false;}}).length;
         let issue="";
         if(insufficient)issue=form.dataset.stockError||form.dataset.invalid;
@@ -306,7 +342,7 @@
                 }else{
                     values=drafts.map(d=>amount(d.value));draftPaid=values.reduce((sum,n)=>sum+n,0n);
                     const used=values.filter(n=>n>0n).length;
-                    const customer=form.querySelector('[name="CustomerId"]')?.value;
+                    const customer=hasCustomer();
                     modal.paid.textContent=format(draftPaid);modal.due.textContent=format(total-draftPaid);
                     if(draftPaid>total)issue=issue||form.dataset.overpaid;
                     else if(used>10 || used>1&&form.dataset.split!=="true")issue=issue||form.dataset.splitRequired||form.dataset.invalid;
@@ -366,7 +402,7 @@
         if(!sync().validLines){showError();return;}
         modalMode=mode;cashIndex=i;
         if(mode==="split" && (form.dataset.split!=="true" || tenders.length<2))return;
-        if(mode==="partial" && (form.dataset.credit!=="true" || !form.querySelector('[name="CustomerId"]')?.value)){showError(form.dataset.customerRequired);return;}
+        if(mode==="partial" && (form.dataset.credit!=="true" || !hasCustomer())){showError(form.dataset.customerRequired);return;}
         modal.title.textContent=mode==="cash"?paymentDialog.dataset.cashTitle:mode==="partial"?paymentDialog.dataset.partialTitle:paymentDialog.dataset.splitTitle;
         paymentDialog.querySelectorAll("[data-draft-fill]").forEach(b=>b.hidden=mode==="partial");
         modal.cashPanel.hidden=mode!=="cash";modal.splitPanel.hidden=mode==="cash";
@@ -432,7 +468,7 @@
             window.jQuery(exchangeBrand).trigger?.("change.select2");
         }
         row.remove();
-        if(!lines.children.length){fullTender=null;clearCash();tenders.forEach(t=>t.value="0.000");}
+        if(!lines.children.length){fullTender=cashDefault?.checked?counterCash:null;clearCash();tenders.forEach(t=>t.value="0.000");}
         sync();
     });
     window.jQuery(form).on("change","select",sync);
@@ -447,7 +483,7 @@
         if(method){
             const i=Number(method.dataset.payMethod);
             if(!Number.isInteger(i)||!tenders[i]||!sync().validLines){showError();return;}
-            if(paymentDialog && method.dataset.cashMethod==="true"){openPayment("cash",i);return;}
+            if(!inlineCash && paymentDialog && method.dataset.cashMethod==="true"){openPayment("cash",i);return;}
             fullTender=i;clearCash();
             tenders.forEach((t,n)=>t.value=n===i?format(total):"0.000");
             if(paymentDetails && !paymentDialog)paymentDetails.open=false;
@@ -455,7 +491,7 @@
         }
         const creditChoice=e.target.closest("[data-credit-choice]");
         if(creditChoice){
-            if(form.dataset.credit!=="true"||!form.querySelector('[name="CustomerId"]')?.value){showError(form.dataset.customerRequired);return;}
+            if(form.dataset.credit!=="true"||!hasCustomer()){showError(form.dataset.customerRequired);return;}
             if(!sync().validLines){showError();return;}
             fullTender=null;clearCash();tenders.forEach(t=>t.value="0.000");error.hidden=true;sync();return;
         }
@@ -485,6 +521,8 @@
             requests.set(row,(requests.get(row)||0)+1);
             select.value=String(found.id);
             applyItem(row,found);
+            const panel=row.querySelector("[data-battery-line]");
+            if(panel && !panel.hidden)panel.querySelector('input[type="date"]').value=panel.dataset.today;
         }
         const cart=lines.closest?.(".pos-cart-scroll");
         if(cart && row===lines.lastElementChild)cart.scrollTop=cart.scrollHeight;
@@ -538,7 +576,8 @@
             event.preventDefault();
             if(event.repeat||form.dataset.submitting)return;
             const cash=paymentOptions?.querySelector('[data-cash-method="true"]');
-            if(cash)openPayment("cash",Number(cash.dataset.payMethod));
+            if(cash && inlineCash){cash.click();inlineCash.focus();inlineCash.select();}
+            else if(cash)openPayment("cash",Number(cash.dataset.payMethod));
             else if(splitChoice)openPayment("split");
             else if(partialChoice)openPayment("partial");
             else paymentOptions?.querySelector("[data-pay-method]")?.focus();
@@ -556,14 +595,65 @@
     },true);
     const customerSelect=document.getElementById("CustomerId");
     const customerName=document.getElementById("pos-customer-name"), customerMobile=document.getElementById("pos-customer-mobile");
-    if(customerSelect && customerName && customerMobile && window.jQuery){
-        const showCustomer=()=>{
-            const option=customerSelect.selectedOptions[0];
-            customerName.value=customerSelect.value?option?.dataset.customerName??"":customerName.dataset.cashCustomer;
-            customerMobile.value=customerSelect.value?option?.dataset.customerMobile??"":"";
-        };
-        window.jQuery(customerSelect).on("change poscustomerlabel",showCustomer);
-        showCustomer();
+    if(contact){
+        const matches=document.getElementById("counter-matches");
+        let timer,request,sequence=0;
+        function state(blocked,message=""){
+            contact.dataset.blocked=String(blocked);
+            contact.dataset.ready=String(!blocked && !!customerName.value.trim());
+            matches.textContent=message;
+            sync();
+        }
+        function choose(record){
+            ++sequence;clearTimeout(timer);request?.abort();
+            customerSelect.value=record.id;
+            customerName.value=record.customerName;
+            customerMobile.value=record.customerMobile||"";
+            window.jQuery(customerSelect).trigger("change");
+            state(false,record.text);
+        }
+        function find(field,restore=false){
+            const seq=++sequence;
+            clearTimeout(timer);request?.abort();
+            const previous=customerSelect.value;
+            if(!restore && previous){
+                customerSelect.value="";
+                if(field===customerMobile)customerName.value="";
+                else customerMobile.value="";
+                window.jQuery(customerSelect).trigger("change");
+            }
+            const phone=customerMobile.value.trim(),name=customerName.value.trim();
+            if(!restore && !phone && !name){state(false);return;}
+            if(!restore && phone && !/^[0-9]{8}$/.test(phone)){state(true,contact.dataset.error);return;}
+            state(true);
+            timer=setTimeout(async()=>{
+                request=new AbortController();
+                try{
+                    const url=new URL(contact.dataset.url,location.origin);
+                    url.searchParams.set("source","SalesCustomer");
+                    if(restore)url.searchParams.set("selectedId",previous);
+                    else url.searchParams.set("q",phone||name);
+                    const response=await fetch(url,{cache:"no-store",signal:request.signal});
+                    if(!response.ok)throw Error();
+                    const rows=await response.json();
+                    if(seq!==sequence)return;
+                    const exact=rows.filter(r=>restore?String(r.id)===previous:phone && r.customerMobile===phone);
+                    if(exact.length===1 && (restore || !name || name===exact[0].customerName)){
+                        choose(exact[0]);return;
+                    }
+                    const allowed=!restore && !exact.length && contact.dataset.add==="true" && name &&
+                        (phone || contact.dataset.mobile!=="true");
+                    state(!allowed,allowed?contact.dataset.new:contact.dataset.error);
+                    for(const row of (phone?exact:rows).slice(0,6)){
+                        const button=document.createElement("button");
+                        button.type="button";button.className="button secondary";button.textContent=row.text;
+                        button.addEventListener("click",()=>choose(row));matches.append(button);
+                    }
+                }catch{if(seq===sequence)state(true,contact.dataset.error);}
+            },restore?0:220);
+        }
+        for(const field of [customerMobile,customerName])field.addEventListener("input",()=>find(field));
+        if(customerSelect.value || customerName.value || customerMobile.value)find(customerMobile,!!customerSelect.value);
     }
     const catalog=document.getElementById("sale-catalog");
     if(catalog){
@@ -693,7 +783,19 @@
             }
             openProducts(term);
         }
+        let typing;
+        if(searchDialog && scan.dataset?.directSearch==="yes")scan.addEventListener("input",()=>{
+            clearTimeout(typing);
+            const term=scan.value.trim();
+            if(term.length<2 || !/[a-zA-Z\u0621-\u064a]/.test(term))return;
+            typing=setTimeout(()=>{
+                if(document.activeElement!==scan || scanning || searchDialog.open || form.dataset.submitting)return;
+                openProducts(term);
+                search.setSelectionRange(term.length,term.length);
+            },350);
+        });
         if(searchDialog)scan.addEventListener("keydown",async e=>{
+            clearTimeout(typing);
             if(e.key!=="Enter" || e.isComposing)return;
             e.preventDefault();
             if(!e.repeat&&!form.dataset.submitting)await scanOrSearch();

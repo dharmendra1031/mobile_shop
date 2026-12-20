@@ -1,6 +1,6 @@
 // Asynchronous barcode lookup regression against production sales.js. No database.
 async function run(source) {
-    function setup(stockCheck=false,cashTracking=false,mode="",accountTracking=false,batteryTracking=false,counterSetup=false) {
+    function setup(stockCheck=false,cashTracking=false,mode="",accountTracking=false,batteryTracking=false,counterSetup=false,inline=false) {
         const scan={value:"",focus(){},addEventListener(n,fn){this[n]=fn;}};
         const button={disabled:false,addEventListener(n,fn){this[n]=fn;}}; // Catalogue retry, not barcode submit.
         const error={hidden:true};
@@ -36,6 +36,14 @@ async function run(source) {
         const requests=[],accountRequests=[],catalogQueries=[];let catalogRequests=0;
         const accountLink={dataset:{customerAccountLink:"ledger"},removeAttribute(){delete this.href;}};
         if(accountTracking)Object.assign(els,{"CustomerId":customer,"pos-customer-account":{dataset:{url:"/Sales/PosCustomerAccount",ledger:"/Sales/Ledger",loading:"Loading",error:"Account error"},querySelectorAll:()=>[accountLink]},"pos-customer-outstanding":{},"pos-customer-account-retry":{addEventListener(n,fn){this[n]=fn;}}});
+        if(inline){
+            const input=()=>({value:"",dataset:{},addEventListener(k,fn){this[k]=fn;}});
+            customer.value="";
+            Object.assign(els,{"CustomerId":customer,"counter-contact":{dataset:{url:"/References/Search",add:"true",mobile:"true"}},
+                "pos-customer-mobile":input(),"pos-customer-name":input(),"counter-matches":{append(){}},
+                "counter-received":input(),"counter-default-cash":input(),"counter-cash-field":{},
+                "sale-payment-options":{querySelectorAll:()=>[]}});
+        }
         const fetch=url=>url.path==="/Sales/Catalog"
             ?(catalogRequests++,catalogQueries.push(new Map(url.searchParams)),Promise.resolve({ok:true,json:async()=>({items:[],hasMore:false})}))
             :url.path==="/Sales/PosCustomerAccount"?new Promise(resolve=>accountRequests.push({id:url.searchParams.get("customerId"),resolve})):new Promise(resolve=>requests.push({barcode:url.searchParams.get("barcode"),resolve}));
@@ -44,7 +52,7 @@ async function run(source) {
         const window={jQuery:node=>({on(name,...args){if(node===customer)customer[name]=args.at(-1);},trigger(){}}),focusNext:(field,open,direction)=>moves.push(direction)};
         const Option=function(text,value){this.value=value;};
         const RequestUrl=function(path){this.path=path;this.searchParams=new Map();Object.defineProperty(this,"href",{get:()=>path+"?"+[...this.searchParams].map(([k,v])=>k+"="+v).join("&")});};
-        new Function("document","window","fetch","location","URL","Option","AbortController","clearTimeout","setTimeout",source)(doc,window,fetch,{origin:"http://localhost"},RequestUrl,Option,class{constructor(){this.signal={}}abort(){}},()=>{},()=>{});
+        new Function("document","window","fetch","location","URL","Option","AbortController","clearTimeout","setTimeout",source)(doc,window,fetch,{origin:"http://localhost"},RequestUrl,Option,class{constructor(){this.signal={}}abort(){}},()=>{},inline?fn=>fn():()=>{});
         const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve();};
         return {scan,button,error,select,qty,rate,discount,tax,els,focus,moves,form,customer,tender,requests,submit,flush,get catalogRequests(){return catalogRequests;},accountRequests,catalogQueries,accountLink, adjust:n=>lineHandlers.click({target:{closest:k=>k==="[data-qty-change]"?{dataset:{qtyChange:String(n)},closest:()=>row}:null}}), sync:()=>handlers.input(),
             key:(key,props={})=>{const e={key,prevented:false,preventDefault(){this.prevented=true;},stopPropagation(){},...props};handlers.keydown(e);return e.prevented;},
@@ -53,6 +61,31 @@ async function run(source) {
     }
     const eq=(actual,expected)=>{if(actual!==expected)throw Error("Expected "+expected+"; got "+actual);};
     const cases={
+        "Counter exact mobile resolves the existing customer, stale lookup cannot replace it":async()=>{
+            const s=setup(false,true,"",false,false,true,true),phone=s.els["pos-customer-mobile"];
+            phone.value="12345678";phone.input();
+            phone.value="87654321";phone.input();
+            s.requests[1].resolve({ok:true,json:async()=>[{id:7,customerName:"Ahmed",customerMobile:"87654321"}]});await s.flush();
+            s.requests[0].resolve({ok:true,json:async()=>[]});await s.flush();
+            eq(s.customer.value,7);eq(s.els["pos-customer-name"].value,"Ahmed");
+            phone.value="";phone.input();eq(s.customer.value,"");eq(s.els["pos-customer-name"].value,"");
+        },
+        "Counter new mobile and name are ready for invoice without creating an ID":async()=>{
+            const s=setup(false,true,"",false,false,true,true);
+            const phone=s.els["pos-customer-mobile"],name=s.els["pos-customer-name"];
+            phone.value="12345678";phone.input();s.requests[0].resolve({ok:true,json:async()=>[]});await s.flush();
+            eq(s.els["counter-contact"].dataset.blocked,"true");
+            name.value="Ahmed";name.input();s.requests[1].resolve({ok:true,json:async()=>[]});await s.flush();
+            eq(s.els["counter-contact"].dataset.ready,"true");eq(s.customer.value,"");
+        },
+        "Inline cash defaults to total and calculates change without allowing anonymous credit":async()=>{
+            const s=setup(false,true,"",false,false,true,true),defaultCash=s.els["counter-default-cash"];
+            defaultCash.checked=true;defaultCash.change();s.scan.value="111";s.enter();s.complete(0);await s.flush();
+            const received=s.els["counter-received"];
+            eq(received.value,s.els["sale-total"].value);eq(s.submit.disabled,false);
+            received.value="10";received.input();s.sync();eq(s.els["cash-received-0"].value,"10.000");
+            received.value="1";s.sync();eq(s.submit.disabled,true);
+        },
         "Counter F2 opens product search on demand without touching the cart":async()=>{
             const s=setup(false,false,"",false,false,true);
             eq(s.catalogRequests,0);eq(s.key("F2"),true);
