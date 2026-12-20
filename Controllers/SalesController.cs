@@ -446,25 +446,49 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
     }
 
     [HttpGet,ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
-    public async Task<IActionResult> Item(int? id,string? barcode,CancellationToken ct,[FromServices] Microsoft.AspNetCore.Hosting.IWebHostEnvironment env)
+    public async Task<IActionResult> Item(int? id,string? barcode,CancellationToken ct,[FromServices] Microsoft.AspNetCore.Hosting.IWebHostEnvironment env,string? ids=null)
     {
-        if(!ModelState.IsValid || (id.HasValue==!string.IsNullOrWhiteSpace(barcode))) return BadRequest();
+        if(!ModelState.IsValid)return BadRequest();
+        var batch=ids!=null;
+        var requested=new HashSet<int>();
+        if(batch)
+        {
+            if(id.HasValue || barcode!=null || ids!.Length>1100)return BadRequest();
+            var parts=ids.Split(',');
+            if(parts.Length>100)return BadRequest();
+            foreach(var part in parts)
+            {
+                if(!int.TryParse(part,out var key) || key<=0)return BadRequest();
+                requested.Add(key);
+            }
+        }
+        else if(id.HasValue==!string.IsNullOrWhiteSpace(barcode))return BadRequest();
         var settings=await access.SettingsAsync();
         if(barcode!=null && (settings?.BarcodeScanning!=true || barcode.Length>64)) return Forbid();
         var arabic=UiText.Arabic;
         var terms=db.Database.SqlQueryRaw<CounterProductTerms>(
             "SELECT Id,CONVERT(int,WarrantyDays) WarrantyDays FROM dbo.Products");
-        var query=from p in db.Products.AsNoTracking()
+        var products=db.Products.AsNoTracking();
+        var keys=requested.ToArray();
+        products=batch ? products.Where(p=>keys.Contains(p.Id)) :
+            id.HasValue ? products.Where(p=>p.Id==id) : products.Where(p=>p.Barcode==barcode);
+        var query=from p in products
                   join term in terms on p.Id equals term.Id
                   join unit in db.Lookups.AsNoTracking() on p.UnitId equals unit.Id
                   where p.Active && unit.Active && unit.Kind==LookupKind.Unit
-                    && (id.HasValue?p.Id==id:p.Barcode==barcode)
                   select new {p.Id,Text=p.Code+" - "+(arabic && p.ArabicName!=null && p.ArabicName!=""?p.ArabicName:p.Name)+" ("+unit.Code+")",
                     Rate=p.SellingPrice,Unit=unit.Code,p.Barcode,p.ImageUrl,term.WarrantyDays};
-        var item=await query.SingleOrDefaultAsync(ct);
-        if(item==null)return NotFound();
-        var available=settings?.Inventory==true?QtyText((await AvailableStock([item.Id],ct)).GetValueOrDefault(item.Id)):null;
-        return Json(new {item.Id,item.Text,item.Unit,item.Barcode,WarrantyDays=settings?.Warranty==true?item.WarrantyDays:null,Image=Url.Content(ProductImages.Resolve(env.WebRootPath,item.Id,item.ImageUrl)),Rate=item.Rate.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture),Available=available});
+        var rows=await query.Take(batch?100:2).ToListAsync(ct);
+        if(!batch && rows.Count!=1)return NotFound();
+        var balances=settings?.Inventory==true && rows.Count>0
+            ?await AvailableStock(rows.Select(x=>x.Id).ToArray(),ct):null;
+        var result=rows.Select(item=>new {
+            item.Id,item.Text,item.Unit,item.Barcode,WarrantyDays=settings?.Warranty==true?item.WarrantyDays:null,
+            Image=Url.Content(ProductImages.Resolve(env.WebRootPath,item.Id,item.ImageUrl)),
+            Rate=item.Rate.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture),
+            Available=balances==null?null:QtyText(balances.GetValueOrDefault(item.Id))
+        }).ToArray();
+        return batch?Json(result):Json(result[0]);
     }
     [HttpGet]
     public async Task<IActionResult> Details(int id,bool print=false,CancellationToken ct=default,bool a4=false)

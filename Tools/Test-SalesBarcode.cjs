@@ -1,6 +1,6 @@
 // Asynchronous barcode lookup regression against production sales.js. No database.
 async function run(source) {
-    function setup(stockCheck=false,cashTracking=false,mode="",accountTracking=false,batteryTracking=false,counterSetup=false,inline=false) {
+    function setup(stockCheck=false,cashTracking=false,mode="",accountTracking=false,batteryTracking=false,counterSetup=false,inline=false,draftSize=0) {
         const scan={value:"",focus(){},addEventListener(n,fn){this[n]=fn;}};
         const button={disabled:false,addEventListener(n,fn){this[n]=fn;}}; // Catalogue retry, not barcode submit.
         const error={hidden:true};
@@ -45,7 +45,7 @@ async function run(source) {
         const accountLink={dataset:{customerAccountLink:"ledger"},removeAttribute(){delete this.href;}};
         if(accountTracking)Object.assign(els,{"CustomerId":customer,"pos-customer-account":{dataset:{url:"/Sales/PosCustomerAccount",ledger:"/Sales/Ledger",loading:"Loading",error:"Account error"},querySelectorAll:()=>[accountLink]},"pos-customer-outstanding":{},"pos-customer-account-retry":{addEventListener(n,fn){this[n]=fn;}}});
         if(inline){
-            const input=()=>({value:"",dataset:{},addEventListener(k,fn){this[k]=fn;}});
+            const input=()=>({value:"",dataset:{},focus(){},select(){},addEventListener(k,fn){this[k]=fn;}});
             customer.value="";
             Object.assign(els,{"CustomerId":customer,"counter-contact":{dataset:{url:"/References/Search",add:"true",mobile:"true"}},
                 "pos-customer-mobile":input(),"pos-customer-name":input(),"counter-matches":{append(){}},
@@ -54,7 +54,16 @@ async function run(source) {
         }
         const fetch=url=>url.path==="/Sales/Catalog"
             ?(catalogRequests++,catalogQueries.push(new Map(url.searchParams)),Promise.resolve({ok:true,json:async()=>({items:[],hasMore:false})}))
-            :url.path==="/Sales/PosCustomerAccount"?new Promise(resolve=>accountRequests.push({id:url.searchParams.get("customerId"),resolve})):new Promise(resolve=>requests.push({barcode:url.searchParams.get("barcode"),resolve}));
+            :url.path==="/Sales/PosCustomerAccount"?new Promise(resolve=>accountRequests.push({id:url.searchParams.get("customerId"),resolve})):new Promise(resolve=>requests.push({ids:url.searchParams.get("ids"),barcode:url.searchParams.get("barcode"),resolve}));
+        if(draftSize){
+            lines.children=Array.from({length:draftSize},(_,i)=>{
+                const id={value:String(i+1)};
+                return {dataset:{},isConnected:true,querySelector:key=>key==='[name$=".ProductId"]'?id:row.querySelector(key)};
+            });
+            els["pos-exchange-enabled"].checked=true;
+            els["pos-exchange-product"].dataset.selected="2";
+            els["pos-exchange-rate"].value="5";
+        }
         const doc={getElementById:id=>els[id]??null,activeElement:scan,createElement:()=>({})};
         scan.focus=()=>focus.push("barcode");
         const window={jQuery:node=>({on(name,...args){if(node===customer)customer[name]=args.at(-1);},trigger(){}}),focusNext:(field,open,direction)=>moves.push(direction)};
@@ -62,13 +71,27 @@ async function run(source) {
         const RequestUrl=function(path){this.path=path;this.searchParams=new Map();Object.defineProperty(this,"href",{get:()=>path+"?"+[...this.searchParams].map(([k,v])=>k+"="+v).join("&")});};
         new Function("document","window","fetch","location","URL","Option","AbortController","clearTimeout","setTimeout",source)(doc,window,fetch,{origin:"http://localhost"},RequestUrl,Option,class{constructor(){this.signal={}}abort(){}},()=>{},inline?fn=>fn():()=>{});
         const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve();};
-        return {scan,button,error,select,qty,battery,rate,discount,tax,els,focus,moves,form,customer,tender,requests,submit,flush,get catalogRequests(){return catalogRequests;},accountRequests,catalogQueries,accountLink, adjust:n=>lineHandlers.click({target:{closest:k=>k==="[data-qty-change]"?{dataset:{qtyChange:String(n)},closest:()=>row}:null}}), sync:()=>handlers.input(),credit:()=>handlers.click({target:{closest:key=>key==="[data-credit-choice]"?{}:null}}),
+        return {cash:()=>handlers.click({target:{closest:k=>k==="[data-pay-method]"?{dataset:{payMethod:"0",cashMethod:"true"}}:null}}),scan,button,error,select,qty,battery,rate,discount,tax,els,focus,moves,form,customer,tender,requests,submit,flush,get catalogRequests(){return catalogRequests;},accountRequests,catalogQueries,accountLink, adjust:n=>lineHandlers.click({target:{closest:k=>k==="[data-qty-change]"?{dataset:{qtyChange:String(n)},closest:()=>row}:null}}), sync:()=>handlers.input(),credit:()=>handlers.click({target:{closest:key=>key==="[data-credit-choice]"?{}:null}}),
             key:(key,props={})=>{const e={key,prevented:false,preventDefault(){this.prevented=true;},stopPropagation(){},...props};handlers.keydown(e);return e.prevented;},
             enter:()=>scan.keydown({key:"Enter",preventDefault(){},repeat:false}),
             complete:(i,ok=true,available="99.000",rate="5.000",unit="PCS")=>requests[i].resolve({ok,status:ok?200:mode==="barcode"?404:500,json:async()=>({id:1,text:"Part",unit,rate,available})})};
     }
     const eq=(actual,expected)=>{if(actual!==expected)throw Error("Expected "+expected+"; got "+actual);};
     const cases={
+        "Old brand typed freely without master lookup reduces VARTA 33 to 28 KD":async()=>{
+            const s=setup(false,true,"",false,false,true,true);
+            s.scan.value="VARTA";s.enter();s.complete(0,true,"5.000","33.000");await s.flush();
+            s.els["pos-exchange-enabled"].checked=true;
+            s.els["pos-exchange-brand"].value="Brand outside catalogue";
+            s.els["pos-exchange-rate"].value="5.000";s.sync();s.cash();
+            eq(s.requests.length,1);eq(s.els["sale-total"].value,"28.000");
+            eq(s.els["counter-received"].value,"28.000");eq(s.submit.disabled,false);
+        },
+        "A second identical queued scan cannot hide the first failure":async()=>{
+            const s=setup();s.scan.value="A";s.enter();s.scan.value="A";s.enter();
+            s.complete(0,false);await s.flush();s.complete(1);await s.flush();
+            eq(s.qty.value,"1");eq(s.submit.disabled,true);
+        },
         "Customer selection cannot silently create credit and a changed total cancels credit approval":async()=>{
             const s=setup(false,true,"",false,false,true,true);
             s.customer.value="7";s.scan.value="111";s.enter();s.complete(0);await s.flush();
@@ -265,8 +288,47 @@ async function run(source) {
         "new input survives prior successful response":async()=>{
             const s=setup();s.scan.value="A";s.enter();s.scan.value="B";s.complete(0);await s.flush();eq(s.scan.value,"B");eq(s.select.value,"1");
         },
-        "busy Enter retains next barcode and allows retry":async()=>{
-            const s=setup();s.scan.value="A";s.enter();s.scan.value="B";s.enter();eq(s.requests.length,1);eq(s.scan.value,"B");eq(s.error.hidden,false);s.complete(0);await s.flush();s.enter();eq(s.requests.length,2);eq(s.requests[1].barcode,"B");s.complete(1);await s.flush();
+        "Rapid scans are processed in order without another Enter":async()=>{
+            const s=setup();
+            for(const code of ["A","B","B"]){s.scan.value=code;s.enter();}
+            eq(s.requests.length,1);eq(s.scan.value,"");
+            for(const [i,code] of ["A","B","B"].entries()){
+                eq(s.submit.disabled,true);eq(s.requests[i].barcode,code);
+                s.complete(i);await s.flush();
+            }
+            eq(s.qty.value,"3");eq(s.submit.disabled,false);
+        },
+        "Failed queued scan blocks save until successful rescan":async()=>{
+            const s=setup();s.scan.value="A";s.enter();s.scan.value="B";s.enter();
+            s.complete(0,false);await s.flush();s.complete(1);await s.flush();
+            eq(s.qty.value,"1");eq(s.submit.disabled,true);
+            s.scan.value="A";s.enter();s.complete(2);await s.flush();
+            eq(s.qty.value,"2");eq(s.submit.disabled,false);
+        },
+        "Cash reselection keeps 50 received and 17 change on a 33 KD bill":async()=>{
+            const s=setup(false,true,"",false,false,true,true);
+            s.scan.value="A";s.enter();s.complete(0,true,"5.000","33.000");await s.flush();
+            s.cash();const field=s.els["counter-received"];field.value="50";field.input();s.sync();s.cash();
+            eq(field.value,"50");eq(s.els["sale-change-value"].textContent,"17.000");
+            eq(s.els["cash-received-0"].value,"50.000");eq(s.submit.disabled,false);
+        },
+        "50-line draft uses one lookup and restores saved exchange by product ID":async()=>{
+            const s=setup(false,false,"",false,false,true,false,50);
+            eq(s.requests.length,1);eq(s.requests[0].ids.split(",").length,50);
+            const items=Array.from({length:50},(_,i)=>({id:50-i,unit:"PCS",rate:"33.000",text:"Battery"}));
+            s.requests[0].resolve({ok:true,json:async()=>items});await s.flush();
+            eq(s.els["pos-exchange-product"].value,"2");eq(s.els["sale-total"].value,"1645.000");
+        },
+        "Missing saved exchange battery cannot move credit to another line":async()=>{
+            const s=setup(false,false,"",false,false,true,false,2);
+            s.requests[0].resolve({ok:true,json:async()=>[{id:1,unit:"PCS",rate:"33.000"}]});await s.flush();
+            eq(s.els["pos-exchange-product"].value,"");eq(s.submit.disabled,true);
+        },
+        "Zero balance explains why posting is disabled":async()=>{
+            const s=setup(false,false,"",false,false,true);s.form.dataset.zeroTotal="Check exchange";
+            s.scan.value="A";s.enter();s.complete(0);await s.flush();
+            s.els["pos-exchange-enabled"].checked=true;s.els["pos-exchange-rate"].value="5";s.sync();
+            eq(s.submit.disabled,true);eq(s.els["sale-status"].textContent,"Check exchange");
         },
         "failed lookup keeps barcode for retry":async()=>{
             const s=setup();s.scan.value="BAD";s.enter();s.complete(0,false);await s.flush();eq(s.scan.value,"BAD");eq(s.error.hidden,false);

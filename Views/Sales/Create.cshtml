@@ -43,7 +43,9 @@
     data-stock-error="@UiText.Pick("Insufficient stock balance.","رصيد المخزون غير كاف.")"
     data-available="@UiText.Pick("Available","المتاح")"
     data-out-of-stock="@UiText.Pick("Out of stock","نفد المخزون")"
-    data-scan-busy="@UiText.Pick("Wait for the current barcode lookup, then try again.","انتظر اكتمال البحث عن الباركود ثم حاول مرة أخرى.")"
+    data-zero-total="@UiText.Pick("Amount due must be above zero. Check discount and exchange.","يجب أن يكون الإجمالي أكبر من صفر. راجع الخصم والاستبدال.")"
+    data-draft-error="@UiText.Pick("Could not load all items. Reopen the draft or check the missing items.","تعذر تحميل كل الأصناف. أعد فتح المسودة أو تحقق من الأصناف الناقصة.")"
+    data-scan-busy="@UiText.Pick("Wait for items to finish loading.","انتظر اكتمال تحميل الأصناف.")"
     data-invalid="@UiText.Pick("Check duplicate items, quantities, discount, payment totals and credit/split settings.","تحقق من تكرار الأصناف والكميات والخصم ومبالغ الدفع وإعدادات الآجل والتجزئة.")"
     data-whole-qty="@UiText.Pick("Enter a whole quantity for PCS items.","أدخل كمية صحيحة للأصناف بالقطعة.")"
     data-duplicate="@UiText.Pick("Item already in cart. Change its quantity.","الصنف موجود في السلة. عدّل الكمية.")"
@@ -108,6 +110,10 @@
                 <button type="button" class="button secondary" id="pos-open-product-search" aria-haspopup="dialog" aria-controls="pos-product-search-dialog">@UiText.Pick("Search products (F2)","بحث الأصناف (F2)")</button>
             }
         </div>
+        <div id="scan-review" hidden role="alert">
+            @UiText.Pick("Not added. Rescan or skip these codes","لم تتم الإضافة. أعد المسح أو تخط هذه الرموز") <bdi></bdi>
+            <button type="button" class="button secondary">@UiText.Pick("Skip listed codes","تخطي الرموز المعروضة")</button>
+        </div>
         @if(simpleCounter)
         {
             var options=ViewData["PosFilterOptions"] as IReadOnlyList<PosFilterOption>??Array.Empty<PosFilterOption>();
@@ -159,7 +165,7 @@
             @if(simpleCounter && Model.Settings.Customer)
             {
                 <div class="pos-customer-readout" id="counter-contact" data-url="@Url.Action("Search","References")"
-                     data-add="@canQuickCustomer.ToString().ToLowerInvariant()" data-mobile="@Model.RequireCustomerMobile.ToString().ToLowerInvariant()"
+                     data-hint="@UiText.Pick("Enter all 8 digits.","أدخل الأرقام الثمانية.")" data-add="@canQuickCustomer.ToString().ToLowerInvariant()" data-mobile="@Model.RequireCustomerMobile.ToString().ToLowerInvariant()"
                      data-new="@UiText.Pick("New customer · saved with invoice","عميل جديد · يحفظ مع الفاتورة")"
                      data-error="@UiText.Pick("Check mobile or select a customer.","تحقق من الجوال أو اختر عميلاً.")">
                     <input type="hidden" name="CustomerId" id="CustomerId" value="@input.CustomerId">
@@ -257,6 +263,7 @@
     <h3 class="pos-payment-heading">@(simpleCounter?UiText.Pick("Payment Information","معلومات الدفع"):UiText.Pick("Payment method","طريقة الدفع"))</h3>
     @if(simpleCounter)
     {
+        <div id="counter-payment-hint" class="muted" role="status" hidden></div>
         <input type="hidden" id="counter-credit-choice" name="CounterCreditChoice" value=""
                data-method="@UiText.Pick("Select a payment method.","اختر طريقة الدفع.")"
                data-short="@UiText.Pick("Check cash received or choose Partial payment.","تحقق من النقد المستلم أو اختر الدفع الجزئي.")">
