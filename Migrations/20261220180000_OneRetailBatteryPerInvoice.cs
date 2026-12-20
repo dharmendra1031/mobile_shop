@@ -32,6 +32,8 @@ public sealed class OneRetailBatteryPerInvoice : Migration
         migrationBuilder.Sql($"""
             DECLARE @sql nvarchar(max)=OBJECT_DEFINITION(OBJECT_ID(N'dbo.{procedure}',N'P')),
                 @old nvarchar(300)={Quote(oldText)};
+            IF CHARINDEX(N'CREATE   PROCEDURE dbo.{procedure}',@sql)=1
+                SET @sql=STUFF(@sql,1,8,N'ALTER');
             IF CHARINDEX(N'CREATE PROCEDURE dbo.{procedure}',@sql)=1
                 SET @sql=STUFF(@sql,1,6,N'ALTER');
             IF @sql IS NULL OR (CHARINDEX(N'ALTER PROCEDURE dbo.{procedure}',@sql)<>1

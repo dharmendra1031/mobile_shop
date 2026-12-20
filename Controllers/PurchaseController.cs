@@ -140,6 +140,14 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
         try
         {
             await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);
+            // Match PostPurchaseReceipt's lock order before taking invoice key-range locks.
+            await db.Database.ExecuteSqlRawAsync("""
+                DECLARE @result int;
+                EXEC @result=sys.sp_getapplock @Resource=N'GarageERP:StockPosting',@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000;
+                IF @result<0 THROW 51202,'Stock is busy. Retry.',1;
+                EXEC @result=sys.sp_getapplock @Resource=N'GarageERP:PurchaseDocuments',@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=10000;
+                IF @result<0 THROW 51202,'Purchase is busy. Retry.',1;
+                """,ct);
             if(await db.Database.SqlQuery<int>($"""
                 SELECT Id AS [Value] FROM dbo.PurchaseInvoices WITH (UPDLOCK,HOLDLOCK)
                 WHERE BranchId={BranchId} AND SupplierId={input.SupplierId} AND SupplierReference={reference}
