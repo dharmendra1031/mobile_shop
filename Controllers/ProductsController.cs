@@ -67,6 +67,7 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
         if (!ModelState.IsValid) return View(input);
         input.Name = input.Name.Trim();
         input.OriginCountry = string.IsNullOrWhiteSpace(input.OriginCountry) ? null : input.OriginCountry.Trim();
+        input.Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim();
         input.ArabicName = MasterCodes.Arabic(input.Name,input.ArabicName);
         var lookupIds = new[] { input.CategoryId, input.UnitId, input.BrandId ?? 0, input.SubcategoryId ?? 0 };
         var lookups = await db.Lookups.AsNoTracking().Where(x => lookupIds.Contains(x.Id) && x.Active)
@@ -155,6 +156,7 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
             item.OemNumber = input.OemNumber;
             item.AlternateNumber = input.AlternateNumber;
             item.OriginCountry = input.OriginCountry;
+            item.Description = input.Description;
             item.CategoryId = input.CategoryId;
             item.SubcategoryId = input.SubcategoryId;
             item.BrandId = input.BrandId;

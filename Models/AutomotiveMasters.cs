@@ -33,6 +33,7 @@ public class Product
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever, StringLength(120)]
     public string? ImageUrl { get; set; }
     [StringLength(80, ErrorMessage = "{0} must be at most {1} characters.")] public string? OriginCountry { get; set; }
+    [StringLength(500, ErrorMessage = "{0} must be at most {1} characters.")] public string? Description { get; set; }
     [StringLength(64, ErrorMessage = "{0} must be at most {1} characters.")] public string? Barcode { get; set; }
     public BarcodeFormat BarcodeFormat { get; set; } = BarcodeFormat.Code128;
     [StringLength(64, ErrorMessage = "{0} must be at most {1} characters.")] public string? OemNumber { get; set; }

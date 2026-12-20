@@ -774,6 +774,10 @@ namespace Garage_spare_parts.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("OriginCountry")
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
