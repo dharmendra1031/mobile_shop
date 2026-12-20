@@ -29,7 +29,8 @@ public static class SalesInvoicePdf
         foreach(var line in model.Lines)
             table.Rows.Add(line.ProductCode,preferences.ShowArabicName?line.ProductName:line.EnglishName??line.ProductName,
                 line.UnitCode,line.Quantity,line.Rate,line.Discount,line.TaxAmount,line.Total,
-                line.EnglishName ?? line.ProductName,preferences.ShowArabicName ? line.ArabicName : null,line.NetAmount,line.TaxRate);
+                line.EnglishName ?? line.ProductName,kind==PrintKind.A4 || preferences.ShowArabicName ? line.ArabicName : null,
+                line.NetAmount,line.TaxRate,line.BrandEnglish,line.BrandArabic);
         var header = data.Tables["InvoiceHeader"]!.NewRow();
         header["Logo"] = (object?)CompanyLogoFiles.ReadPath(branch.LogoPath) ?? DBNull.Value;
         var invoice=model.Invoice;

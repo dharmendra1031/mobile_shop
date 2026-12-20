@@ -67,6 +67,8 @@ public class SaleLineRow
     public string ProductName { get; set; }="";
     public string? EnglishName { get; set; }
     public string? ArabicName { get; set; }
+    public string? BrandEnglish { get; set; }
+    public string? BrandArabic { get; set; }
     public string UnitCode { get; set; }="";
     public decimal Quantity { get; set; }
     public decimal Rate { get; set; }

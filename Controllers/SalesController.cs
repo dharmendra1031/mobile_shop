@@ -715,8 +715,13 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         var invoice=await Invoices().SingleOrDefaultAsync(x=>x.Id==id,ct);
         if(invoice==null) return null;
         var lines=await db.Database.SqlQuery<SaleLineRow>($"""
-            SELECT ProductCode,CASE WHEN {UiText.Arabic}=1 THEN COALESCE(NULLIF(ArabicName,N''),ProductName) ELSE ProductName END ProductName,
-            ProductName EnglishName,ArabicName,UnitCode,Quantity,Rate,Discount,TaxRate,NetAmount,TaxAmount FROM dbo.SalesLines WHERE InvoiceId={id}
+            SELECT l.ProductCode,CASE WHEN {UiText.Arabic}=1 THEN COALESCE(NULLIF(l.ArabicName,N''),l.ProductName) ELSE l.ProductName END ProductName,
+            l.ProductName EnglishName,l.ArabicName,l.UnitCode,l.Quantity,l.Rate,l.Discount,l.TaxRate,l.NetAmount,l.TaxAmount,
+            b.Name BrandEnglish,b.ArabicName BrandArabic
+            FROM dbo.SalesLines l
+            LEFT JOIN dbo.Products p ON p.Id=l.ProductId
+            LEFT JOIN dbo.Lookups b ON b.Id=p.BrandId
+            WHERE l.InvoiceId={id}
             """).OrderBy(x=>x.ProductCode).ToListAsync(ct);
         var payments=await db.Database.SqlQuery<SalePaymentRow>($"""
             SELECT p.Id,COALESCE(p.ReceiptNumber,r.Number,i.Number) Number,p.PaymentCode,p.Reference,p.PostedUtc,p.CashReceived,p.ChangeAmount,

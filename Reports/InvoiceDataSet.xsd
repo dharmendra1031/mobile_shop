@@ -14,6 +14,8 @@
   <xs:element name="ArabicName" type="xs:string" minOccurs="0" />
   <xs:element name="NetAmount" type="xs:decimal" />
   <xs:element name="TaxRate" type="xs:decimal" />
+  <xs:element name="BrandEnglish" type="xs:string" minOccurs="0" />
+  <xs:element name="BrandArabic" type="xs:string" minOccurs="0" />
 </xs:sequence></xs:complexType></xs:element>
 <xs:element name="InvoiceHeader"><xs:complexType><xs:sequence>
   <xs:element name="Logo" type="xs:base64Binary" minOccurs="0" />
