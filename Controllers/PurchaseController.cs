@@ -84,6 +84,14 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
     {
         if(input.Id<0 || input.Lines.Count>100) return BadRequest();
         var version=Decode(input.Version);
+        ValidatePurchase(input,version);
+        if(!ModelState.IsValid) return View(input);
+        try {return RedirectToAction(nameof(Details),new {id=await posting.SaveAsync(1,BranchId,access.UserId!.Value,input,version,ct)});}
+        catch(SqlException ex) when(Known(ex)){ModelState.AddModelError("",Error(ex.Number));return View(input);}
+    }
+
+    private void ValidatePurchase(PurchaseInput input,byte[]? version)
+    {
         if(!Enum.IsDefined(input.Kind) || input.Token==Guid.Empty || input.SupplierId<=0 || input.DocumentDate.Year<1900 ||
             (input.ValidUntil.HasValue && (input.Kind!=PurchaseKind.Quotation || input.ValidUntil.Value<input.DocumentDate)) ||
             (input.Id>0 && version==null) || input.Lines.Count==0 ||
@@ -91,9 +99,87 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
             input.Lines.Any(x=>x.ProductId<=0 || x.Quantity<=0 || x.Rate<0 || x.Discount<0 || x.TaxId is <=0 ||
                 x.Quantity!=decimal.Round(x.Quantity,3) || x.Rate!=decimal.Round(x.Rate,3) || x.Discount!=decimal.Round(x.Discount,3)))
             ModelState.AddModelError("",UiText.Pick("Check dates, supplier and unique product lines with three-decimal amounts.","تحقق من التواريخ والمورد والأصناف دون تكرار والمبالغ بثلاث منازل عشرية."));
-        if(!ModelState.IsValid) return View(input);
-        try {return RedirectToAction(nameof(Details),new {id=await posting.SaveAsync(1,BranchId,access.UserId!.Value,input,version,ct)});}
-        catch(SqlException ex) when(Known(ex)){ModelState.AddModelError("",Error(ex.Number));return View(input);}
+    }
+
+    private IActionResult DirectForm(PurchaseInput input)
+    {
+        ViewData["DirectPurchase"]=true;
+        return View("Edit",input);
+    }
+
+    [HttpGet]
+    public IActionResult Direct()=>DirectForm(new PurchaseInput {
+        Kind=PurchaseKind.Order,Token=Guid.NewGuid(),DocumentDate=DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3))
+    });
+
+    [HttpPost,ValidateAntiForgeryToken]
+    public async Task<IActionResult> Direct(PurchaseInput input,CancellationToken ct)
+    {
+        if(input.Id!=0 || input.Kind!=PurchaseKind.Order || input.Lines.Count>100 || input.Version!=null)
+            return BadRequest();
+        ValidatePurchase(input,null);
+        var today=DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3));
+        var reference=input.SupplierReference?.Trim()??"";
+        var total=input.DirectTotal.GetValueOrDefault();
+        if(reference.Length==0 || input.DocumentDate>today || input.DirectDueDate<input.DocumentDate ||
+            total<=0 || total!=decimal.Round(total,3))
+            ModelState.AddModelError("",UiText.Pick("Check supplier invoice number, dates and total.","تحقق من رقم فاتورة المورد والتواريخ والإجمالي."));
+        if(!ModelState.IsValid) return DirectForm(input);
+        if(input.Lines.Any(x=>x.Rate<=0 || x.Discount>x.Quantity*x.Rate))
+            return Reject(UiText.Pick("Check purchase rates and discounts.","تحقق من أسعار الشراء والخصومات."));
+
+        IActionResult Reject(string message)
+        {
+            ModelState.AddModelError("",message);
+            return DirectForm(input);
+        }
+
+        var duplicate=UiText.Pick("Check purchase history. This invoice or request already exists.","راجع سجل المشتريات. الفاتورة أو الطلب موجود مسبقاً.");
+        var mismatch=UiText.Pick("Supplier total must match the items including tax.","يجب أن يطابق إجمالي المورد الأصناف شاملة الضريبة.");
+        var userId=access.UserId!.Value;
+        try
+        {
+            await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);
+            if(await db.Database.SqlQuery<int>($"""
+                SELECT Id AS [Value] FROM dbo.PurchaseInvoices WITH (UPDLOCK,HOLDLOCK)
+                WHERE BranchId={BranchId} AND SupplierId={input.SupplierId} AND SupplierReference={reference}
+                """).AnyAsync(ct)) return Reject(duplicate);
+
+            var orderId=await posting.SaveAsync(1,BranchId,userId,input,null,ct);
+            var order=await Documents().SingleAsync(x=>x.Id==orderId,ct);
+            if(order.Status!=0 || order.Kind!=PurchaseKind.Order || order.SupplierId!=input.SupplierId ||
+                order.SupplierReference!=reference || order.DocumentDate!=input.DocumentDate) return Reject(duplicate);
+            if(order.Total!=total) return Reject(mismatch);
+            await posting.SaveAsync(2,BranchId,userId,new PurchaseInput {Id=orderId,DocumentDate=today},order.RowVersion,ct);
+            var rows=await OrderLines(orderId).ToListAsync(ct);
+            var quantities=input.Lines.ToDictionary(x=>x.ProductId,x=>x.Quantity);
+            if(rows.Count!=quantities.Count || rows.Any(x=>x.Received!=0 ||
+                !quantities.TryGetValue(x.ProductId,out var qty) || x.Remaining!=qty ||
+                (string.Equals(x.UnitCode,"PCS",StringComparison.OrdinalIgnoreCase) && qty!=decimal.Truncate(qty))))
+                return Reject(UiText.Pick("Check quantities. PCS must be whole numbers.","تحقق من الكميات. عدد القطع يجب أن يكون صحيحاً."));
+
+            var receiptId=await posting.ReceiveAsync(BranchId,userId,new ReceiptInput {
+                OrderId=orderId,Token=Guid.NewGuid(),SupplierReference=reference,
+                Lines=rows.Select(x=>new ReceiptLineInput {OrderLineId=x.OrderLineId,Quantity=x.Remaining}).ToList()
+            },ct);
+            var invoiceId=await posting.InvoiceAsync(BranchId,userId,new PurchaseInvoiceInput {
+                ReceiptId=receiptId,Token=Guid.NewGuid(),SupplierReference=reference,
+                InvoiceDate=input.DocumentDate,DueDate=input.DirectDueDate,ConfirmedTotal=total
+            },ct);
+            await tx.CommitAsync(ct);
+            return RedirectToAction("Details","PurchaseBilling",new {id=invoiceId});
+        }
+        catch(SqlException ex) when(Known(ex) || ex.Number is >=51300 and <=51311 or >=51400 and <=51413 or >=51000 and <=51012)
+        {
+            return Reject(ex.Number switch {
+                51406 or 51305 or 2601 or 2627=>duplicate,
+                51408=>mismatch,
+                51011 or 51309 or 51409=>UiText.Pick("Configure purchase and stock numbering.","اضبط ترقيم المشتريات والمخزون."),
+                51413=>UiText.Pick("Check supplier credit limit.","تحقق من حد ائتمان المورد."),
+                _ when Known(ex)=>Error(ex.Number),
+                _=>UiText.Pick("Purchase rejected. Check permissions, stock and supplier settings.","تعذر الشراء. تحقق من الصلاحيات والمخزون وإعدادات المورد.")
+            });
+        }
     }
 
     [HttpGet]

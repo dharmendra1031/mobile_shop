@@ -20,6 +20,8 @@ public class PurchaseInput
     public string? Version { get; set; }
     [Range(1,int.MaxValue)] public int SupplierId { get; set; }
     [BindRequired] public DateOnly DocumentDate { get; set; }
+    public DateOnly? DirectDueDate { get; set; }
+    [Range(typeof(decimal),"0.001","999999999999999.999")] public decimal? DirectTotal { get; set; }
     public DateOnly? ValidUntil { get; set; }
     [StringLength(100)] public string? SupplierReference { get; set; }
     [StringLength(100)] public string? PaymentTerms { get; set; }

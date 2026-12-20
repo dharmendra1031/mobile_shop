@@ -147,6 +147,7 @@
         @if (await Access.CanAsync("Purchase", "View"))
         {
             <p class="nav-label" data-nav-group="purchase">@UiText.Pick("Purchase", "المشتريات")</p>
+            @if(await Garage_spare_parts.Data.PermissionFilter.CanDirectPurchaseAsync(Access)){<a class="nav-link" asp-controller="Purchase" asp-action="Direct">@UiText.Pick("Direct Purchase","شراء مباشر")</a>}
             <a class="nav-link" asp-controller="Purchase" asp-action="Index" asp-route-kind="Quotation">@UiText.Pick("Purchase quotations", "عروض أسعار الشراء")</a>
             <a class="nav-link" asp-controller="Purchase" asp-action="PriceComparison">@UiText.Pick("Supplier price comparison","مقارنة أسعار الموردين")</a>
             <a class="nav-link" asp-controller="Purchase" asp-action="Index" asp-route-kind="Order">@UiText.Pick("Purchase Order", "أوامر الشراء")</a>

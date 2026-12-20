@@ -2,7 +2,9 @@
 @inject Garage_spare_parts.Data.AccessControl Access
 @{var workflow=Context.Request.Query["workflow"].ToString();ViewData["Title"]=Model.Payables?(workflow=="payment"?UiText.Pick("Supplier Payment — Select Invoice","دفعة المورد — اختر الفاتورة"):UiText.Pick("Supplier outstanding","مستحقات الموردين")):(workflow=="return"?UiText.Pick("Purchase Return — Select Invoice","مرتجع شراء — اختر الفاتورة"):UiText.Pick("Purchase invoices","فواتير الشراء"));var returning=!Model.Payables && workflow=="return";var action=Model.Payables?"Payables":"Index";var canDetails=await Access.CanAsync("Purchase","View");}
 <div class="page-heading"><h1>@ViewData["Title"]</h1>
-@if(!Model.Payables){<div class="transaction-actions">@if(!returning && await Access.CanAsync("Purchase","Post")){<a class="button primary" asp-controller="Purchase" asp-action="Receipts" asp-route-uninvoiced="true">@UiText.Pick("New purchase invoice","فاتورة شراء جديدة")</a>}<a class="button secondary" asp-controller="Purchase" asp-action="Receipts">@UiText.Pick("Goods receipts","سندات الاستلام")</a></div>}
+@if(!Model.Payables){<div class="transaction-actions">
+@if(!returning && await Garage_spare_parts.Data.PermissionFilter.CanDirectPurchaseAsync(Access)){<a class="button primary" asp-controller="Purchase" asp-action="Direct">@UiText.Pick("Direct Purchase","شراء مباشر")</a>}
+@if(!returning && await Access.CanAsync("Purchase","Post")){<a class="button primary" asp-controller="Purchase" asp-action="Receipts" asp-route-uninvoiced="true">@UiText.Pick("New purchase invoice","فاتورة شراء جديدة")</a>}<a class="button secondary" asp-controller="Purchase" asp-action="Receipts">@UiText.Pick("Goods receipts","سندات الاستلام")</a></div>}
 else{<a class="button secondary" asp-action="Aging" asp-route-supplierId="@Model.SupplierId">@UiText.Pick("Payable aging","أعمار المستحقات")</a>}</div>
 <section class="form-panel">
 <form method="get" asp-action="@action" asp-route-workflow="@workflow"><input type="hidden" name="workflow" value="@workflow"><div class="form-grid">
