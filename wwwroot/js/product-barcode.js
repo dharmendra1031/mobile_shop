@@ -6,7 +6,7 @@
     function preview() {
         if (barcode.value && barcode.value !== generated) return;
         generated = "";
-        if (fields.every(field => field.value)) {
+        if (fields[0].value) {
             const prefix = fields.map(field => field.value.padStart(2, "0").slice(-2)).join("");
             const random = crypto.getRandomValues(new Uint32Array(1))[0];
             if (barcode.dataset.format === "Ean13") {

@@ -458,15 +458,15 @@
                 img.addEventListener("load",()=>{fallback.hidden=true;});
                 img.addEventListener("error",()=>img.remove());picture.append(img);
             }
-            const name=document.createElement("strong");name.className="pos-product-name";name.textContent=p.name;name.title=p.name;
+            const name=document.createElement("strong");name.className="pos-product-name";name.textContent=p.partNumber||p.name;name.title=name.textContent;
             const meta=document.createElement("span");meta.className="pos-product-meta";
             const unit=document.createElement("span");unit.className="pos-product-code";unit.textContent=p.unit??"";
             const barcode=document.createElement("span");barcode.className="pos-product-barcode";barcode.dir="ltr";
             barcode.textContent=(p.barcode||"").trim()||"—";
             barcode.title=catalog.dataset.barcodeLabel+": "+barcode.textContent;
-            if(p.brand||p.partNumber){
+            if(p.brand||p.oemNumber){
                 const details=document.createElement("span");details.className="pos-product-code";
-                details.textContent=[p.brand,p.partNumber].filter(Boolean).join(" · ");
+                details.textContent=[p.brand,p.oemNumber?catalog.dataset.oemLabel+": "+p.oemNumber:null].filter(Boolean).join(" · ");
                 details.title=details.textContent;
                 meta.append(details);
             }

@@ -6,7 +6,7 @@ namespace Garage_spare_parts.Data;
 
 public static class ProductWorkbook
 {
- public static readonly string[] Headers=["Code","Name","ArabicName","Barcode","BarcodeFormat","OemNumber","AlternateNumber","CategoryCode","SubcategoryCode","BrandCode","UnitCode","SupplierCode","PurchasePrice","SellingPrice","MinimumStock","MaximumStock","VehicleCompatibility"];
+ public static readonly string[] Headers=["Code","Name","ArabicName","Barcode","BarcodeFormat","OemNumber","AlternateNumber","CategoryCode","SubcategoryCode","BrandCode","UnitCode","SupplierCode","PurchasePrice","SellingPrice","MinimumStock","MaximumStock","VehicleCompatibility","OriginCountry"];
  public static byte[] Template()
  {
   using var book=new XLWorkbook();var sheet=book.AddWorksheet("Products");
@@ -29,11 +29,15 @@ public static class ProductWorkbook
   buffer.Position=0;using var book=new XLWorkbook(buffer);
   if(book.Worksheets.Count!=1)throw new InvalidDataException("Use the single-sheet template.");
   var sheet=book.Worksheet(1);
-  if((sheet.LastRowUsed()?.RowNumber()??0)>1001 || (sheet.LastColumnUsed()?.ColumnNumber()??0)>Headers.Length)throw new InvalidDataException("Maximum 1000 products; keep template columns.");
-  for(int i=0;i<Headers.Length;i++)if(sheet.Cell(1,i+1).HasFormula || sheet.Cell(1,i+1).GetString()!=Headers[i])throw new InvalidDataException("Template headings do not match.");
+  var columns=sheet.LastColumnUsed()?.ColumnNumber()??0;
+  if((sheet.LastRowUsed()?.RowNumber()??0)>1001 || columns>Headers.Length)throw new InvalidDataException("Maximum 1000 products; keep template columns.");
+  // The last column is optional in workbooks downloaded before Origin Country was added.
+  var hasOrigin=columns==Headers.Length;
+  var expected=hasOrigin?Headers.Length:Headers.Length-1;
+  for(int i=0;i<expected;i++)if(sheet.Cell(1,i+1).HasFormula || sheet.Cell(1,i+1).GetString()!=Headers[i])throw new InvalidDataException("Template headings do not match.");
   var result=new List<ImportProduct>();
   for(int row=2;row<=(sheet.LastRowUsed()?.RowNumber()??1);row++){
-   var cells=Enumerable.Range(1,Headers.Length).Select(col=>sheet.Cell(row,col)).ToArray();
+   var cells=Enumerable.Range(1,expected).Select(col=>sheet.Cell(row,col)).ToArray();
    if(cells.All(x=>x.IsEmpty()))continue;
    try {
     string? T(int col){var c=cells[col-1];if(c.HasFormula)throw new FormatException("Formulas are not allowed.");if(c.IsEmpty())return null;
@@ -43,10 +47,10 @@ public static class ProductWorkbook
       if(!decimal.TryParse(c.GetString(),NumberStyles.AllowDecimalPoint|NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out var n) || n<0 || n>999999999999999.999m)throw new FormatException("Invalid "+Headers[col-1]);
       return col==14?decimal.Truncate(n*1000m)/1000m:n;}
     var fmt=T(5)?.ToUpperInvariant() switch {null=>defaultFormat,"CODE128"=>BarcodeFormat.Code128,"EAN13"=>BarcodeFormat.Ean13,_=>throw new FormatException("BarcodeFormat must be CODE128 or EAN13.")};
-    var p=new Product{Code=T(1)?.ToUpperInvariant()??"",Name=T(2)??"",ArabicName=T(3)??T(2),Barcode=T(4)??BarcodeNumbers.Generate(fmt),BarcodeFormat=fmt,OemNumber=T(6),AlternateNumber=T(7),PurchasePrice=N(13)!.Value,SellingPrice=N(14)!.Value,MinimumStock=N(15,true)??0,MaximumStock=N(16,true),VehicleCompatibility=T(17),Active=true};
+    var p=new Product{Code=T(1)?.ToUpperInvariant()??"",Name=T(2)??"",ArabicName=T(3)??T(2),Barcode=T(4)??BarcodeNumbers.Generate(fmt),BarcodeFormat=fmt,OemNumber=T(6),AlternateNumber=T(7),PurchasePrice=N(13)!.Value,SellingPrice=N(14)!.Value,MinimumStock=N(15,true)??0,MaximumStock=N(16,true),VehicleCompatibility=T(17),OriginCountry=hasOrigin?T(18):null,Active=true};
     if(!BarcodeNumbers.Valid(p.Barcode!,fmt))throw new FormatException("Invalid barcode.");
     var category=T(8)??throw new FormatException("CategoryCode is required.");
-    var subcategory=T(9)??throw new FormatException("SubcategoryCode is required.");
+    var subcategory=T(9);
     result.Add(new(row,p,category,T(11)??"",subcategory,T(10),T(12)));
    }catch(FormatException e){errors.Add($"Row {row}: {e.Message}");}
   }

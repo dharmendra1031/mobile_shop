@@ -242,7 +242,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         var inventory=(await access.SettingsAsync())!.Inventory;
         var balances=inventory?await AvailableStock(rows.Take(size).Select(x=>x.Id).ToArray(),ct):new Dictionary<int,decimal>();
         return Json(new {Page=page,LastPage=last,HasMore=page<last,Items=rows.Take(size).Select(x=>new {
-            x.Id,x.Code,x.Barcode,x.Name,x.Unit,x.Brand,PartNumber=x.OemNumber,Rate=x.Rate.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture),
+            x.Id,x.Code,x.Barcode,x.Name,x.Unit,x.Brand,PartNumber=x.Name,x.OemNumber,Rate=x.Rate.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture),
             Available=inventory?QtyText(balances.GetValueOrDefault(x.Id)):null,
             Image=Url.Content(ProductImages.Resolve(env.WebRootPath,x.Id,x.ImageUrl))
         })});

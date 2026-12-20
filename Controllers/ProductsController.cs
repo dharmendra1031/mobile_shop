@@ -77,7 +77,7 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
             ModelState.AddModelError(nameof(input.UnitId), "Select a valid active unit.");
         if (input.BrandId.HasValue && !lookups.Any(x => x.Id == input.BrandId && x.Kind == LookupKind.Brand))
             ModelState.AddModelError(nameof(input.BrandId), UiText.Pick("Select a valid active brand.", "اختر علامة تجارية نشطة وصحيحة."));
-        if (!input.SubcategoryId.HasValue || !lookups.Any(x => x.Id == input.SubcategoryId && x.Kind == LookupKind.ProductSubcategory && x.ParentId == input.CategoryId))
+        if (input.SubcategoryId.HasValue && !lookups.Any(x => x.Id == input.SubcategoryId && x.Kind == LookupKind.ProductSubcategory && x.ParentId == input.CategoryId))
             ModelState.AddModelError(nameof(input.SubcategoryId), UiText.Pick("Select a valid active subcategory for the selected category.", "اختر فئة فرعية نشطة وصحيحة للفئة المحددة."));
         if (input.MaximumStock.HasValue && input.MaximumStock < input.MinimumStock)
             ModelState.AddModelError(nameof(input.MaximumStock), "Maximum stock must not be below minimum stock.");
@@ -215,7 +215,9 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
             // A commit error can have an unknown database outcome. Keep the file in that case.
             if(!commitStarted) ProductImages.DiscardUncommitted(env.WebRootPath,newImageUrl);
         }
-        TempData["Message"] = "Record saved.";
+        TempData["Message"] = target.SellingPrice == 0
+            ? UiText.Pick("Item saved. Set a positive selling price before using it in POS.", "تم حفظ الصنف. حدد سعر بيع موجباً قبل استخدامه في نقطة البيع.")
+            : "Record saved.";
         return printBarcode ? RedirectToAction(nameof(Barcode),new {id=input.Id}) : RedirectToAction(nameof(Index));
     }
 

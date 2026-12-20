@@ -60,7 +60,7 @@ public sealed class ProductToolsController(AppDbContext db,AccessControl access)
    p.CategoryId=L(r.Category,LookupKind.ProductCategory)??0;p.UnitId=L(r.Unit,LookupKind.Unit)??0;
    p.SubcategoryId=L(r.Subcategory,LookupKind.ProductSubcategory,p.CategoryId);p.BrandId=L(r.Brand,LookupKind.Brand);
    p.SupplierId=parties.SingleOrDefault(x=>string.Equals(x.Code,r.Supplier,StringComparison.OrdinalIgnoreCase))?.Id;
-   if(p.SubcategoryId==null)errors.Add(UiText.Pick($"Row {r.Row}: a valid active subcategory belonging to the selected category is required.",$"الصف {r.Row}: الفئة الفرعية النشطة التابعة للفئة المحددة مطلوبة."));
+   if(r.Subcategory!=null&&p.SubcategoryId==null)errors.Add(UiText.Pick($"Row {r.Row}: select an active subcategory from the selected category or leave it blank.",$"الصف {r.Row}: اختر فئة فرعية نشطة تابعة للفئة المحددة أو اتركها فارغة."));
    if(r.Brand!=null&&p.BrandId==null||r.Supplier!=null&&p.SupplierId==null)errors.Add(UiText.Pick($"Row {r.Row}: invalid brand or optional supplier code.",$"الصف {r.Row}: رمز العلامة التجارية أو المورد الاختياري غير صالح."));
    var sameCode=existingCodes[p.Code].FirstOrDefault();
    var sameBarcode=existingBarcodes[p.Barcode!].FirstOrDefault();
@@ -79,7 +79,10 @@ public sealed class ProductToolsController(AppDbContext db,AccessControl access)
    db.AccessAudits.AddRange(rows.Select(x=>new AccessAudit{ActorId=access.UserId,TargetId=x.Item.Id,TargetType="Product",Action="Product imported",Details=System.Text.Json.JsonSerializer.Serialize(new{x.Item.Code,x.Item.PurchasePrice,x.Item.SellingPrice,BranchId=branch}),ChangedUtc=DateTime.UtcNow}));
    await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);
   }catch(DbUpdateException e) when(e.InnerException is SqlException{Number:2601 or 2627 or 547 or 1205 or 1222}){return Failure("Duplicate or changed master reference. No items imported. Refresh and retry.");}
-  TempData["Message"]=UiText.Pick($"{rows.Count} products imported.",$"تم استيراد {rows.Count} صنف.");
+  var zeroPrices=rows.Count(r=>r.Item.SellingPrice==0);
+  TempData["Message"]=UiText.Pick($"{rows.Count} products imported.",$"تم استيراد {rows.Count} صنف.")+
+   (zeroPrices==0?"":UiText.Pick($" Set a selling price before selling {zeroPrices} zero-priced items.",
+       $" حدد سعر البيع للأصناف ذات السعر الصفري ({zeroPrices}) قبل بيعها."));
   return RedirectToAction(nameof(Bulk));
  }
 }
