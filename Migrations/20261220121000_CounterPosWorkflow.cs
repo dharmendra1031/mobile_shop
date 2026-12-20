@@ -13,6 +13,8 @@ public sealed class CounterPosWorkflow : Migration
         migrationBuilder.Sql("""
             ALTER TABLE dbo.SalesLines ADD BatterySerial nvarchar(80) NULL, InstallationDate date NULL, WarrantyMonths smallint NULL,
                 ExchangeCredit decimal(18,3) NOT NULL CONSTRAINT DF_SalesLines_ExchangeCredit DEFAULT(0);
+            """);
+        migrationBuilder.Sql("""
             ALTER TABLE dbo.SalesLines ADD CONSTRAINT CK_SalesLines_CounterBattery
                 CHECK ((WarrantyMonths IS NULL OR WarrantyMonths BETWEEN 1 AND 1200) AND ExchangeCredit>=0 AND ExchangeCredit<=Discount);
             CREATE TABLE dbo.SalesDrafts (
