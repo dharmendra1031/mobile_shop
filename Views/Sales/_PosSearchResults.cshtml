@@ -1,0 +1,14 @@
+@{var resultMode=ViewData["PosMode"] as string;var customerMode=resultMode=="customer";var barcodeMode=resultMode=="barcode";}
+<div class="pos-catalog-view-options" hidden="@(customerMode || barcodeMode)">
+<button hidden="@(customerMode || barcodeMode)" type="button" class="button secondary pos-icon-btn" data-catalog-view="grid" aria-pressed="true" title="@UiText.Pick("Grid view","عرض شبكي")" aria-label="@UiText.Pick("Grid view","عرض شبكي")">▦</button>
+            <button hidden="@(customerMode || barcodeMode)" type="button" class="button secondary pos-icon-btn" data-catalog-view="list" aria-pressed="false" title="@UiText.Pick("List view","عرض قائمة")" aria-label="@UiText.Pick("List view","عرض قائمة")">☰</button>
+</div>
+        <div id="sale-catalog-status" class="pos-catalog-status" role="status" aria-live="polite" hidden></div>
+        <div class="pos-catalog-grid @(customerMode?"is-list":"")" id="sale-catalog-grid" hidden="@barcodeMode"></div>
+        <div class="pos-catalog-pages" hidden="@barcodeMode">
+            <button type="button" class="button secondary" id="sale-catalog-first" disabled>@UiText.Pick("First","الأولى")</button>
+            <button type="button" class="button secondary" id="sale-catalog-prev" disabled>@UiText.Pick("Previous","السابق")</button>
+            <span id="sale-catalog-page" aria-live="polite">1</span>
+            <button type="button" class="button secondary" id="sale-catalog-next" disabled>@UiText.Pick("Next","التالي")</button>
+            <button type="button" class="button secondary" id="sale-catalog-last" disabled>@UiText.Pick("Last","الأخيرة")</button>
+        </div>

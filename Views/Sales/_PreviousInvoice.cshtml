@@ -36,7 +36,6 @@
 <a class="button primary" asp-action="Details" asp-route-id="@Model.Invoice.Id" target="_blank" rel="noopener">@(await Access.CanAsync("Sales","Print")?UiText.Pick("Details / Reprint","التفاصيل / إعادة الطباعة"):UiText.Pick("Details","التفاصيل"))</a>
 @if(Model.Invoice.CustomerId.HasValue && !Model.Invoice.Returned && Model.Invoice.Due>0 && await Access.CanAsync("CustomerAccounts","Post")){<a class="button secondary" asp-action="Receipt" asp-route-id="@Model.Invoice.Id" target="_blank" rel="noopener">@UiText.Pick("Receive payment","قبض دفعة")</a>}
 @if(!Model.Invoice.Returned && Model.Invoice.AdvanceAllocated==0 && await Access.CanAsync("Sales","Post") && await Access.CanAsync("Sales","Reverse")){<a class="button secondary" asp-action="PartialReturn" asp-route-id="@Model.Invoice.Id" target="_blank" rel="noopener">@UiText.Pick("Full / partial sales return","مرتجع مبيعات كامل / جزئي")</a>@if(invoice.CanCancel){<a class="button secondary" asp-action="PartialReturn" asp-route-id="@Model.Invoice.Id" asp-route-full="true" target="_blank" rel="noopener">@UiText.Pick("Cancel invoice","إلغاء الفاتورة")</a>}}
-@if(invoice.CanCorrect && await Access.CanAsync("Sales","Approve") && await Access.CanAsync("Sales","Reverse") && await Access.CanAsync("Sales","Add") && await Access.CanAsync("Sales","Post")){<a class="button secondary" asp-action="CorrectInvoice" asp-route-id="@invoice.Id">@UiText.Pick("Edit invoice","تصحيح الفاتورة")</a>}
 </div>
 
 </template>

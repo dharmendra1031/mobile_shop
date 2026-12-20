@@ -15,6 +15,13 @@ public class SaleInput
     [StringLength(250)] public string? CorrectionReason { get; set; }
     public bool CorrectionConfirmed { get; set; }
     [Range(typeof(decimal),"0.001","999999999999999.999")] public decimal ConfirmedTotal { get; set; }
+    public int? DraftId { get; set; }
+    public string? DraftVersion { get; set; }
+    public bool OldBatteryReceived { get; set; }
+    public int? OldBatteryProductId { get; set; }
+    public int? OldBatteryBrandId { get; set; }
+    [StringLength(80)] public string? OldBatteryModel { get; set; }
+    [Range(typeof(decimal),"0","999999999")] public decimal OldBatteryCredit { get; set; }
     public List<SaleLineInput> Lines { get; set; } = [];
     public List<SalePaymentInput> Payments { get; set; } = [];
 }
@@ -25,6 +32,10 @@ public class SaleLineInput
     [Range(typeof(decimal),"0","999999999")] public decimal Rate { get; set; }
     [Range(typeof(decimal),"0","999999999999")] public decimal Discount { get; set; }
     public int? TaxId { get; set; }
+    public decimal? MasterRate { get; set; }
+    [StringLength(80)] public string? BatterySerial { get; set; }
+    public DateOnly? InstallationDate { get; set; }
+    [Range(1,1200)] public short? WarrantyMonths { get; set; }
 }
 public class SalePaymentInput
 {
@@ -34,7 +45,7 @@ public class SalePaymentInput
 }
 public record SaleEditor(SaleInput Input,BusinessSettings Settings,bool CanDiscount,IReadOnlyList<PosTerminal> Terminals,
     IReadOnlyList<LookupItem> Taxes,IReadOnlyList<LookupItem> PaymentTypes,bool RequireCustomer=false,bool RequireCustomerMobile=false);
-public record SaleLineEditor(string Index,SaleLineInput Line,bool CanDiscount,IReadOnlyList<LookupItem> Taxes);
+public record SaleLineEditor(string Index,SaleLineInput Line,bool CanDiscount,IReadOnlyList<LookupItem> Taxes,bool Counter=false);
 public class SaleInvoiceRow
 {
     public int Id { get; set; }
@@ -69,6 +80,10 @@ public class SaleLineRow
     public string? ArabicName { get; set; }
     public string? BrandEnglish { get; set; }
     public string? BrandArabic { get; set; }
+    public string? BatterySerial { get; set; }
+    public DateOnly? InstallationDate { get; set; }
+    public short? WarrantyMonths { get; set; }
+    public decimal ExchangeCredit { get; set; }
     public string UnitCode { get; set; }="";
     public decimal Quantity { get; set; }
     public decimal Rate { get; set; }
@@ -92,6 +107,13 @@ public class SalePaymentRow
     public decimal? ChangeAmount { get; set; }
 }
 public record SaleDetail(SaleInvoiceRow Invoice,IReadOnlyList<SaleLineRow> Lines,IReadOnlyList<SalePaymentRow> Payments);
+public sealed class PosDraftRow
+{
+    public int Id { get; set; }
+    public string Payload { get; set; } = "";
+    public byte[] RowVersion { get; set; } = [];
+    public DateTime UpdatedUtc { get; set; }
+}
 public record SaleHistory(string Search,int Page,bool HasNext,IReadOnlyList<SaleInvoiceRow> Rows,int? CustomerId);
 
 public class SaleReceiptInput

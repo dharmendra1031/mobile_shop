@@ -79,7 +79,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
     }
 
     [HttpGet]
-    public async Task<IActionResult> Create(CancellationToken ct,int? savedId=null,bool savedPrint=false,string? mode=null,bool savedA4=false)
+    public async Task<IActionResult> Create(CancellationToken ct,int? savedId=null,bool savedPrint=false,string? mode=null,bool savedA4=false,int? draftId=null)
     {
         if(!await SetPosMode(mode))return BadRequest();
         if(savedId is >0 && await Invoices().AnyAsync(x=>x.Id==savedId.Value && !x.JobCardId.HasValue,ct))
@@ -95,19 +95,65 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
             }
         }
         var input=new SaleInput {Token=Guid.NewGuid()};
+        if(string.IsNullOrEmpty(mode))
+        {
+            var drafts=CounterDrafts();
+            ViewData["CounterDrafts"]=await drafts.OrderByDescending(x=>x.UpdatedUtc).Take(20).ToListAsync(ct);
+            if(draftId is int requestedDraft)
+            {
+                var draft=await drafts.SingleOrDefaultAsync(x=>x.Id==requestedDraft,ct);
+                if(draft==null)return NotFound();
+                input=JsonSerializer.Deserialize<SaleInput>(draft.Payload)??throw new InvalidOperationException("Invalid saved draft.");
+                input.DraftId=draft.Id;
+                input.DraftVersion=Convert.ToBase64String(draft.RowVersion);
+            }
+        }
+        else if(draftId.HasValue)return BadRequest();
         var editor=await Editor(input,ct);
         var remembered=HttpContext.Session.GetInt32("PosTerminalId");
-        if(remembered.HasValue && editor.Terminals.Any(t=>t.Id==remembered.Value)) input.TerminalId=remembered.Value;
+        if(input.TerminalId<=0 && remembered.HasValue && editor.Terminals.Any(t=>t.Id==remembered.Value)) input.TerminalId=remembered.Value;
         else if(editor.Terminals.Count==1) input.TerminalId=editor.Terminals[0].Id;
         return View(editor);
     }
     [HttpPost]
-    public async Task<IActionResult> Create(SaleInput input,bool print,CancellationToken ct,[FromQuery] string? mode=null)
+    public async Task<IActionResult> Create(SaleInput input,bool print,CancellationToken ct,[FromQuery] string? mode=null,bool saveDraft=false)
     {
         if(!await SetPosMode(mode))return BadRequest();
         if(mode=="customer" && input.CustomerId is not >0) ModelState.AddModelError(nameof(input.CustomerId),UiText.Pick("Select a customer.","اختر العميل."));
         var ajax=Request.Headers["X-Pos-Submit"]=="1";
+        var counter=string.IsNullOrEmpty(mode)&&!input.CorrectsInvoiceId.HasValue;
         if(print && !await access.CanAsync("Sales","Print")) return Forbid();
+        if((saveDraft || input.DraftId.HasValue || input.OldBatteryReceived) && !counter) return BadRequest();
+        var draftVersion=new byte[8];
+        if(input.DraftId.HasValue && (input.DraftId<=0 || !Convert.TryFromBase64String(input.DraftVersion??"",draftVersion,out var versionLength) || versionLength!=8))
+            return BadRequest();
+        if(saveDraft)
+        {
+            ModelState.Remove(nameof(input.ConfirmedTotal));
+            if(input.Token==Guid.Empty || input.Lines.Count is <1 or >100 || print)
+                ModelState.AddModelError("",UiText.Pick("Add items before saving a draft.","أضف أصنافاً قبل حفظ المسودة."));
+            if(!ModelState.IsValid) return await PosSaveFailure(input,ajax,ct);
+            input.Payments.Clear(); // A draft never confirms or stores a tender.
+            input.ConfirmedTotal=0;
+            var payload=JsonSerializer.Serialize(input);
+            if(payload.Length>131072) return BadRequest();
+            try
+            {
+                var draftId=await ExecuteAsync("dbo.SaveCounterPosDraft",ct,
+                    Param("@BranchId",SqlDbType.Int,BranchId),Param("@UserId",SqlDbType.Int,access.UserId!.Value),
+                    Param("@Token",SqlDbType.UniqueIdentifier,input.Token),Param("@Payload",SqlDbType.NVarChar,payload,-1),
+                    Param("@Id",SqlDbType.Int,input.DraftId),Param("@Version",SqlDbType.Binary,input.DraftId.HasValue?draftVersion:null,8));
+                TempData["Message"]=UiText.Pick("Draft saved. No invoice or payment posted.","حفظت المسودة دون ترحيل فاتورة أو دفعة.");
+                return ajax?Json(new{draftId,nextUrl=Url.Action(nameof(Create),new{draftId})}):RedirectToAction(nameof(Create),new{draftId});
+            }
+            catch(SqlException e) when(e.Number is 51712 or 2601 or 2627 or 1205 or 1222)
+            {
+                ModelState.AddModelError("",UiText.Pick("Draft changed or is already posted. Open it again from POS.","تغيرت المسودة أو رحلت بالفعل. افتحها مجدداً من نقطة البيع."));
+                return await PosSaveFailure(input,ajax,ct);
+            }
+        }
+        if(input.OldBatteryReceived && (input.OldBatteryProductId is not >0 || input.OldBatteryBrandId is not >0 || input.OldBatteryCredit<0 || input.OldBatteryCredit!=decimal.Round(input.OldBatteryCredit,3)))
+            ModelState.AddModelError("",UiText.Pick("Select the battery line and old brand, and check the exchange amount.","حدد سطر البطارية والعلامة التجارية القديمة وتحقق من مبلغ الاستبدال."));
         if(input.CorrectsInvoiceId.HasValue)
         {
             if(!await access.CanAsync("Sales","Approve") || !await access.CanAsync("Sales","Reverse") || !await access.CanAsync("Sales","View")) return Forbid();
@@ -139,7 +185,13 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
                 Param("@Payments",SqlDbType.NVarChar,JsonSerializer.Serialize(input.Payments.Where(x=>x.Amount!=0)),-1),
                 Amount("@ConfirmedTotal",input.ConfirmedTotal),Param("@CorrectsInvoiceId",SqlDbType.Int,input.CorrectsInvoiceId),
                 Param("@CorrectionReturnToken",SqlDbType.UniqueIdentifier,input.CorrectsInvoiceId.HasValue?(Guid?)Guid.NewGuid():null),
-                Param("@CorrectionReason",SqlDbType.NVarChar,input.CorrectionReason?.Trim(),250),Amount("@OriginalNetTotal",input.OriginalNetTotal),Amount("@OriginalPaid",input.OriginalPaid),Param("@CorrectionConfirmed",SqlDbType.Bit,input.CorrectionConfirmed),Param("@CorrectionRefunds",SqlDbType.NVarChar,input.CorrectsInvoiceId.HasValue?JsonSerializer.Serialize(input.OriginalRefunds):null,-1));
+                Param("@CorrectionReason",SqlDbType.NVarChar,input.CorrectionReason?.Trim(),250),Amount("@OriginalNetTotal",input.OriginalNetTotal),Amount("@OriginalPaid",input.OriginalPaid),Param("@CorrectionConfirmed",SqlDbType.Bit,input.CorrectionConfirmed),Param("@CorrectionRefunds",SqlDbType.NVarChar,input.CorrectsInvoiceId.HasValue?JsonSerializer.Serialize(input.OriginalRefunds):null,-1),
+                Param("@Counter",SqlDbType.Bit,counter),Param("@DraftId",SqlDbType.Int,input.DraftId),
+                Param("@DraftVersion",SqlDbType.Binary,input.DraftId.HasValue?draftVersion:null,8),
+                Param("@ExchangeProductId",SqlDbType.Int,input.OldBatteryReceived?input.OldBatteryProductId:null),
+                Param("@ExchangeBrandId",SqlDbType.Int,input.OldBatteryReceived?input.OldBatteryBrandId:null),
+                Param("@ExchangeModel",SqlDbType.NVarChar,input.OldBatteryReceived?input.OldBatteryModel?.Trim():null,80),
+                new SqlParameter("@ExchangeCredit",SqlDbType.Decimal){Precision=28,Scale=9,Value=input.OldBatteryReceived?(object)input.OldBatteryCredit:DBNull.Value});
             HttpContext.Session.SetInt32("PosTerminalId",input.TerminalId);
             TempData["NewInvoicePrint"]=id;
             var requestA4=print && mode!="barcode" && !input.CorrectsInvoiceId.HasValue;
@@ -156,6 +208,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
                 51707 or 51709=>UiText.Pick("Price or total changed. Refresh the product and verify payment.","تغير السعر أو الإجمالي. حدث الصنف وتحقق من الدفع."),
                 51706=>UiText.Pick("Select an active customer with the required name and eight-digit mobile.","اختر عميلاً نشطاً بالاسم والجوال المطلوب من ٨ أرقام."),
                 51710=>UiText.Pick("Check payment amounts and credit/split settings.","تحقق من مبالغ الدفع وإعدادات الآجل والدفع المجزأ."),
+                51712=>UiText.Pick("Check the battery details, exchange amount or draft status. Nothing was posted.","تحقق من بيانات البطارية ومبلغ الاستبدال أو حالة المسودة. لم يرحل شيء."),
                 51010=>UiText.Pick("Insufficient stock.","المخزون غير كاف."),
                 51704 or 51004=>UiText.Pick("Check sales permission, branch and terminal.","تحقق من صلاحية البيع والفرع والجهاز."),
                 51711 or 51011=>UiText.Pick("Configure document numbering.","اضبط ترقيم المستندات."),
@@ -165,6 +218,13 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
             return await PosSaveFailure(input,ajax,ct);
         }
     }
+    private IQueryable<PosDraftRow> CounterDrafts() => db.Database.SqlQuery<PosDraftRow>($"""
+        SELECT d.Id,d.Payload,d.RowVersion,d.UpdatedUtc
+        FROM dbo.SalesDrafts d
+        WHERE d.BranchId={BranchId} AND d.UserId={access.UserId!.Value}
+          AND NOT EXISTS (SELECT 1 FROM dbo.SalesInvoices i WHERE i.RequestToken=d.RequestToken)
+        """);
+
     private async Task<IActionResult> PosSaveFailure(SaleInput input,bool ajax,CancellationToken ct)
     {
         if(ajax) return BadRequest(new {errors=ModelState.Values.SelectMany(v=>v.Errors)
@@ -255,16 +315,17 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         var settings=await access.SettingsAsync();
         if(barcode!=null && (settings?.BarcodeScanning!=true || barcode.Length>64)) return Forbid();
         var arabic=UiText.Arabic;
+        var batteryProducts=db.Database.SqlQueryRaw<int>("SELECT Id AS [Value] FROM dbo.Products WHERE BatteryCoreEligible=1");
         var query=from p in db.Products.AsNoTracking()
                   join unit in db.Lookups.AsNoTracking() on p.UnitId equals unit.Id
                   where p.Active && unit.Active && unit.Kind==LookupKind.Unit
                     && (id.HasValue?p.Id==id:p.Barcode==barcode)
                   select new {p.Id,Text=p.Code+" - "+(arabic && p.ArabicName!=null && p.ArabicName!=""?p.ArabicName:p.Name)+" ("+unit.Code+")",
-                    Rate=p.SellingPrice,Unit=unit.Code,p.Barcode};
+                    Rate=p.SellingPrice,Unit=unit.Code,p.Barcode,BatteryCoreEligible=batteryProducts.Contains(p.Id)};
         var item=await query.SingleOrDefaultAsync(ct);
         if(item==null)return NotFound();
         var available=settings?.Inventory==true?QtyText((await AvailableStock([item.Id],ct)).GetValueOrDefault(item.Id)):null;
-        return Json(new {item.Id,item.Text,item.Unit,item.Barcode,Rate=item.Rate.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture),Available=available});
+        return Json(new {item.Id,item.Text,item.Unit,item.Barcode,item.BatteryCoreEligible,Rate=item.Rate.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture),Available=available});
     }
     [HttpGet]
     public async Task<IActionResult> Details(int id,bool print=false,CancellationToken ct=default,bool a4=false)
@@ -688,7 +749,8 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         var preferences=await db.GeneralPreferences.AsNoTracking().Where(x=>x.BranchId==BranchId)
             .Select(x=>new{x.RequireCustomer,x.RequireCustomerMobile}).SingleOrDefaultAsync(ct);
         var mobile=settings.Customer && preferences?.RequireCustomerMobile==true;
-        var customer=settings.Customer && (preferences?.RequireCustomer==true || mobile || ViewData["PosMode"] as string=="customer");
+        var counter=ViewData["PosMode"] is null && !input.CorrectsInvoiceId.HasValue;
+        var customer=settings.Customer && !counter && (preferences?.RequireCustomer==true || mobile || ViewData["PosMode"] as string=="customer");
         return new(input,settings,await access.CanAsync("Sales","Approve"),terminal,lookups.Where(x=>x.Kind==LookupKind.Tax).ToList(),
             lookups.Where(x=>x.Kind==LookupKind.PaymentType).ToList(),customer,mobile);
     }
@@ -717,7 +779,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         var lines=await db.Database.SqlQuery<SaleLineRow>($"""
             SELECT l.ProductCode,CASE WHEN {UiText.Arabic}=1 THEN COALESCE(NULLIF(l.ArabicName,N''),l.ProductName) ELSE l.ProductName END ProductName,
             l.ProductName EnglishName,l.ArabicName,l.UnitCode,l.Quantity,l.Rate,l.Discount,l.TaxRate,l.NetAmount,l.TaxAmount,
-            b.Name BrandEnglish,b.ArabicName BrandArabic
+            b.Name BrandEnglish,b.ArabicName BrandArabic,l.BatterySerial,l.InstallationDate,l.WarrantyMonths,l.ExchangeCredit
             FROM dbo.SalesLines l
             LEFT JOIN dbo.Products p ON p.Id=l.ProductId
             LEFT JOIN dbo.Lookups b ON b.Id=p.BrandId

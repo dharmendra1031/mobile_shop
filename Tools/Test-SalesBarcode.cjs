@@ -1,12 +1,12 @@
 // Asynchronous barcode lookup regression against production sales.js. No database.
 async function run(source) {
-    function setup(stockCheck=false,cashTracking=false,mode="",accountTracking=false,batteryTracking=false) {
+    function setup(stockCheck=false,cashTracking=false,mode="",accountTracking=false,batteryTracking=false,counterSetup=false) {
         const scan={value:"",focus(){},addEventListener(n,fn){this[n]=fn;}};
         const button={disabled:false,addEventListener(n,fn){this[n]=fn;}}; // Catalogue retry, not barcode submit.
         const error={hidden:true};
         const select={value:"",append(option){this.value=String(option.value);}};
-        const qty={value:"1"},rate={value:"0.000"},lineTotal={},discount={value:"0"},tax={selectedOptions:[{dataset:{rate:"0"}}]};
-        const row={dataset:{},querySelector:key=>({'[name$=".ProductId"]':select,"[data-qty]":qty,"[data-rate]":rate,"[data-line-total]":lineTotal,"[data-discount]":discount,"[data-tax]":tax})[key]};
+        const masterRate={value:""}; const qty={value:"1"},rate={value:"0.000"},lineTotal={},discount={value:"0"},tax={selectedOptions:[{dataset:{rate:"0"}}]};
+        const row={dataset:{},querySelector:key=>({'[name$=".ProductId"]':select,"[data-qty]":qty,"[data-rate]":rate,"[data-master-rate]":counterSetup?masterRate:null,"[data-line-total]":lineTotal,"[data-discount]":discount,"[data-tax]":tax})[key]};
         const lineHandlers={};const lines={children:[row],querySelectorAll:()=>[],addEventListener(k,fn){lineHandlers[k]=fn;}};
         const focus=[],moves=[],submit={focus(){focus.push("save")}},tender={value:"0",focus(){focus.push("payment")}},handlers={};
         const customer={value:"1"};
@@ -20,6 +20,17 @@ async function run(source) {
         const pageButton=()=>({disabled:false,addEventListener(){}});
         Object.assign(els,{"sale-catalog":catalog,"sale-catalog-grid":grid,"sale-catalog-status":{},
             "sale-catalog-prev":pageButton(),"sale-catalog-next":pageButton(),"sale-catalog-page":{}});
+        if(counterSetup){
+            const input={value:"",focus(){focus.push("product-search");},select(){},addEventListener(n,fn){this[n]=fn;}};
+            const dialog={open:false,showModal(){this.open=true;},close(){this.open=false;this.onclose?.();},
+                addEventListener(n,fn){this["on"+n]=fn;}};
+            const trigger={click(){this.handler?.();},addEventListener(n,fn){this.handler=fn;}};
+            const exchangeProduct={dataset:{selected:""},options:[{value:""}],value:"",
+                replaceChildren(...opts){this.options=opts;this.value=opts[0].value;}};
+            Object.assign(els,{"pos-product-search-dialog":dialog,"pos-product-query":input,"pos-open-product-search":trigger,
+                "pos-exchange-enabled":{checked:false},"pos-exchange-fields":{},"pos-exchange-product":exchangeProduct,
+                "pos-exchange-credit":{value:"0"},"OldBatteryBrandId":{value:"7"},"sale-exchange-total":{},"pos-exchange-summary":{}});
+        }
         if(cashTracking)Object.assign(els,{"cash-received-0":{value:""},"sale-received-summary":{},"sale-change-summary":{},"sale-received-value":{},"sale-change-value":{}});
         if(batteryTracking)els["pos-old-battery-form"]={dataset:{activeCart:"Finish the current cart"},addEventListener(n,fn){this[n]=fn;}};
         const requests=[],accountRequests=[];let catalogRequests=0;
@@ -28,7 +39,7 @@ async function run(source) {
         const fetch=url=>url.path==="/Sales/Catalog"
             ?(catalogRequests++,Promise.resolve({ok:true,json:async()=>({items:[],hasMore:false})}))
             :url.path==="/Sales/PosCustomerAccount"?new Promise(resolve=>accountRequests.push({id:url.searchParams.get("customerId"),resolve})):new Promise(resolve=>requests.push({barcode:url.searchParams.get("barcode"),resolve}));
-        const doc={getElementById:id=>els[id]??null,activeElement:scan};
+        const doc={getElementById:id=>els[id]??null,activeElement:scan,createElement:()=>({})};
         scan.focus=()=>focus.push("barcode");
         const window={jQuery:node=>({on(name,...args){if(node===customer)customer[name]=args.at(-1);},trigger(){}}),focusNext:(field,open,direction)=>moves.push(direction)};
         const Option=function(text,value){this.value=value;};
@@ -38,10 +49,32 @@ async function run(source) {
         return {scan,button,error,select,qty,rate,discount,tax,els,focus,moves,form,customer,tender,requests,submit,flush,get catalogRequests(){return catalogRequests;},accountRequests,accountLink, adjust:n=>lineHandlers.click({target:{closest:k=>k==="[data-qty-change]"?{dataset:{qtyChange:String(n)},closest:()=>row}:null}}), sync:()=>handlers.input(),
             key:(key,props={})=>{const e={key,prevented:false,preventDefault(){this.prevented=true;},stopPropagation(){},...props};handlers.keydown(e);return e.prevented;},
             enter:()=>scan.keydown({key:"Enter",preventDefault(){},repeat:false}),
-            complete:(i,ok=true,available="99.000",rate="5.000")=>requests[i].resolve({ok,status:ok?200:mode==="barcode"?404:500,json:async()=>({id:1,text:"Part",unit:"PCS",rate,available})})};
+            complete:(i,ok=true,available="99.000",rate="5.000")=>requests[i].resolve({ok,status:ok?200:mode==="barcode"?404:500,json:async()=>({id:1,text:"Part",unit:"PCS",rate,available,batteryCoreEligible:counterSetup})})};
     }
     const eq=(actual,expected)=>{if(actual!==expected)throw Error("Expected "+expected+"; got "+actual);};
     const cases={
+        "Counter F2 opens product search on demand without touching the cart":async()=>{
+            const s=setup(false,false,"",false,false,true);
+            eq(s.catalogRequests,0);eq(s.key("F2"),true);
+            eq(s.els["pos-product-search-dialog"].open,true);eq(s.catalogRequests,1);
+            eq(s.select.value,"");eq(s.focus.at(-1),"product-search");
+        },
+        "Old battery credit is deducted once before VAT and cannot exceed the line":async()=>{
+            const s=setup(false,false,"",false,false,true);s.scan.value="111";s.enter();
+            s.complete(0,true,"8.000","43.000");await s.flush();
+            s.tax.selectedOptions[0].dataset.rate="5";
+            s.els["pos-exchange-enabled"].checked=true;s.els["pos-exchange-credit"].value="5.000";
+            s.tender.value="39.900";s.sync();
+            eq(s.els["sale-subtotal"].textContent,"43.000");eq(s.els["sale-discount-total"].textContent,"0.000");
+            eq(s.els["sale-exchange-total"].textContent,"5.000");eq(s.els["sale-vat"].textContent,"1.900");eq(s.els["sale-total"].value,"39.900");eq(s.submit.disabled,false);
+            s.els["pos-exchange-credit"].value="44.000";s.sync();eq(s.submit.disabled,true);
+        },
+        "Counter allows higher rate but not below current item rate":async()=>{
+            const s=setup(false,false,"",false,false,true);s.scan.value="111";s.enter();
+            s.complete(0,true,"8.000","35.000");await s.flush();
+            s.rate.value="36.000";s.tender.value="36.000";s.sync();eq(s.els["sale-total"].value,"36.000");eq(s.submit.disabled,false);
+            s.rate.value="34.000";s.tender.value="34.000";s.sync();eq(s.submit.disabled,true);
+        },
         "confirmed cash preserves gross received and net amount; changed cart invalidates confirmation":async()=>{
             const s=setup(false,true);s.scan.value="A";s.enter();s.complete(0,true,"99.000","34.500");await s.flush();
             s.tender.value="34.500";s.els["cash-received-0"].value="35.000";s.sync();

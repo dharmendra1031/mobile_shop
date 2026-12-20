@@ -16,7 +16,17 @@ else if(!Model.Invoice.JobCardId.HasValue && (await Access.SettingsAsync())!.Spa
 <section class="form-panel">
 <div class="responsive-grid"><div><strong>@UiText.Get("Date")</strong><p>@Model.Invoice.PostedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")</p></div><div><strong>@UiText.Get("Customer")</strong><p>@Model.Invoice.CustomerName @Model.Invoice.CustomerMobile</p></div><div><strong>@UiText.Pick("Cashier / terminal","أمين الصندوق / الجهاز")</strong><p>@Model.Invoice.Cashier / @Model.Invoice.Terminal</p></div></div>
 <div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Pick("SKU / item code","رمز الصنف")</th><th>@UiText.Get("Product")</th><th>@UiText.Get("Unit")</th><th>@UiText.Pick("Qty","الكمية")</th><th>@UiText.Pick("Unit price (KD)","سعر الوحدة (د.ك)")</th><th>@UiText.Pick("Discount (KD)","الخصم (د.ك)")</th><th>@UiText.Pick("VAT (KD)","الضريبة (د.ك)")</th><th>@UiText.Pick("Total (KD)","الإجمالي (د.ك)")</th></tr></thead><tbody>
-@foreach(var l in Model.Lines){<tr><td>@l.ProductCode</td><td>@l.ProductName</td><td>@l.UnitCode</td><td>@l.Quantity.ToString("N3")</td><td>@l.Rate.ToString("N3")</td><td>@l.Discount.ToString("N3")</td><td>@l.TaxAmount.ToString("N3")</td><td>@l.Total.ToString("N3")</td></tr>}
+@foreach(var l in Model.Lines){<tr><td>@l.ProductCode</td><td>@l.ProductName
+    @if(l.BatterySerial!=null || l.InstallationDate.HasValue || l.WarrantyMonths.HasValue)
+    {
+        <small class="muted">
+            @if(l.BatterySerial!=null){<span>@UiText.Pick("Serial","الرقم التسلسلي"): <bdi>@l.BatterySerial</bdi> · </span>}
+            @if(l.InstallationDate.HasValue){<span>@UiText.Pick("Installed","تاريخ التركيب"): @l.InstallationDate.Value.ToString("dd-MM-yyyy") · </span>}
+            @if(l.WarrantyMonths.HasValue){<span>@UiText.Pick("Warranty months","مدة الضمان بالأشهر"): @l.WarrantyMonths</span>}
+        </small>
+    }
+    @if(l.ExchangeCredit>0){<small class="muted">@UiText.Pick("Exchange discount","خصم الاستبدال"): @l.ExchangeCredit.ToString("N3") KD</small>}
+</td><td>@l.UnitCode</td><td>@l.Quantity.ToString("N3")</td><td>@l.Rate.ToString("N3")</td><td>@l.Discount.ToString("N3")</td><td>@l.TaxAmount.ToString("N3")</td><td>@l.Total.ToString("N3")</td></tr>}
 </tbody></table></div>
 <div class="responsive-grid"><div><strong>@UiText.Pick("Total (KD)","الإجمالي (د.ك)")</strong><p>@Model.Invoice.Total.ToString("N3")</p></div><div><strong>@UiText.Pick("Paid","المدفوع")</strong><p>@Model.Invoice.Paid.ToString("N3")</p></div><div><strong>@UiText.Pick("Due","المتبقي")</strong><p>@Model.Invoice.Due.ToString("N3")</p></div></div>
 @if(Model.Invoice.AdvanceAllocated>0){<p>@UiText.Pick("Advance allocated (included in paid); reverse allocation before returning","الدفعة المقدمة ضمن المدفوع؛ اعكس التخصيص قبل الإرجاع"): @Model.Invoice.AdvanceAllocated.ToString("N3") KD</p>}
