@@ -213,6 +213,17 @@
         @if(Model.Settings.SplitPayment && Model.PaymentTypes.Count>=2){
             <button type="button" class="button secondary pos-split-choice" id="sale-split-choice" aria-pressed="false">@UiText.Pick("Split Payment","الدفع المجزأ")</button>
         }
+        @if(simpleCounter && (!Model.Settings.SplitPayment || Model.PaymentTypes.Count<2)){
+            <small class="muted pos-split-hint" role="note">
+                @if(!Model.Settings.SplitPayment){
+                    @UiText.Pick("Split payment is off.","الدفع المجزأ غير مفعل.")
+                    @if(await Access.CanAsync("Settings","Settings")){<a asp-controller="Settings" asp-action="Modules">@UiText.Pick("Module settings","إعدادات الوحدات")</a>}
+                }else{
+                    @UiText.Pick("Split payment needs two active payment methods.","يتطلب الدفع المجزأ طريقتي دفع نشطتين.")
+                    @if(await Access.CanAsync(PermissionCatalog.Lookup(LookupKind.PaymentType),"View")){<a asp-controller="Lookups" asp-action="Index" asp-route-kind="PaymentType">@UiText.Pick("Payment types","طرق الدفع")</a>}
+                }
+            </small>
+        }
         @if(Model.Settings.CreditSales && Model.Settings.Customer && Model.PaymentTypes.Count>0){
             <button type="button" class="button secondary pos-split-choice" id="sale-partial-choice" aria-pressed="false">@UiText.Pick("Partial payment","دفع جزئي")</button>
         }

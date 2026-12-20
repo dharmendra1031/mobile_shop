@@ -12,13 +12,14 @@
 <template data-history-lines>
     <div class="pos-history-cart-head"><span>@UiText.Get("Product")</span><span>@UiText.Pick("Qty","الكمية")</span><span>@UiText.Pick("Rate","السعر")</span><span>@UiText.Pick("Discount","الخصم")</span><span>@UiText.Pick("VAT","الضريبة")</span><span>@UiText.Pick("Total","الإجمالي")</span></div>
     @foreach(var item in Model.Lines){
-        <div class="pos-history-cart-row"><div><strong>@item.ProductName</strong><small>@item.ProductCode · @item.UnitCode</small></div><span>@item.Quantity.ToString("N3")</span><span>@item.Rate.ToString("N3")</span><span>@item.Discount.ToString("N3")</span><span>@item.TaxAmount.ToString("N3")</span><strong>@item.Total.ToString("N3")</strong></div>
+        <div class="pos-history-cart-row"><div><strong>@item.ProductName</strong><small>@item.ProductCode · @item.UnitCode</small></div><span>@item.Quantity.ToString("N3")</span><span>@item.Rate.ToString("N3")</span><span>@((item.Discount-item.ExchangeCredit).ToString("N3"))</span><span>@item.TaxAmount.ToString("N3")</span><strong>@item.Total.ToString("N3")</strong></div>
     }
 </template>
 <template data-history-summary>
     <div class="form-grid pos-summary">
         <div><strong>@UiText.Pick("Subtotal (KD)","المجموع الفرعي (د.ك)")</strong><p>@Model.Lines.Sum(x=>x.NetAmount+x.Discount).ToString("N3")</p></div>
-        <div><strong>@UiText.Pick("Discount (KD)","الخصم (د.ك)")</strong><p>@Model.Lines.Sum(x=>x.Discount).ToString("N3")</p></div>
+        <div><strong>@UiText.Pick("Discount (KD)","الخصم (د.ك)")</strong><p>@Model.Lines.Sum(x=>x.Discount-x.ExchangeCredit).ToString("N3")</p></div>
+        @if(Model.Lines.Any(x=>x.ExchangeCredit>0)){<div><strong>@UiText.Pick("Old battery exchange (KD)","استبدال البطارية القديمة (د.ك)")</strong><p>@Model.Lines.Sum(x=>x.ExchangeCredit).ToString("N3")</p></div>}
         <div><strong>@UiText.Pick("Taxable amount (KD)","المبلغ قبل الضريبة (د.ك)")</strong><p>@Model.Lines.Sum(x=>x.NetAmount).ToString("N3")</p></div>
         <div><strong>@UiText.Pick("VAT (KD)","الضريبة (د.ك)")</strong><p>@Model.Lines.Sum(x=>x.TaxAmount).ToString("N3")</p></div>
         <div><strong>@UiText.Pick("Original total","الإجمالي الأصلي")</strong><p>@invoice.Total.ToString("N3")</p></div><div><strong>@UiText.Pick("Returned","المرتجع")</strong><p>@invoice.ReturnedAmount.ToString("N3")</p></div>

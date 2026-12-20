@@ -600,6 +600,7 @@ img, video, canvas { max-inline-size: 100%; }
 #sales-form .pos-customer .pos-previous .button {font-size:.73rem;padding:.2rem .4rem;min-height:1.65rem;}
 #sales-form .pos-payment-options {grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr));}
 #sales-form .pos-payment-options .pos-split-choice {min-block-size:2rem;font-weight:650;}
+#sales-form .pos-split-hint {grid-column:1/-1;}
 @media(min-width:64.01rem) and (min-height:36rem) {
     body:has(#sales-form) .topbar {padding:.3rem .65rem;gap:.3rem .5rem;}
     body:has(#sales-form) .topbar-account {gap:.3rem;}
