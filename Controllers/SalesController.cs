@@ -108,6 +108,11 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
                 if(input.OldBatteryReceived && string.IsNullOrWhiteSpace(input.OldBatteryBrandName) && input.OldBatteryBrandId is int legacyBrandId)
                     input.OldBatteryBrandName=await db.Lookups.AsNoTracking().Where(x=>x.Id==legacyBrandId && x.Kind==LookupKind.Brand)
                         .Select(x=>x.Name).SingleOrDefaultAsync(ct);
+                if(input.OldBatteryReceived && !input.OldBatteryUnitRate.HasValue && input.OldBatteryQuantity>0)
+                {
+                    var rate=decimal.Round(input.OldBatteryCredit/input.OldBatteryQuantity,3);
+                    if(rate*input.OldBatteryQuantity==input.OldBatteryCredit)input.OldBatteryUnitRate=rate;
+                }
                 input.DraftId=draft.Id;
                 input.DraftVersion=Convert.ToBase64String(draft.RowVersion);
             }
@@ -160,6 +165,18 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         var hasContact=!string.IsNullOrEmpty(input.CounterName) || !string.IsNullOrEmpty(input.CounterMobile);
         if(hasContact && (!counter || (await access.SettingsAsync()) is not {Customer:true,Sales:true,SpareParts:true}))
             return Forbid();
+        if(input.OldBatteryReceived)
+        {
+            const decimal maxExchangeCredit=999999999.999m;
+            if(input.OldBatteryUnitRate is not decimal unitRate || unitRate<0 || unitRate>maxExchangeCredit ||
+                unitRate!=decimal.Round(unitRate,3) || input.OldBatteryQuantity<1 ||
+                unitRate*input.OldBatteryQuantity>maxExchangeCredit)
+                ModelState.AddModelError(nameof(input.OldBatteryUnitRate),UiText.Pick(
+                    "Enter a valid rate per old battery and a whole quantity.",
+                    "أدخل سعرًا صحيحًا لكل بطارية قديمة وكمية بعدد صحيح."));
+            else
+                input.OldBatteryCredit=unitRate*input.OldBatteryQuantity;
+        }
         if(saveDraft)
         {
             ModelState.Remove(nameof(input.ConfirmedTotal));
@@ -212,8 +229,8 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
             if(exchangeModel.Length>80)
                 ModelState.AddModelError("",UiText.Pick("Shorten the old battery model to fit the capacity.","اختصر طراز البطارية القديمة لإضافة السعة."));
         }
-        if(input.OldBatteryReceived && (input.OldBatteryProductId is not >0 || string.IsNullOrEmpty(input.OldBatteryBrandName) || input.OldBatteryBrandName.Length>80 || !input.Lines.Any(l=>l.ProductId==input.OldBatteryProductId && l.Quantity>=input.OldBatteryQuantity) || input.OldBatteryCredit<0 || input.OldBatteryCredit!=decimal.Round(input.OldBatteryCredit,3)))
-            ModelState.AddModelError("",UiText.Pick("Select a battery line, enter the old battery brand (up to 80 characters), and check the exchange amount.","حدد سطر البطارية، واكتب العلامة التجارية للبطارية القديمة (حتى ٨٠ حرفًا)، وتحقق من مبلغ الاستبدال."));
+        if(input.OldBatteryReceived && (input.OldBatteryProductId is not >0 || string.IsNullOrEmpty(input.OldBatteryBrandName) || input.OldBatteryBrandName.Length>80 || !input.Lines.Any(l=>l.ProductId==input.OldBatteryProductId && l.Quantity>=input.OldBatteryQuantity)))
+            ModelState.AddModelError("",UiText.Pick("Select a battery line, enter the old battery brand (up to 80 characters), and check the returned quantity.","حدد سطر البطارية، واكتب العلامة التجارية للبطارية القديمة (حتى ٨٠ حرفًا)، وتحقق من الكمية المستلمة."));
         if(input.CorrectsInvoiceId.HasValue)
         {
             if(!await access.CanAsync("Sales","Approve") || !await access.CanAsync("Sales","Reverse") || !await access.CanAsync("Sales","View")) return Forbid();
@@ -436,18 +453,18 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         if(barcode!=null && (settings?.BarcodeScanning!=true || barcode.Length>64)) return Forbid();
         var arabic=UiText.Arabic;
         var terms=db.Database.SqlQueryRaw<CounterProductTerms>(
-            "SELECT Id,CONVERT(bit,BatteryCoreEligible) BatteryCoreEligible,CONVERT(int,WarrantyDays) WarrantyDays FROM dbo.Products");
+            "SELECT Id,CONVERT(int,WarrantyDays) WarrantyDays FROM dbo.Products");
         var query=from p in db.Products.AsNoTracking()
                   join term in terms on p.Id equals term.Id
                   join unit in db.Lookups.AsNoTracking() on p.UnitId equals unit.Id
                   where p.Active && unit.Active && unit.Kind==LookupKind.Unit
                     && (id.HasValue?p.Id==id:p.Barcode==barcode)
                   select new {p.Id,Text=p.Code+" - "+(arabic && p.ArabicName!=null && p.ArabicName!=""?p.ArabicName:p.Name)+" ("+unit.Code+")",
-                    Rate=p.SellingPrice,Unit=unit.Code,p.Barcode,p.ImageUrl,term.BatteryCoreEligible,term.WarrantyDays};
+                    Rate=p.SellingPrice,Unit=unit.Code,p.Barcode,p.ImageUrl,term.WarrantyDays};
         var item=await query.SingleOrDefaultAsync(ct);
         if(item==null)return NotFound();
         var available=settings?.Inventory==true?QtyText((await AvailableStock([item.Id],ct)).GetValueOrDefault(item.Id)):null;
-        return Json(new {item.Id,item.Text,item.Unit,item.Barcode,item.BatteryCoreEligible,WarrantyDays=settings?.Warranty==true?item.WarrantyDays:null,Image=Url.Content(ProductImages.Resolve(env.WebRootPath,item.Id,item.ImageUrl)),Rate=item.Rate.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture),Available=available});
+        return Json(new {item.Id,item.Text,item.Unit,item.Barcode,WarrantyDays=settings?.Warranty==true?item.WarrantyDays:null,Image=Url.Content(ProductImages.Resolve(env.WebRootPath,item.Id,item.ImageUrl)),Rate=item.Rate.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture),Available=available});
     }
     [HttpGet]
     public async Task<IActionResult> Details(int id,bool print=false,CancellationToken ct=default,bool a4=false)

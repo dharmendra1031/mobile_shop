@@ -71,6 +71,5 @@ public sealed class RetailCoreInput
  public Guid Token {get;set;}
  public bool Confirmed {get;set;}
 }
-public sealed record RetailCoreProduct(int Id,string Name,bool Eligible,byte[]? Version);
 
 public sealed record RetailBatteryReceiptForm(int InvoiceId,IReadOnlyList<RetailCoreSource> Sources,bool ReturnToPos);

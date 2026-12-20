@@ -6,7 +6,7 @@
 @if(TempData["CoreError"] is string error){<div class="validation">@error</div>}
 @if(Model.InvoiceId.HasValue && add){
 <h2>@UiText.Pick("Receive old battery","استلام بطارية قديمة")</h2>
-@if(!Model.Sources.Any(x=>x.Remaining>=1)){<p>@UiText.Pick("No eligible remaining battery quantity. Check product eligibility.","لا توجد كمية بطارية مؤهلة متبقية. تحقق من أهلية الصنف.")</p>}
+@if(!Model.Sources.Any(x=>x.Remaining>=1)){<p>@UiText.Pick("No remaining battery quantity on lines sold in pieces.","لا توجد كمية بطاريات متبقية في البنود المباعة بالقطعة.")</p>}
 else{
 <partial name="_RetailBatteryReceipt" model="new RetailBatteryReceiptForm(Model.InvoiceId.Value,Model.Sources.Where(x=>x.Remaining>=1).ToList(),false)" />
 }}

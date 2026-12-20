@@ -3,7 +3,6 @@
 @{ ViewData["Title"] = Model.Id == 0 ? UiText.Get("New product") : UiText.Get("Edit product"); }
 <div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index">@UiText.Get("Back to list")</a></div>
 @if(Model.Id>0 && await Access.IsAdminAsync() && (await Access.SettingsAsync())?.Warranty==true){<div class="form-actions"><a class="button secondary" asp-controller="PartWarranty" asp-action="Terms" asp-route-id="@Model.Id">@UiText.Pick("Warranty terms","شروط الضمان")</a></div>}
-@if(Model.Id>0 && await Access.IsAdminAsync() && await Access.CanAsync("Products","Edit")){<div class="form-actions"><a class="button secondary" asp-controller="BatteryCores" asp-action="RetailProduct" asp-route-id="@Model.Id">@UiText.Pick("Battery core eligibility","أهلية البطارية القديمة")</a></div>}
 <form asp-action="Edit" method="post" enctype="multipart/form-data" class="form-panel" data-enter-next data-master-keyboard>
     <div asp-validation-summary="All" class="validation"></div>
     <input asp-for="Id" type="hidden">

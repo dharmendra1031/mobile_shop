@@ -1,9 +1,0 @@
-@model RetailCoreProduct
-@{ViewData["Title"]=UiText.Pick("Battery core eligibility","أهلية البطارية القديمة");}
-<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-controller="Products" asp-action="Edit" asp-route-id="@Model.Id">@UiText.Get("Cancel")</a></div>
-<form asp-action="RetailProduct" method="post" class="form-panel form-grid" data-enter-next>
-<input type="hidden" name="id" value="@Model.Id"><input type="hidden" name="version" value="@(Model.Version is null?"":Convert.ToBase64String(Model.Version))">
-<h2>@Model.Name</h2>
-<label class="check-field"><input type="checkbox" name="eligible" value="true" checked="@Model.Eligible"> @UiText.Pick("Eligible for physical old battery receipt (PCS)","مؤهل لاستلام البطارية القديمة فعلياً (قطعة)")</label>
-<div><button class="button primary" type="submit">@UiText.Get("Save")</button></div>
-</form>

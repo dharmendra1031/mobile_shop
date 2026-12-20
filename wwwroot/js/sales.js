@@ -138,7 +138,7 @@
             rate.min=found.rate;
         }
         if(!keepRate)rate.value=found.rate;
-        row.dataset.batteryEligible=found.batteryCoreEligible===true && wholeQty(row)?"true":"false";
+        row.dataset.batteryEligible=String(wholeQty(row));
         const battery=row.querySelector("[data-battery-line]");
         if(battery){
             delete battery.dataset.count;
@@ -161,7 +161,7 @@
         qty.value=qtyText(row,next);
     }
     const exchangeEnabled=document.getElementById("pos-exchange-enabled"),exchangeFields=document.getElementById("pos-exchange-fields");
-    const exchangeProduct=document.getElementById("pos-exchange-product"),exchangeCredit=document.getElementById("pos-exchange-credit");
+    const exchangeProduct=document.getElementById("pos-exchange-product"),exchangeRate=document.getElementById("pos-exchange-rate");
     const exchangeBrand=document.getElementById("pos-exchange-brand");
     let exchangeChoices="";
     function syncExchange(){
@@ -193,7 +193,11 @@
         const id=exchangeProduct.value;
         const count=Number(document.getElementById("pos-core-count")?.value??1);
         const brand=exchangeBrand?.value.trim()??"";
-        return {id,count,valid:Number.isInteger(count)&&count>0&&brand.length>0&&brand.length<=80&&eligible.some(row=>product(row).value===id),amount:milli(exchangeCredit.value)};
+        const validCount=Number.isInteger(count)&&count>0&&count<=999999999;
+        let rate;
+        try{rate=milli(exchangeRate.value);}catch{return {id,count,valid:false,amount:0n};}
+        const amount=validCount?rate*BigInt(count):0n;
+        return {id,count,valid:validCount&&amount<=999999999999n&&brand.length>0&&brand.length<=80&&eligible.some(row=>product(row).value===id),amount};
     }
     function sync(){
         if(form.dataset.historyBound==="true")return;
@@ -473,9 +477,7 @@
             exchangeProduct.value="";
             exchangeProduct.dataset.selected="";
             exchangeChoices="";
-            exchangeCredit.value="0.000";
-            const count=document.getElementById("pos-core-count");
-            if(count)count.value="1";
+            exchangeRate.value="";
             for(const id of ["pos-exchange-model","pos-capacity","pos-core-count"]){
                 const field=document.getElementById(id);
                 if(field)field.value=id==="pos-core-count"?"1":"";

@@ -128,26 +128,4 @@ public sealed class BatteryCoresController(AppDbContext db,AccessControl access)
             return RedirectToAction("Create","Sales",new{savedId=input.InvoiceId});
         return RedirectToAction(nameof(Retail),new{invoiceId=input.InvoiceId});
     }
-    [HttpGet]
-    public async Task<IActionResult> RetailProduct(int id,CancellationToken ct)
-    {
-        if(!await access.IsAdminAsync()||!await access.CanAsync("Products","Edit"))return Forbid();
-        var p=await db.Products.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==id,ct);
-        if(p is null)return NotFound();
-        var enabled=await db.Database.SqlQuery<bool>($"SELECT BatteryCoreEligible AS [Value] FROM dbo.Products WHERE Id={id}").SingleAsync(ct);
-        return View(new RetailCoreProduct(p.Id,p.Code+" — "+p.Name,enabled,p.RowVersion));
-    }
-    [HttpPost,ValidateAntiForgeryToken]
-    public async Task<IActionResult> RetailProduct(int id,bool eligible,byte[]? version,CancellationToken ct)
-    {
-        if(!await access.IsAdminAsync()||!await access.CanAsync("Products","Edit"))return Forbid();
-        if(!ModelState.IsValid||id<=0||version is not {Length:8})return BadRequest();
-        await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);
-        if(eligible && !await db.Database.SqlQuery<int>($"SELECT p.Id AS [Value] FROM dbo.Products p JOIN dbo.Lookups u ON u.Id=p.UnitId WHERE p.Id={id} AND u.Code=N'PCS'").AnyAsync(ct))return BadRequest(UiText.Pick("Battery core eligibility requires the PCS unit.","تتطلب أهلية البطارية القديمة وحدة القطعة."));
-        var old=await db.Database.SqlQuery<bool>($"SELECT BatteryCoreEligible AS [Value] FROM dbo.Products WITH(UPDLOCK,HOLDLOCK) WHERE Id={id}").SingleOrDefaultAsync(ct);
-        if(await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.Products SET BatteryCoreEligible={eligible} WHERE Id={id} AND RowVersion={version}",ct)!=1)return Conflict();
-        db.AccessAudits.Add(new AccessAudit{ActorId=access.UserId,TargetId=id,TargetType="Product",Action="Retail battery core eligibility changed",Details=System.Text.Json.JsonSerializer.Serialize(new{Old=old,New=eligible}),ChangedUtc=DateTime.UtcNow});
-        await db.SaveChangesAsync(ct);await tx.CommitAsync(ct);
-        return RedirectToAction("Edit","Products",new{id});
-    }
 }

@@ -28,7 +28,8 @@ public class SaleInput
     public string? OldBatteryBrandName { get; set; }
     [StringLength(80)] public string? OldBatteryModel { get; set; }
     [Range(1,9999)] public int? OldBatteryCapacityAh { get; set; }
-    [Range(typeof(decimal),"0","999999999")] public decimal OldBatteryCredit { get; set; }
+    public decimal? OldBatteryUnitRate { get; set; }
+    [BindNever] public decimal OldBatteryCredit { get; set; }
     public List<SaleLineInput> Lines { get; set; } = [];
     public List<SalePaymentInput> Payments { get; set; } = [];
 }
@@ -313,6 +314,5 @@ public record PosFilterOption(int Id,LookupKind Kind,string Name);
 public sealed class CounterProductTerms
 {
     public int Id { get; set; }
-    public bool BatteryCoreEligible { get; set; }
     public int? WarrantyDays { get; set; }
 }
