@@ -479,9 +479,21 @@
         else destination.focus();
         // Save shortcuts focus the enabled button; the user must explicitly confirm with Enter/click.
     },true);
+    const customerSelect=document.getElementById("CustomerId");
+    const customerName=document.getElementById("pos-customer-name"), customerMobile=document.getElementById("pos-customer-mobile");
+    if(customerSelect && customerName && customerMobile && window.jQuery){
+        const showCustomer=()=>{
+            const option=customerSelect.selectedOptions[0];
+            customerName.value=customerSelect.value?option?.dataset.customerName??"":customerName.dataset.cashCustomer;
+            customerMobile.value=customerSelect.value?option?.dataset.customerMobile??"":"";
+        };
+        window.jQuery(customerSelect).on("change poscustomerlabel",showCustomer);
+        showCustomer();
+    }
     const catalog=document.getElementById("sale-catalog");
     if(catalog){
         const search=document.getElementById("pos-product-query")||scan;
+        const filters=[document.getElementById("pos-filter-brand"),document.getElementById("pos-filter-category")].filter(Boolean);
         const grid=document.getElementById("sale-catalog-grid");
         const notice=document.getElementById("sale-catalog-status");
         const prev=document.getElementById("sale-catalog-prev"),next=document.getElementById("sale-catalog-next");
@@ -547,6 +559,7 @@
             try{
                 const url=new URL(catalog.dataset.url,location.origin);
                 url.searchParams.set("q",search.value.trim());url.searchParams.set("page",String(wanted));
+                for(const filter of filters)if(filter.value)url.searchParams.set(filter.dataset.filter,filter.value);
                 const response=await fetch(url,{headers:{Accept:"application/json"},signal:request.signal});
                 if(!response.ok)throw Error("catalog");
                 const result=await response.json();if(seq!==sequence)return;
@@ -586,7 +599,12 @@
             search.focus();search.select?.();load(1);
         }
         if(searchDialog){
-            searchButton?.addEventListener("click",()=>openProducts());
+            searchButton?.addEventListener("click",()=>openProducts(scan.value.trim()||search.value));
+            for(const filter of filters){
+                const refresh=()=>{if(searchDialog.open)load(1);};
+                if(window.jQuery)window.jQuery(filter).on("change",refresh);
+                else filter.addEventListener("change",refresh);
+            }
             document.getElementById("pos-close-product-search")?.addEventListener("click",()=>searchDialog.close());
             searchDialog.addEventListener("close",()=>{
                 clearTimeout(timer);request?.abort();++sequence;scan.focus();

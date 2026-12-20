@@ -280,3 +280,5 @@ public sealed record JobInvoiceEditor(JobInvoiceHeader Job,IReadOnlyList<JobEsti
 {
     public decimal Total=>Lines.Sum(l=>l.NetAmount+l.TaxAmount);
 }
+
+public record PosFilterOption(int Id,LookupKind Kind,string Name);

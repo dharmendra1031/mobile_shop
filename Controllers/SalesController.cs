@@ -287,14 +287,14 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         }
     }
     [HttpGet,ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
-    public async Task<IActionResult> Catalog(string? q,int page,[FromServices] Microsoft.AspNetCore.Hosting.IWebHostEnvironment env,CancellationToken ct)
+    public async Task<IActionResult> Catalog(string? q,int page,[FromServices] Microsoft.AspNetCore.Hosting.IWebHostEnvironment env,CancellationToken ct,int? brandId=null,int? categoryId=null)
     {
         q=q?.Trim()??"";
-        if(!ModelState.IsValid || q.Length>150 || page<1 || page>10000) return BadRequest();
+        if(!ModelState.IsValid || q.Length>150 || page<1 || page>10000 || brandId is <=0 || categoryId is <=0) return BadRequest();
         const int size=30;
         var terms=PosProductSearch.Terms(q);
         if(terms.Length>PosProductSearch.MaxTerms) return BadRequest();
-        var query=PosProductSearch.Items(db,q,terms,UiText.Arabic);
+        var query=PosProductSearch.Items(db,q,terms,UiText.Arabic,brandId,categoryId);
         var count=await query.CountAsync(ct);
         var last=Math.Max(1,(int)(((long)count+size-1)/size));
         page=Math.Min(page,last);
@@ -759,6 +759,15 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
             .Select(x=>new{x.RequireCustomer,x.RequireCustomerMobile}).SingleOrDefaultAsync(ct);
         var mobile=settings.Customer && preferences?.RequireCustomerMobile==true;
         var counter=ViewData["PosMode"] is null && !input.CorrectsInvoiceId.HasValue;
+        if(counter)
+        {
+            var arabic=UiText.Arabic;
+            ViewData["PosFilterOptions"]=await db.Lookups.AsNoTracking()
+                .Where(x=>x.Active && (x.Kind==LookupKind.Brand || x.Kind==LookupKind.ProductCategory))
+                .OrderBy(x=>x.Name).ThenBy(x=>x.Id)
+                .Select(x=>new PosFilterOption(x.Id,x.Kind,arabic && x.ArabicName!=null && x.ArabicName!=""?x.ArabicName:x.Name))
+                .ToListAsync(ct);
+        }
         var customer=settings.Customer && !counter && (preferences?.RequireCustomer==true || mobile || ViewData["PosMode"] as string=="customer");
         return new(input,settings,await access.CanAsync("Sales","Approve"),terminal,lookups.Where(x=>x.Kind==LookupKind.Tax).ToList(),
             lookups.Where(x=>x.Kind==LookupKind.PaymentType).ToList(),customer,mobile);

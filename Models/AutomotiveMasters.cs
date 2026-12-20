@@ -120,4 +120,8 @@ public class ReferenceOption
 {
     public int Id { get; set; }
     public string Text { get; set; } = "";
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? CustomerName { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? CustomerMobile { get; set; }
 }

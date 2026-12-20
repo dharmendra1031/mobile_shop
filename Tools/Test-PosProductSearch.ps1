@@ -35,6 +35,11 @@ Check(sql.Contains("%[^0-9.,]60ah%") && sql.Contains("REPLACE") && sql.Contains(
 Check(sql.Contains("Amaron") && sql.Contains("55D23L") && sql.Contains(" AND "),"All search terms translated");
 Check(sql.Contains("ORDER BY CASE") && sql.Contains("THEN 0") && sql.Contains("THEN 1"),"Exact barcode and exact part have the highest priority");
 Check(PosProductSearch.Order(PosProductSearch.Items(db,"",[],true),"",[]).Take(30).ToQueryString().Contains("ORDER BY"),"Empty browse retains deterministic ordering");
+var filtered=PosProductSearch.Items(db,query,terms,false,17,29).ToQueryString();
+Check(filtered.Contains("[BrandId] =") && filtered.Contains("[CategoryId] ="),"Brand and category filter the SQL query together");
+var categoryOnly=PosProductSearch.Items(db,"",[],false,categoryId:29).ToQueryString();
+Check(categoryOnly.Contains("[CategoryId] =") && !categoryOnly.Contains("[BrandId] = @"),"Category filter is independently optional");
+
 Console.WriteLine($"PASS {checks} POS query checks (SQL translation, no database connection).");
 '@ | Set-Content (Join-Path $temp 'Program.cs') -Encoding UTF8
 try {

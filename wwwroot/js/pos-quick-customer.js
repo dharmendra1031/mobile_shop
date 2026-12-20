@@ -11,8 +11,13 @@
     }
     function select(record){
         const current=[...customer.options].find(option=>option.value===String(record.id));
-        if(current){current.text=record.text;current.selected=true;}
-        else customer.add(new Option(record.text,String(record.id),true,true));
+        const option=current??new Option(record.text,String(record.id),true,true);
+        if(current){option.text=record.text;option.selected=true;}
+        else customer.add(option);
+        if(option.dataset){
+            option.dataset.customerName=record.customerName??"";
+            option.dataset.customerMobile=record.customerMobile??"";
+        }
         window.jQuery(customer).trigger("change");
         dialog.close();
     }

@@ -25,6 +25,7 @@
         const dialog = select.closest("dialog");
         if (dialog) options.dropdownParent = $(dialog);
         if (select.options[0]?.value === "") options.placeholder = select.options[0].text;
+        if (select.matches("[data-search-clear]")) options.allowClear = true;
         if (select.matches("[data-branch-select]")) {
             // Search the branch code and both language names without changing the displayed label.
             options.matcher = (params, data) => {
@@ -48,10 +49,16 @@
                     searchRequest = $.ajax(params).done(success).fail(failure);
                     return searchRequest;
                 },
-                processResults: rows => ({results:rows.map(row => ({id:String(row.id),text:row.text}))})
+                processResults: rows => ({results:rows.map(row => ({...row,id:String(row.id),text:row.text}))})
             };
             if (!select.required) options.allowClear = true;
         }
+        const retainCustomer = (option,record) => {
+            if(box?.dataset.reference!=="SalesCustomer" || !option || !record) return;
+            option.dataset.customerName=record.customerName??"";
+            option.dataset.customerMobile=record.customerMobile??"";
+            $select.trigger("poscustomerlabel");
+        };
         $select.select2(options);
         $select.on("select2:open", () => {
             updateDropdownViewport();
@@ -59,7 +66,8 @@
             if (input) { input.placeholder = select.dataset.searchPlaceholder || words.placeholder; input.maxLength = 150; input.focus(); }
         });
         // Advance only after an actual user selection, not AJAX label hydration or parent resets.
-        $select.on("select2:select", () => {
+        $select.on("select2:select", event => {
+            retainCustomer(select.selectedOptions[0],event?.params?.data);
             if (select.multiple || !select.form?.matches("[data-enter-next], main form[method=post]") || select.form.matches("[data-keyboard-native]") || select.matches("[data-enter-native]")) return;
             requestAnimationFrame(() => {
                 if (!select.isConnected || select.disabled || !select.value || typeof focusNext !== "function") return;
@@ -78,6 +86,7 @@
                         const previous = select.selectedOptions[0];
                         previous.replaceWith(new Option(match.text, chosen, true, true));
                         $select.trigger("change.select2");
+                        retainCustomer(select.selectedOptions[0],match);
                     } else if (message) message.textContent = box.dataset.error;
                 })
                 .fail((_,status) => { if (status !== "abort" && message) message.textContent = box.dataset.error; });

@@ -140,7 +140,9 @@ public class ReferencesController(AppDbContext db, AccessControl access) : Contr
             if (!await db.BusinessSettings.AnyAsync(x => x.Id == 1 && x.Customer && (source != "Customer" || x.Vehicle), ct)) return NotFound();
             query = db.Customers.AsNoTracking()
                 .Where(x => (x.Active || source=="AccountCustomer" || x.Id == selectedId) && (x.Id == selectedId || x.Code.StartsWith(q) || x.Name.Contains(q) || (x.ArabicName != null && x.ArabicName.Contains(q)) || (x.Mobile != null && x.Mobile.Contains(q))))
-                .Select(x => new ReferenceOption { Id = x.Id, Text = x.Code + " - " + (arabic && x.ArabicName != null && x.ArabicName != "" ? x.ArabicName : x.Name)+(source=="SalesCustomer" && x.Mobile!=null && x.Mobile!=""?" · "+x.Mobile:"") });
+                .Select(x => new ReferenceOption { Id = x.Id, Text = x.Code + " - " + (arabic && x.ArabicName != null && x.ArabicName != "" ? x.ArabicName : x.Name)+(source=="SalesCustomer" && x.Mobile!=null && x.Mobile!=""?" · "+x.Mobile:""),
+                    CustomerName=source=="SalesCustomer"?(arabic && x.ArabicName!=null && x.ArabicName!=""?x.ArabicName:x.Name):null,
+                    CustomerMobile=source=="SalesCustomer"?x.Mobile:null });
         }
         else
         {

@@ -1094,3 +1094,23 @@ main[data-list-paging="server"]:has(.list-pager) .pager:not(.list-pager){display
  #sales-form.pos-simple-counter .transaction-actions .button{flex:0 1 12rem;min-block-size:2.85rem;font-weight:750}
  #sales-form.pos-simple-counter .transaction-actions a{margin-inline-start:auto}
 }
+
+/* Counter entry cards: search/action on the first row, details or filters on the second. */
+#sales-form.pos-simple-counter .pos-customer-fields{display:flex;align-items:end;gap:.45rem}
+#sales-form.pos-simple-counter .pos-customer-fields>.reference-field{flex:1 1 12rem;min-inline-size:0}
+#sales-form.pos-simple-counter .pos-customer-fields>#pos-new-customer{align-self:end;background:#1262b5;border-color:#1262b5;color:#fff}
+#sales-form.pos-simple-counter .pos-customer-readout,#sales-form.pos-simple-counter .pos-search-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;min-inline-size:0}
+#sales-form.pos-simple-counter .pos-customer-readout{flex:1 0 100%}
+#sales-form.pos-simple-counter .pos-customer-readout input{min-inline-size:0;width:100%;background:#f8fafc}
+#sales-form.pos-simple-counter .pos-customer-fields>.pos-terminal-settings{order:3;flex:0 1 12rem}
+#sales-form.pos-simple-counter .pos-customer-fields>:is(.pos-customer-account,.pos-previous-field){order:3}
+#sales-form.pos-simple-counter .pos-search-filters{margin-block-start:.45rem}
+@media(max-width:29rem){
+ #sales-form.pos-simple-counter .pos-customer-fields>.reference-field{flex-basis:100%}
+}
+@media(max-width:64rem),(max-height:35.99rem){
+ #sales-form.pos-simple-counter .pos-order-area{display:contents}
+ #sales-form.pos-simple-counter .pos-counter-meta{order:-3}
+ #sales-form.pos-simple-counter .pos-customer{order:-2}
+ #sales-form.pos-simple-counter .pos-catalog{order:-1}
+}

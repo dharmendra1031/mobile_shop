@@ -16,7 +16,7 @@ function setup(){
     sale.cart=cart;
     const window={jQuery:node=>({trigger:event=>{node.change=event;}})};
     const fetch=(url,options)=>new Promise(resolve=>requests.push({url,options,resolve}));
-    const Option=function(text,value,def,selected){Object.assign(this,{text,value,selected});};
+    const Option=function(text,value,def,selected){Object.assign(this,{text,value,selected,dataset:{}});};
     const FormData=function(node){this.form=node;};
     new Function("document","window","fetch","FormData","Option",source)({getElementById:id=>e[id]},window,fetch,FormData,Option);
     const fire=(id,event)=>{const signal={prevented:false,preventDefault(){this.prevented=true;}};const work=e[id].handlers[event](signal);return {signal,work};};
@@ -33,8 +33,9 @@ function setup(){
         assert.equal(t.requests[0].options.body.form,t.e["pos-new-customer-form"]);
         t.fire("pos-new-customer-form","submit");assert.equal(t.requests.length,1);
         assert.equal(t.fire("pos-new-customer-dialog","cancel").signal.prevented,true);n++;
-        t.respond(0,200,{customer:{id:9,text:"Customer Nine"}});await submit.work;
+        t.respond(0,200,{customer:{id:9,text:"Customer Nine",customerName:"Customer Nine",customerMobile:"12345678"}});await submit.work;
         assert.equal(t.customer.options.find(x=>x.value==="9").selected,true);
+        assert.deepEqual(t.customer.options[1].dataset,{customerName:"Customer Nine",customerMobile:"12345678"});
         assert.equal(t.customer.change,"change");assert.equal(t.dialog.open,false);
         assert.deepEqual(t.sale.cart,[{part:"A",quantity:2}]);n++;
     }

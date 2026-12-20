@@ -29,15 +29,15 @@ async function run(source) {
                 replaceChildren(...opts){this.options=opts;this.value=opts[0].value;}};
             Object.assign(els,{"pos-product-search-dialog":dialog,"pos-product-query":input,"pos-open-product-search":trigger,
                 "pos-exchange-enabled":{checked:false},"pos-exchange-fields":{},"pos-exchange-product":exchangeProduct,
-                "pos-exchange-credit":{value:"0"},"OldBatteryBrandId":{value:"7"},"sale-exchange-total":{},"pos-exchange-summary":{}});
+                "pos-filter-brand":{value:"",dataset:{filter:"brandId"}},"pos-filter-category":{value:"",dataset:{filter:"categoryId"}},"pos-exchange-credit":{value:"0"},"OldBatteryBrandId":{value:"7"},"sale-exchange-total":{},"pos-exchange-summary":{}});
         }
         if(cashTracking)Object.assign(els,{"cash-received-0":{value:""},"sale-received-summary":{},"sale-change-summary":{},"sale-received-value":{},"sale-change-value":{}});
         if(batteryTracking)els["pos-old-battery-form"]={dataset:{activeCart:"Finish the current cart"},addEventListener(n,fn){this[n]=fn;}};
-        const requests=[],accountRequests=[];let catalogRequests=0;
+        const requests=[],accountRequests=[],catalogQueries=[];let catalogRequests=0;
         const accountLink={dataset:{customerAccountLink:"ledger"},removeAttribute(){delete this.href;}};
         if(accountTracking)Object.assign(els,{"CustomerId":customer,"pos-customer-account":{dataset:{url:"/Sales/PosCustomerAccount",ledger:"/Sales/Ledger",loading:"Loading",error:"Account error"},querySelectorAll:()=>[accountLink]},"pos-customer-outstanding":{},"pos-customer-account-retry":{addEventListener(n,fn){this[n]=fn;}}});
         const fetch=url=>url.path==="/Sales/Catalog"
-            ?(catalogRequests++,Promise.resolve({ok:true,json:async()=>({items:[],hasMore:false})}))
+            ?(catalogRequests++,catalogQueries.push(new Map(url.searchParams)),Promise.resolve({ok:true,json:async()=>({items:[],hasMore:false})}))
             :url.path==="/Sales/PosCustomerAccount"?new Promise(resolve=>accountRequests.push({id:url.searchParams.get("customerId"),resolve})):new Promise(resolve=>requests.push({barcode:url.searchParams.get("barcode"),resolve}));
         const doc={getElementById:id=>els[id]??null,activeElement:scan,createElement:()=>({})};
         scan.focus=()=>focus.push("barcode");
@@ -46,7 +46,7 @@ async function run(source) {
         const RequestUrl=function(path){this.path=path;this.searchParams=new Map();Object.defineProperty(this,"href",{get:()=>path+"?"+[...this.searchParams].map(([k,v])=>k+"="+v).join("&")});};
         new Function("document","window","fetch","location","URL","Option","AbortController","clearTimeout","setTimeout",source)(doc,window,fetch,{origin:"http://localhost"},RequestUrl,Option,class{constructor(){this.signal={}}abort(){}},()=>{},()=>{});
         const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve();};
-        return {scan,button,error,select,qty,rate,discount,tax,els,focus,moves,form,customer,tender,requests,submit,flush,get catalogRequests(){return catalogRequests;},accountRequests,accountLink, adjust:n=>lineHandlers.click({target:{closest:k=>k==="[data-qty-change]"?{dataset:{qtyChange:String(n)},closest:()=>row}:null}}), sync:()=>handlers.input(),
+        return {scan,button,error,select,qty,rate,discount,tax,els,focus,moves,form,customer,tender,requests,submit,flush,get catalogRequests(){return catalogRequests;},accountRequests,catalogQueries,accountLink, adjust:n=>lineHandlers.click({target:{closest:k=>k==="[data-qty-change]"?{dataset:{qtyChange:String(n)},closest:()=>row}:null}}), sync:()=>handlers.input(),
             key:(key,props={})=>{const e={key,prevented:false,preventDefault(){this.prevented=true;},stopPropagation(){},...props};handlers.keydown(e);return e.prevented;},
             enter:()=>scan.keydown({key:"Enter",preventDefault(){},repeat:false}),
             complete:(i,ok=true,available="99.000",rate="5.000")=>requests[i].resolve({ok,status:ok?200:mode==="barcode"?404:500,json:async()=>({id:1,text:"Part",unit:"PCS",rate,available,batteryCoreEligible:counterSetup})})};
@@ -58,6 +58,16 @@ async function run(source) {
             eq(s.catalogRequests,0);eq(s.key("F2"),true);
             eq(s.els["pos-product-search-dialog"].open,true);eq(s.catalogRequests,1);
             eq(s.select.value,"");eq(s.focus.at(-1),"product-search");
+        },
+        "Counter passes both item filters to the catalogue without changing barcode scanning":async()=>{
+            const s=setup(false,false,"",false,false,true);
+            s.els["pos-filter-brand"].value="5";s.els["pos-filter-category"].value="14";
+            s.scan.value="N-150H";s.els["pos-open-product-search"].click();await s.flush();
+            eq(s.catalogQueries[0].get("q"),"N-150H");
+            eq(s.catalogQueries[0].get("brandId"),"5");eq(s.catalogQueries[0].get("categoryId"),"14");
+            eq(s.catalogQueries[0].get("page"),"1");
+            s.els["pos-product-search-dialog"].close();s.scan.value="123";s.enter();
+            eq(s.requests[0].barcode,"123");s.complete(0);await s.flush();eq(s.select.value,"1");
         },
         "Old battery credit is deducted once before VAT and cannot exceed the line":async()=>{
             const s=setup(false,false,"",false,false,true);s.scan.value="111";s.enter();

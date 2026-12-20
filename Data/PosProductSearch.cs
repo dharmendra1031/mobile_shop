@@ -14,13 +14,15 @@ internal static class PosProductSearch
         .Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries)
         .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
-    public static IQueryable<PosCatalogItem> Items(AppDbContext db,string query,string[] terms,bool arabic)
+    public static IQueryable<PosCatalogItem> Items(AppDbContext db,string query,string[] terms,bool arabic,int? brandId=null,int? categoryId=null)
     {
         var items=from product in db.Products.AsNoTracking()
                   join unit in db.Lookups.AsNoTracking() on product.UnitId equals unit.Id
                   join brand in db.Lookups.AsNoTracking().Where(x=>x.Kind==LookupKind.Brand) on product.BrandId equals (int?)brand.Id into brands
                   from brand in brands.DefaultIfEmpty()
                   where product.Active && unit.Active && unit.Kind==LookupKind.Unit
+                     && (!brandId.HasValue || product.BrandId==brandId)
+                     && (!categoryId.HasValue || product.CategoryId==categoryId)
                   select new PosCatalogItem
                   {
                       Id=product.Id,Code=product.Code,Barcode=product.Barcode,ImageUrl=product.ImageUrl,

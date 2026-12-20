@@ -90,7 +90,7 @@
         data-add-label="@UiText.Pick("Add","إضافة")"
         data-oem-label="@UiText.Pick("OEM No.","رقم القطعة الأصلي")"
         data-currency="KD">
-        @if(simpleCounter){<div class="pos-panel-heading"><h2>@UiText.Pick("Add Products","إضافة أصناف")</h2></div>}
+        @if(simpleCounter){<div class="pos-panel-heading"><h2>@UiText.Pick("Item Search","البحث عن الأصناف")</h2></div>}
         <div class="pos-catalog-toolbar">
             <input id="sale-catalog-search" type="search" data-enter-native maxlength="150" autocomplete="off" autofocus="@(!customerMode)"
                 aria-label="@((barcodeMode || simpleCounter)?UiText.Pick("Scan barcode","مسح الباركود"):UiText.Pick("Search products","بحث الأصناف"))"
@@ -103,6 +103,13 @@
         </div>
         @if(simpleCounter)
         {
+            var options=ViewData["PosFilterOptions"] as IReadOnlyList<PosFilterOption>??Array.Empty<PosFilterOption>();
+            <div class="pos-search-filters">
+                <div class="field"><label for="pos-filter-brand">@UiText.Pick("Brand","العلامة التجارية")</label>
+                    <select id="pos-filter-brand" data-filter="brandId" data-search-clear><option value="">@UiText.Pick("All brands","كل العلامات التجارية")</option>@foreach(var option in options.Where(x=>x.Kind==LookupKind.Brand)){<option value="@option.Id">@option.Name</option>}</select></div>
+                <div class="field"><label for="pos-filter-category">@UiText.Pick("Category","الفئة")</label>
+                    <select id="pos-filter-category" data-filter="categoryId" data-search-clear><option value="">@UiText.Pick("All categories","كل الفئات")</option>@foreach(var option in options.Where(x=>x.Kind==LookupKind.ProductCategory)){<option value="@option.Id">@option.Name</option>}</select></div>
+            </div>
             <dialog id="pos-product-search-dialog" class="pos-product-search-dialog" aria-labelledby="pos-product-search-title">
                 <div class="pos-dialog-heading"><h2 id="pos-product-search-title">@UiText.Pick("Product Search","بحث الأصناف")</h2><button type="button" class="button secondary" id="pos-close-product-search">@UiText.Get("Close")</button></div>
                 <label for="pos-product-query">@UiText.Pick("Part No. or Brand","رقم القطعة أو العلامة التجارية")</label>
@@ -117,7 +124,7 @@
     </section>
     <div class="pos-order-area" id="pos-order-area">
     <section class="pos-customer" id="pos-customer-sale">
-        <div class="pos-panel-heading"><h2>@(simpleCounter?UiText.Pick("Customer & Counter","العميل ونقطة البيع"):ViewData["Title"])</h2>
+        <div class="pos-panel-heading"><h2>@(simpleCounter?UiText.Pick("Customer Information","معلومات العميل"):ViewData["Title"])</h2>
         @if(canViewSales){<div class="pos-previous"><a class="button secondary" asp-action="Index" target="_blank" rel="noopener">@UiText.Pick("Sales history","سجل المبيعات")</a></div>}
         @if(simpleCounter && ViewData["CounterDrafts"] is IReadOnlyList<PosDraftRow> drafts && drafts.Count>0)
         {
@@ -148,6 +155,13 @@
                 <button type="button" class="button secondary" id="pos-new-customer"
                     aria-haspopup="dialog" aria-controls="pos-new-customer-dialog">@UiText.Pick("+ New Customer", "+ عميل جديد")</button>
             }
+            @if(simpleCounter && Model.Settings.Customer)
+            {
+                <div class="pos-customer-readout">
+                    <div class="field"><label for="pos-customer-name">@UiText.Pick("Customer Name","اسم العميل")</label><input id="pos-customer-name" readonly dir="auto" data-cash-customer="@UiText.Pick("Cash Customer","عميل نقدي")"></div>
+                    <div class="field"><label for="pos-customer-mobile">@UiText.Pick("Mobile Number","رقم الجوال")</label><input id="pos-customer-mobile" readonly dir="ltr"></div>
+                </div>
+            }
             @if(canViewCustomerAccounts){<details class="pos-customer-account" id="pos-customer-account" hidden data-url="@Url.Action("PosCustomerAccount")" data-ledger="@Url.Action("Ledger")" data-accounts="@Url.Action("Accounts")" data-history="@Url.Action("Index",new{workflow="customer"})" data-loading="@UiText.Pick("Loading…","جار التحميل…")" data-error="@UiText.Pick("Unable to load balance. Try again.","تعذر تحميل الرصيد. حاول مرة أخرى.")">
                 <summary><strong>@UiText.Pick("Previous balance (KD)","الرصيد السابق (د.ك)")</strong> <span id="pos-customer-outstanding" aria-live="polite">—</span></summary>
                 <div class="pos-account-links"><a data-customer-account-link="ledger" class="button secondary" target="_blank" rel="noopener">@UiText.Pick("Customer ledger","كشف حساب العميل")</a><a data-customer-account-link="accounts" class="button secondary" target="_blank" rel="noopener">@UiText.Pick("Outstanding invoices","الفواتير المستحقة")</a>@if(canViewSales && await Access.CanAsync("Customers","View")){<a data-customer-account-link="history" class="button secondary" target="_blank" rel="noopener">@UiText.Pick("Invoice history","سجل الفواتير")</a>}</div>
@@ -160,10 +174,6 @@
                     <label for="pos-previous-query">@UiText.Pick("Invoice no. / mobile","رقم الفاتورة / الجوال")</label>
                     <div class="pos-dialog-search"><input id="pos-previous-query" type="search" data-enter-native maxlength="150" autocomplete="off" placeholder="@UiText.Get("Search")"><button class="button secondary" type="button" id="pos-find-invoice">@UiText.Get("Search")</button></div>
                 </details>
-            }
-            @if(simpleCounter && Model.Settings.Customer && !Model.RequireCustomer)
-            {
-                <small class="muted pos-walk-in-hint">@UiText.Pick("Leave customer blank for Cash Customer.","اترك العميل فارغاً للبيع النقدي.")</small>
             }
         </div>
     </section>

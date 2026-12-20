@@ -144,7 +144,8 @@ public class CustomersController(AppDbContext db, AccessControl access) : Contro
 
     private static object QuickOption(Customer c) => new
     {
-        id=c.Id, text=c.Code+" - "+(UiText.Arabic && !string.IsNullOrEmpty(c.ArabicName)?c.ArabicName:c.Name)+" · "+c.Mobile
+        id=c.Id, text=c.Code+" - "+(UiText.Arabic && !string.IsNullOrEmpty(c.ArabicName)?c.ArabicName:c.Name)+" · "+c.Mobile,
+        customerName=UiText.Arabic && !string.IsNullOrEmpty(c.ArabicName)?c.ArabicName:c.Name, customerMobile=c.Mobile
     };
 
     private ObjectResult MasterBusy() => StatusCode(StatusCodes.Status503ServiceUnavailable,
