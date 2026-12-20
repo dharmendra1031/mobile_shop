@@ -6,7 +6,7 @@ namespace Garage_spare_parts.Models;
 public class BarcodeLabelInput
 {
     [Range(1,int.MaxValue)] public int ProductId { get; set; }
-    [Range(1,int.MaxValue)] public int ProfileId { get; set; }
+    [Range(0,int.MaxValue)] public int ProfileId { get; set; }
     [Range(1,100)] public int Quantity { get; set; }=1;
     [BindNever, Range(15,120)] public int WidthMm { get; set; }=50;
     [BindNever, Range(10,100)] public int HeightMm { get; set; }=30;

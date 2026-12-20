@@ -218,11 +218,11 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
         TempData["Message"] = target.SellingPrice == 0
             ? UiText.Pick("Item saved. Set a positive selling price before using it in POS.", "تم حفظ الصنف. حدد سعر بيع موجباً قبل استخدامه في نقطة البيع.")
             : "Record saved.";
-        return printBarcode ? RedirectToAction(nameof(Barcode),new {id=input.Id}) : RedirectToAction(nameof(Index));
+        return printBarcode ? RedirectToAction(nameof(Barcode),new {id=input.Id,direct=true}) : RedirectToAction(nameof(Index));
     }
 
     [HttpGet]
-    public async Task<IActionResult> Barcode(int id,CancellationToken ct)
+    public async Task<IActionResult> Barcode(int id,[FromServices] Branding branding,CancellationToken ct,bool direct=false)
     {
         var product=await db.Products.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==id,ct);
         if(product?.Barcode is not string barcode || !BarcodeNumbers.Valid(barcode,product.BarcodeFormat))
@@ -233,9 +233,10 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
         var terminalId=HttpContext.Session.GetInt32("PosTerminalId");
         var defaultProfileId=terminalId.HasValue?await db.PosTerminals.AsNoTracking().Where(x=>x.BranchId==branch && x.Id==terminalId.Value && x.Active).Select(x=>x.BarcodeProfileId).SingleOrDefaultAsync(ct):null;
         var chosen=profiles.FirstOrDefault(x=>x.Id==defaultProfileId)??profiles.FirstOrDefault();
-        var input=new BarcodeLabelInput {ProductId=id,ProfileId=chosen?.Id??0,Quantity=chosen?.Copies??1,ShowArabic=pref.ShowArabicName};
+        var input=new BarcodeLabelInput {ProductId=id,ProfileId=chosen?.Id??0,Quantity=Math.Clamp(chosen?.Copies??1,1,100),ShowArabic=pref.ShowArabicName};
         var size=BarcodeLabelPdf.ApplyRollSettings(product,input,pref);
-        return View(new BarcodeLabelPage(product,input,profiles,size));
+        var page=new BarcodeLabelPage(product,input,profiles,size);
+        return direct && size.Fits ? await PrepareBarcodePdf(page,pref,chosen,branch,branding,ct) : View(page);
     }
 
     [HttpPost]
@@ -247,12 +248,21 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
         var branch=HttpContext.Session.GetInt32("BranchId")!.Value;
         var profiles=await BarcodeProfiles(branch,ct);
         var profile=profiles.FirstOrDefault(x=>x.Id==input.ProfileId);
-        if(profile==null) ModelState.AddModelError("",UiText.Pick("Select an active barcode print profile for this branch.","اختر ملف طباعة باركود نشطاً لهذا الفرع."));
+        if(input.ProfileId>0 && profile==null)
+            ModelState.AddModelError("",UiText.Pick("This barcode profile is not active for the current branch. Use PDF without a profile or select an active profile.","ملف الباركود غير نشط للفرع الحالي. استخدم ملف PDF بدون ملف طباعة أو حدد ملفاً نشطاً."));
         // Use the current branch settings again at print time. Never trust a client-supplied roll size.
         var pref=await db.GeneralPreferences.AsNoTracking().SingleOrDefaultAsync(x=>x.BranchId==branch,ct)??new GeneralPreferences();
         var size=BarcodeLabelPdf.ApplyRollSettings(product,input,pref);
         var page=new BarcodeLabelPage(product,input,profiles,size);
-        if(!ModelState.IsValid || profile==null || !size.Fits) return View(page);
+        if(!ModelState.IsValid || !size.Fits) return View(page);
+        return await PrepareBarcodePdf(page,pref,profile,branch,branding,ct);
+    }
+
+    private async Task<IActionResult> PrepareBarcodePdf(BarcodeLabelPage page,GeneralPreferences pref,PrintProfile? profile,
+        int branch,Branding branding,CancellationToken ct)
+    {
+        var product=page.Product;
+        var input=page.Input;
         var currency=input.ShowPrice?pref.CurrencyLabel:null;
         var company=input.ShowCompany?(await branding.GetAsync(ct)).CompanyName:"";
         byte[] pdf;
@@ -262,11 +272,11 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
             logger.LogError(e,"Barcode label PDF preparation failed for product {ProductId}",product.Id);
             ModelState.AddModelError("",UiText.Pick("Could not prepare barcode PDF. Your product is saved; retry from here.",
                 "تعذر تجهيز ملف الباركود. تم حفظ الصنف؛ أعد المحاولة من هنا."));
-            return View(page);
+            return View(nameof(Barcode),page);
         }
         db.AccessAudits.Add(new AccessAudit { ActorId=access.UserId,TargetId=product.Id,TargetType="Product",
             Action="Barcode print prepared",ChangedUtc=DateTime.UtcNow,
-            Details=System.Text.Json.JsonSerializer.Serialize(new {branch,profile.Id,input.Quantity,input.WidthMm,input.HeightMm,input.MarginMm}) });
+            Details=System.Text.Json.JsonSerializer.Serialize(new {branch,ProfileId=profile?.Id,input.Quantity,input.WidthMm,input.HeightMm,input.MarginMm}) });
         await db.SaveChangesAsync(ct);
         Response.Headers.CacheControl="no-store";
         return File(pdf,"application/pdf");

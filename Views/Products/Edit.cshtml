@@ -52,7 +52,7 @@
     <div class="form-actions"><button type="submit" class="button primary">@UiText.Get("Save")</button>@if(await Access.CanAsync("Products","Print"))
         {
             <button type="submit" name="printBarcode" value="true" class="button secondary">@UiText.Pick("Save & print barcode","حفظ وطباعة الباركود")</button>
-            @if(Model.Id>0 && !string.IsNullOrEmpty(Model.Barcode)){<a class="button secondary" asp-action="Barcode" asp-route-id="@Model.Id">@UiText.Pick("Print barcode","طباعة الباركود")</a>}
+            @if(Model.Id>0 && !string.IsNullOrEmpty(Model.Barcode)){<a class="button secondary" asp-action="Barcode" asp-route-id="@Model.Id" asp-route-direct="true">@UiText.Pick("Print barcode","طباعة الباركود")</a>}
         }<a class="button secondary" asp-action="Index">@UiText.Get("Cancel")</a></div>
 </form>
 

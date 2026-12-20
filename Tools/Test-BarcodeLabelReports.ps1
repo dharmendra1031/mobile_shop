@@ -46,11 +46,18 @@ settings.LabelWidthMm=50;settings.LabelHeightMm=30;
 Check(BarcodeLabelPdf.ApplyRollSettings(ordinary,input,settings).Fits,"Ordinary Code128 fits supported default roll");
 Check(new[]{"WidthMm","HeightMm","MarginMm"}.All(name => typeof(BarcodeLabelInput).GetProperty(name)!
     .IsDefined(typeof(Microsoft.AspNetCore.Mvc.ModelBinding.BindNeverAttribute),false)),"Dimensions cannot bind from browser");
+var withoutProfile=new BarcodeLabelInput{ProductId=4,ProfileId=0};
+var profileContext=new System.ComponentModel.DataAnnotations.ValidationContext(withoutProfile){MemberName=nameof(BarcodeLabelInput.ProfileId)};
+Check(System.ComponentModel.DataAnnotations.Validator.TryValidateProperty(0,profileContext,null),"PDF without a printer profile is allowed");
+Check(!System.ComponentModel.DataAnnotations.Validator.TryValidateProperty(-1,profileContext,null),"Invalid negative profile rejected");
+var sampleWithoutProfile=new Product{Id=4,Code="4",Name="Sample battery",Barcode="02001234567890",BarcodeFormat=BarcodeFormat.Code128};
+Check(BarcodeLabelPdf.ApplyRollSettings(sampleWithoutProfile,withoutProfile,settings).Fits && withoutProfile.Quantity==1,"Sample numeric barcode fits the saved 50 x 30 mm roll without a profile");
 // AUTO_LABEL_SIZING_END
 foreach(var (barcode,format,width,height,margin,copies) in new[]{
     ("4006381333931",BarcodeFormat.Ean13,60,45,1,2),
     ("BAT-001",BarcodeFormat.Code128,57,30,2,3),
-    ("12345678",BarcodeFormat.Code128,42,25,1,1)})
+    ("12345678",BarcodeFormat.Code128,42,25,1,1),
+    ("02001234567890",BarcodeFormat.Code128,50,30,1,1)})
 {
     Check(BarcodeLabelPdf.Modules(barcode,format).Length==BarcodeNumbers.ModuleCount(barcode,format),"Width validation parity");
     var pdf=BarcodeLabelPdf.Render(new Product{Code="BAT-1",Name="Battery 60Ah",ArabicName="بطارية",Barcode=barcode,

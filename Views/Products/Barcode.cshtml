@@ -7,9 +7,15 @@
     <input type="hidden" asp-for="Input.ProductId">
     <h2>@Model.Product.Code — @Model.Product.Name</h2>
     <p dir="ltr">@Model.Product.Barcode · @Model.Product.BarcodeFormat</p>
-    @if(Model.Profiles.Count==0){<p class="validation">@UiText.Pick("No active barcode profile. Ask an authorized user to configure one in Operations settings.","لا يوجد ملف باركود نشط. اطلب من مسؤول إعدادات التشغيل تكوين ملف.")</p>}
     <div class="form-grid">
-        <div class="field"><label asp-for="Input.ProfileId">@UiText.Pick("Barcode profile","ملف الباركود")</label><select asp-for="Input.ProfileId" required><option value="">@UiText.Get("Select")</option>@foreach(var p in Model.Profiles){<option value="@p.Id">@p.Code — @p.Name @(string.IsNullOrWhiteSpace(p.DeviceName)?"":" · "+p.DeviceName) (@p.Copies)</option>}</select></div>
+        @if(Model.Profiles.Count>0)
+        {
+            <div class="field"><label asp-for="Input.ProfileId">@UiText.Pick("Barcode profile (optional)","ملف الباركود (اختياري)")</label><select asp-for="Input.ProfileId"><option value="0">@UiText.Pick("PDF without a profile","PDF بدون ملف طباعة")</option>@foreach(var p in Model.Profiles){<option value="@p.Id">@p.Code — @p.Name @(string.IsNullOrWhiteSpace(p.DeviceName)?"":" · "+p.DeviceName) (@p.Copies)</option>}</select></div>
+        }
+        else
+        {
+            <input type="hidden" asp-for="Input.ProfileId" />
+        }
         <div class="field"><label asp-for="Input.Quantity">@UiText.Pick("Label quantity","عدد الملصقات")</label><input asp-for="Input.Quantity" type="number" min="1" max="100" required></div>
     </div>
     <p class="muted">
@@ -39,5 +45,5 @@
         </div>
     </details>
     <p class="muted">@UiText.Pick("Select the physical label printer in the PDF print dialog. Match paper size and use actual-size scaling.","اختر طابعة الملصقات من نافذة طباعة PDF. طابق حجم الورق واستخدم الحجم الفعلي.")</p>
-    <div class="form-actions"><button type="submit" class="button primary" disabled="@(Model.Profiles.Count==0 || !Model.Size.Fits)">@UiText.Pick("Open barcode label PDF","فتح ملف ملصقات الباركود")</button></div>
+    <div class="form-actions"><button type="submit" class="button primary" disabled="@(!Model.Size.Fits)">@UiText.Pick("Open barcode label PDF","فتح ملف ملصقات الباركود")</button></div>
 </form>
