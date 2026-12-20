@@ -3,23 +3,19 @@
 @{var mode=ViewData["PosMode"] as string;var customerMode=mode=="customer";var barcodeMode=mode=="barcode";ViewData["Title"]=customerMode?UiText.Pick("Customer Sale","بيع للعميل"):barcodeMode?UiText.Pick("Barcode Scan","مسح الباركود"):UiText.Pick("Counter POS","مبيعات نقطة البيع");var input=Model.Input;var culture=System.Globalization.CultureInfo.InvariantCulture;var canViewSales=await Access.CanAsync("Sales","View");var canPrint=await Access.CanAsync("Sales","Print");var canQuickCustomer=!barcodeMode && Model.Settings.Customer && canViewSales && await Access.CanAsync("Customers","Add");var counterA4=!barcodeMode && !input.CorrectsInvoiceId.HasValue;var simpleCounter=counterA4&&!customerMode;var counterReady=!simpleCounter||Model.Terminals.Any(x=>x.Id==input.TerminalId);ViewData["PosPreviousInvoices"]=simpleCounter&&canViewSales;var canViewCustomerAccounts=!barcodeMode && Model.Settings.Customer && await Access.CanAsync("CustomerAccounts","View");}
 @if(ViewData["SavedInvoiceId"] is int savedId)
 {
-    <p class="notice" role="status">
-        @UiText.Pick("Invoice saved. Ready for the next sale.", "تم حفظ الفاتورة. جاهز للبيع التالي.")
-        @if(canViewSales)
-        {
-            <a asp-action="Details" asp-route-id="@savedId" asp-route-print="@(ViewData["SavedPrint"] is true)" asp-route-a4="@(ViewData["SavedA4"] is true)" target="_blank" rel="noopener">@UiText.Pick("Open saved invoice", "فتح الفاتورة المحفوظة")</a>
-        }
-    </p>
     @if(TempData["CoreError"] is string coreError){<p class="validation" role="alert">@coreError</p>}
     @if(TempData["PosCoreSaved"] is true){<p class="notice" role="status">@UiText.Pick("Old battery receipt recorded.", "تم تسجيل استلام البطارية القديمة.")</p>}
     @if(ViewData["RetailBatterySources"] is List<RetailCoreSource> {Count:>0} sources)
     {
-        <details class="form-panel">
-            <summary>@UiText.Pick("Old battery received? (Optional)", "هل تم استلام بطارية قديمة؟ (اختياري)")</summary>
+        <dialog id="saved-battery-dialog" aria-labelledby="saved-battery-title">
+            <div class="pos-dialog-heading">
+                <h2 id="saved-battery-title">@UiText.Pick("Old battery for previous invoice","بطارية قديمة للفاتورة السابقة")</h2>
+                <button type="button" class="button secondary" id="saved-battery-close">@UiText.Get("Close")</button>
+            </div>
             <p>@UiText.Pick("Record one old battery only if received. This does not change the invoice or sellable stock.",
                 "سجل بطارية قديمة واحدة فقط عند استلامها. هذا لا يغير الفاتورة أو المخزون القابل للبيع.")</p>
             <partial name="_RetailBatteryReceipt" model="new RetailBatteryReceiptForm(savedId,sources,true)" />
-        </details>
+        </dialog>
     }
 }
 @if(!counterReady)
@@ -138,6 +134,14 @@
     <div class="pos-order-area" id="pos-order-area">
     <section class="pos-customer" id="pos-customer-sale">
         <div class="pos-panel-heading"><h2>@(simpleCounter?UiText.Pick("Customer Information","معلومات العميل"):ViewData["Title"])</h2>
+        @if(canViewSales && ViewData["SavedInvoiceId"] is int lastId)
+        {
+            <a class="button secondary" asp-action="Details" asp-route-id="@lastId" asp-route-print="@(ViewData["SavedPrint"] is true)" asp-route-a4="@(ViewData["SavedA4"] is true)" target="_blank" rel="noopener">@UiText.Pick("Last invoice", "فتح الفاتورة المحفوظة")</a>
+        }
+        @if(ViewData["SavedInvoiceId"] is int && ViewData["RetailBatterySources"] is List<RetailCoreSource> {Count:>0})
+        {
+            <button type="button" class="button secondary" id="saved-battery-open">@UiText.Pick("Old battery · last invoice","بطارية قديمة · الفاتورة السابقة")</button>
+        }
         @if(canViewSales){<div class="pos-previous"><a class="button secondary" asp-action="Index" target="_blank" rel="noopener">@UiText.Pick("Sales history","سجل المبيعات")</a></div>}
         @if(simpleCounter && ViewData["CounterDrafts"] is IReadOnlyList<PosDraftRow> drafts && drafts.Count>0)
         {

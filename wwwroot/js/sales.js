@@ -894,10 +894,14 @@
     }
     loadCart();
     sync();
+    const savedBatteryDialog=document.getElementById("saved-battery-dialog");
+    document.getElementById("saved-battery-open")?.addEventListener("click",()=>savedBatteryDialog?.showModal());
+    document.getElementById("saved-battery-close")?.addEventListener("click",()=>savedBatteryDialog?.close());
     const batteryReceipt=document.getElementById("pos-old-battery-form");
     batteryReceipt?.addEventListener("submit",event=>{
         if([...lines.children].some(row=>{const id=product(row).value;return id && id!=="0";})){
             event.preventDefault();
+            savedBatteryDialog?.close();
             showError(batteryReceipt.dataset.activeCart);
             error.scrollIntoView?.({block:"nearest"});
         }
