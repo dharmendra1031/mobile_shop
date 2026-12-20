@@ -108,10 +108,12 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
                 if(input.OldBatteryReceived && string.IsNullOrWhiteSpace(input.OldBatteryBrandName) && input.OldBatteryBrandId is int legacyBrandId)
                     input.OldBatteryBrandName=await db.Lookups.AsNoTracking().Where(x=>x.Id==legacyBrandId && x.Kind==LookupKind.Brand)
                         .Select(x=>x.Name).SingleOrDefaultAsync(ct);
-                if(input.OldBatteryReceived && !input.OldBatteryUnitRate.HasValue && input.OldBatteryQuantity>0)
+                // A multi-unit draft must be repriced explicitly before posting.
+                if(input.OldBatteryReceived)
                 {
-                    var rate=decimal.Round(input.OldBatteryCredit/input.OldBatteryQuantity,3);
-                    if(rate*input.OldBatteryQuantity==input.OldBatteryCredit)input.OldBatteryUnitRate=rate;
+                    if(input.OldBatteryQuantity!=1)input.OldBatteryUnitRate=null;
+                    else input.OldBatteryUnitRate??=input.OldBatteryCredit;
+                    input.OldBatteryQuantity=1;
                 }
                 input.DraftId=draft.Id;
                 input.DraftVersion=Convert.ToBase64String(draft.RowVersion);
@@ -169,13 +171,12 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         {
             const decimal maxExchangeCredit=999999999.999m;
             if(input.OldBatteryUnitRate is not decimal unitRate || unitRate<0 || unitRate>maxExchangeCredit ||
-                unitRate!=decimal.Round(unitRate,3) || input.OldBatteryQuantity<1 ||
-                unitRate*input.OldBatteryQuantity>maxExchangeCredit)
+                unitRate!=decimal.Round(unitRate,3) || input.OldBatteryQuantity!=1)
                 ModelState.AddModelError(nameof(input.OldBatteryUnitRate),UiText.Pick(
-                    "Enter a valid rate per old battery and a whole quantity.",
-                    "أدخل سعرًا صحيحًا لكل بطارية قديمة وكمية بعدد صحيح."));
+                    "Enter the exchange price for one old battery only.",
+                    "أدخل قيمة الاستبدال لبطارية قديمة واحدة فقط."));
             else
-                input.OldBatteryCredit=unitRate*input.OldBatteryQuantity;
+                input.OldBatteryCredit=unitRate;
         }
         if(saveDraft)
         {
@@ -229,8 +230,8 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
             if(exchangeModel.Length>80)
                 ModelState.AddModelError("",UiText.Pick("Shorten the old battery model to fit the capacity.","اختصر طراز البطارية القديمة لإضافة السعة."));
         }
-        if(input.OldBatteryReceived && (input.OldBatteryProductId is not >0 || string.IsNullOrEmpty(input.OldBatteryBrandName) || input.OldBatteryBrandName.Length>80 || !input.Lines.Any(l=>l.ProductId==input.OldBatteryProductId && l.Quantity>=input.OldBatteryQuantity)))
-            ModelState.AddModelError("",UiText.Pick("Select a battery line, enter the old battery brand (up to 80 characters), and check the returned quantity.","حدد سطر البطارية، واكتب العلامة التجارية للبطارية القديمة (حتى ٨٠ حرفًا)، وتحقق من الكمية المستلمة."));
+        if(input.OldBatteryReceived && (input.OldBatteryProductId is not >0 || string.IsNullOrEmpty(input.OldBatteryBrandName) || input.OldBatteryBrandName.Length>80 || !input.Lines.Any(l=>l.ProductId==input.OldBatteryProductId && l.Quantity>=1)))
+            ModelState.AddModelError("",UiText.Pick("Select a battery line, enter the old battery brand (up to 80 characters), and check the exchange price.","حدد سطر البطارية، واكتب العلامة التجارية للبطارية القديمة (حتى ٨٠ حرفًا)، وتحقق من قيمة الاستبدال."));
         if(input.CorrectsInvoiceId.HasValue)
         {
             if(!await access.CanAsync("Sales","Approve") || !await access.CanAsync("Sales","Reverse") || !await access.CanAsync("Sales","View")) return Forbid();
@@ -318,7 +319,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
                 Param("@CorrectionReason",SqlDbType.NVarChar,input.CorrectionReason?.Trim(),250),Amount("@OriginalNetTotal",input.OriginalNetTotal),Amount("@OriginalPaid",input.OriginalPaid),Param("@CorrectionConfirmed",SqlDbType.Bit,input.CorrectionConfirmed),Param("@CorrectionRefunds",SqlDbType.NVarChar,input.CorrectsInvoiceId.HasValue?JsonSerializer.Serialize(input.OriginalRefunds):null,-1),
                 Param("@Counter",SqlDbType.Bit,counter),Param("@DraftId",SqlDbType.Int,input.DraftId),
                 Param("@DraftVersion",SqlDbType.Binary,input.DraftId.HasValue?draftVersion:null,8),
-                Param("@CoreCount",SqlDbType.Int,input.OldBatteryReceived?input.OldBatteryQuantity:1),
+                Param("@CoreCount",SqlDbType.Int,1),
                 Param("@ExchangeProductId",SqlDbType.Int,input.OldBatteryReceived?input.OldBatteryProductId:null),
                 Param("@ExchangeBrandName",SqlDbType.NVarChar,input.OldBatteryReceived?input.OldBatteryBrandName:null,80),
                 Param("@ExchangeModel",SqlDbType.NVarChar,input.OldBatteryReceived?exchangeModel:null,80),
@@ -875,7 +876,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         51805 or 51905=>UiText.Pick("Already posted. Check history.","تم الترحيل مسبقاً. راجع السجل."),
         51807 or 51907=>UiText.Pick("Balance changed or confirmed refund is incorrect. Reload and check actual funds.","تغير الرصيد أو مبلغ الرد غير صحيح. أعد التحميل وتحقق من المبالغ الفعلية."),
         51808 or 51908 or 51011=>UiText.Pick("Configure available document numbering.","اضبط ترقيم المستندات."),
-        51910=>UiText.Pick("A warranty claim protects this service from duplicate refund. Review the claim.","تمنع مطالبة الضمان رد المبلغ المكرر. راجع المطالبة."),
+        51910=>UiText.Pick("Check the old battery receipt or warranty claim before returning this invoice.","راجع استلام البطارية القديمة أو مطالبة الضمان قبل إرجاع الفاتورة."),
         51909=>UiText.Pick("Return quantities changed or exceed remaining quantities.","تغيرت كميات الإرجاع أو تجاوزت الكميات المتبقية."),
         51906 or 51003=>UiText.Pick("Check inventory settings and original invoice.","تحقق من إعدادات المخزون والفاتورة الأصلية."),
         _=>UiText.Pick("Not posted. Check document state, permissions and amount.","لم يرحل. تحقق من حالة المستند والصلاحيات والمبلغ.")

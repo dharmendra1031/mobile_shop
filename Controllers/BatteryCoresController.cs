@@ -111,7 +111,7 @@ public sealed class BatteryCoresController(AppDbContext db,AccessControl access)
     {
         if(!await RetailAllowed()||!await access.CanAsync("Sales",input.Action==1?"Add":"Reverse"))return Forbid();
         if(!ModelState.IsValid||!input.Confirmed||string.IsNullOrWhiteSpace(input.Note)||
-            input.Action==1&&(input.InvoiceId is null or <=0||input.LineId is null or <=0||input.Token==Guid.Empty||input.Quantity is null||string.IsNullOrWhiteSpace(input.Identity)||string.IsNullOrWhiteSpace(input.Location))||
+            input.Action==1&&(input.InvoiceId is null or <=0||input.LineId is null or <=0||input.Token==Guid.Empty||input.Quantity!=1||string.IsNullOrWhiteSpace(input.Identity)||string.IsNullOrWhiteSpace(input.Location))||
             input.Action!=1&&(input.Id is null or <=0||input.Version is not {Length:8}))return BadRequest();
         if(input.Action==1 && !await db.Database.SqlQuery<int>($"SELECT l.Id AS [Value] FROM dbo.SalesLines l JOIN dbo.SalesInvoices i ON i.Id=l.InvoiceId WHERE l.Id={input.LineId} AND i.Id={input.InvoiceId} AND i.BranchId={BranchId} AND i.JobCardId IS NULL").AnyAsync(ct))return NotFound();
         try
@@ -123,7 +123,7 @@ public sealed class BatteryCoresController(AppDbContext db,AccessControl access)
             if(returnToPos && input.Action==1) TempData["PosCoreSaved"]=true;
         }
         catch(SqlException e) when(e.Number is >=52200 and <=52204 or 2601 or 2627 or 1205 or 1222)
-        {TempData["CoreError"]=UiText.Pick("Core not changed. Check invoice, remaining quantity, physical identity and custody status.","لم يتغير السجل. تحقق من الفاتورة والكمية والهوية والحيازة.");}
+        {TempData["CoreError"]=UiText.Pick("Check invoice, identity and custody status. Only one old battery per invoice.","تحقق من الفاتورة والهوية والحيازة. يسمح ببطارية قديمة واحدة لكل فاتورة.");}
         if(returnToPos && input.Action==1 && await access.CanAsync("Sales","Post"))
             return RedirectToAction("Create","Sales",new{savedId=input.InvoiceId});
         return RedirectToAction(nameof(Retail),new{invoiceId=input.InvoiceId});

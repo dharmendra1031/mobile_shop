@@ -36,7 +36,7 @@ async function run(source) {
             const exchangeProduct={dataset:{selected:""},options:[{value:""}],value:"",
                 replaceChildren(...opts){this.options=opts;this.value=opts[0].value;}};
             Object.assign(els,{"pos-product-search-dialog":dialog,"pos-product-query":input,"pos-open-product-search":trigger,
-                "pos-core-count":{value:"1"},"pos-exchange-panel":{},"pos-exchange-choice":{},"pos-exchange-enabled":{checked:false},"pos-exchange-fields":{},"pos-exchange-product":exchangeProduct,
+                "pos-exchange-panel":{},"pos-exchange-choice":{},"pos-exchange-enabled":{checked:false},"pos-exchange-fields":{},"pos-exchange-product":exchangeProduct,
                 "pos-filter-brand":{value:"",dataset:{filter:"brandId"}},"pos-filter-category":{value:"",dataset:{filter:"categoryId"}},"pos-exchange-rate":{value:"0"},"pos-exchange-brand":{value:"Brand not in Product Master"},"sale-exchange-total":{},"pos-exchange-summary":{}});
         }
         if(cashTracking)Object.assign(els,{"cash-received-0":{value:""},"sale-received-summary":{},"sale-change-summary":{},"sale-received-value":{},"sale-change-value":{}});
@@ -173,9 +173,8 @@ async function run(source) {
             s.scan.value="111";s.enter();s.complete(0,true,"8.000","35.000","KG");await s.flush();
             eq(s.battery.hidden,true);eq(s.els["pos-exchange-panel"].hidden,true);
         },
-        "A new exchange accepts a typed brand and manually entered quantity":async()=>{
+        "A new exchange accepts a typed brand without quantity input":async()=>{
             const s=setup(false,false,"",false,false,true);
-            s.els["pos-core-count"].value="1";
             s.scan.value="111";s.enter();s.complete(0,true,"8.000","35.000");await s.flush();
             s.tax.selectedOptions[0].dataset.rate="0";
             s.els["pos-exchange-enabled"].checked=true;
@@ -187,19 +186,18 @@ async function run(source) {
                 s.els["pos-exchange-rate"].value=rate;s.sync();eq(s.submit.disabled,true);
             }
         },
-        "Two returned batteries multiply the rate once before deducting the credit":async()=>{
+        "Two new batteries allow only one old battery credit":async()=>{
             const s=setup(false,false,"",false,false,true);
             s.scan.value="111";s.enter();s.complete(0,true,"8.000","35.000");await s.flush();
             s.qty.value="2";s.tax.selectedOptions[0].dataset.rate="0";
             s.els["pos-exchange-enabled"].checked=true;
-            s.els["pos-core-count"].value="2";
             s.els["pos-exchange-rate"].value="5.000";
-            s.tender.value="60.000";s.sync();
-            eq(s.els["sale-exchange-total"].textContent,"10.000");
-            eq(s.els["sale-total"].value,"60.000");eq(s.submit.disabled,false);
-            for(const invalid of ["0","1.5","3"]){
-                s.els["pos-core-count"].value=invalid;s.sync();eq(s.submit.disabled,true);
-            }
+            s.tender.value="65.000";s.sync();
+            eq(s.els["sale-exchange-total"].textContent,"5.000");
+            eq(s.els["sale-total"].value,"65.000");eq(s.submit.disabled,false);
+            s.qty.value="5";s.sync();
+            eq(s.els["sale-exchange-total"].textContent,"5.000");
+            eq(s.els["sale-total"].value,"170.000");
         },
         "Old battery credit is deducted once before VAT and cannot exceed the line":async()=>{
             const s=setup(false,false,"",false,false,true);s.scan.value="111";s.enter();
@@ -213,8 +211,8 @@ async function run(source) {
                 s.els["pos-exchange-brand"].value=invalidName;s.sync();eq(s.submit.disabled,true);
             }
             s.els["pos-exchange-brand"].value=" شركة بطاريات جديدة ";s.sync();eq(s.submit.disabled,false);
-            s.els["pos-core-count"].value="2";s.sync();eq(s.submit.disabled,true);
-            s.els["pos-core-count"].value="1";
+
+
             s.els["pos-exchange-rate"].value="44.000";s.sync();eq(s.submit.disabled,true);
         },
         "Counter allows higher rate but not below current item rate":async()=>{

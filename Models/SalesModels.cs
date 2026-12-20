@@ -19,7 +19,7 @@ public class SaleInput
     [Range(typeof(decimal),"0.001","999999999999999.999")] public decimal ConfirmedTotal { get; set; }
     public int? DraftId { get; set; }
     public string? DraftVersion { get; set; }
-    [Range(1,999999999)] public int OldBatteryQuantity { get; set; }=1;
+    [Range(1,1)] public int OldBatteryQuantity { get; set; }=1;
     public string? CounterCreditChoice { get; set; }
     public bool OldBatteryReceived { get; set; }
     public int? OldBatteryProductId { get; set; }

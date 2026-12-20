@@ -192,13 +192,10 @@
         }
         const id=exchangeProduct.value;
         if(id)exchangeProduct.dataset.selected="";
-        const count=Number(document.getElementById("pos-core-count")?.value??1);
         const brand=exchangeBrand?.value.trim()??"";
-        const validCount=Number.isInteger(count)&&count>0&&count<=999999999;
-        let rate;
-        try{rate=milli(exchangeRate.value);}catch{return {id,count,valid:false,amount:0n};}
-        const amount=validCount?rate*BigInt(count):0n;
-        return {id,count,valid:validCount&&amount<=999999999999n&&brand.length>0&&brand.length<=80&&eligible.some(row=>product(row).value===id),amount};
+        let amount;
+        try{amount=milli(exchangeRate.value);}catch{return {id,valid:false,amount:0n};}
+        return {id,valid:amount<=999999999999n&&brand.length>0&&brand.length<=80&&eligible.some(row=>product(row).value===id),amount};
     }
     function sync(){
         if(form.dataset.historyBound==="true")return;
@@ -222,7 +219,7 @@
                 const tax=milli(row.querySelector("[data-tax]")?.selectedOptions[0]?.dataset.rate||"0");
                 const gross=round(qty*rate,1000n);
                 const exchangeOnLine=exchange?.id===id ? exchange.amount : 0n;
-                if(exchangeOnLine>gross-discount || (exchange?.id===id && exchange.count>Number(qty)/1000))invalidExchange=true;
+                if(exchangeOnLine>gross-discount || (exchange?.id===id && qty<1000n))invalidExchange=true;
                 const net=gross-discount-exchangeOnLine;
                 if(id&&ids.has(id)) duplicate=true;
                 if(wholeQty(row)&&qty%1000n!==0n)invalidWholeQty=true;
@@ -488,9 +485,9 @@
             exchangeProduct.dataset.selected="";
             exchangeChoices="";
             exchangeRate.value="";
-            for(const id of ["pos-exchange-model","pos-capacity","pos-core-count"]){
+            for(const id of ["pos-exchange-model","pos-capacity"]){
                 const field=document.getElementById(id);
-                if(field)field.value=id==="pos-core-count"?"1":"";
+                if(field)field.value="";
             }
             if(exchangeBrand)exchangeBrand.value="";
         }

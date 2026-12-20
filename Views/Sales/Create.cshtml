@@ -16,8 +16,8 @@
     {
         <details class="form-panel">
             <summary>@UiText.Pick("Old battery received? (Optional)", "هل تم استلام بطارية قديمة؟ (اختياري)")</summary>
-            <p>@UiText.Pick("Only record batteries actually received. This does not change the invoice or sellable stock.",
-                "سجل البطاريات المستلمة فعلياً فقط. هذا لا يغير الفاتورة أو المخزون القابل للبيع.")</p>
+            <p>@UiText.Pick("Record one old battery only if received. This does not change the invoice or sellable stock.",
+                "سجل بطارية قديمة واحدة فقط عند استلامها. هذا لا يغير الفاتورة أو المخزون القابل للبيع.")</p>
             <partial name="_RetailBatteryReceipt" model="new RetailBatteryReceiptForm(savedId,sources,true)" />
         </details>
     }
@@ -39,7 +39,7 @@
     data-price-error="@UiText.Pick("Selling price is not configured. Set it before selling this item.","سعر البيع غير محدد. حدده قبل بيع الصنف.")"
     data-price-not-set="@UiText.Pick("Price not set","السعر غير محدد")"
     data-price-floor="@UiText.Pick("Rate cannot be below the current selling price.","لا يمكن أن يقل السعر عن سعر البيع الحالي.")"
-    data-exchange-error="@UiText.Pick("Check the battery, brand, received quantity and total exchange value.","تحقق من البطارية والعلامة والكمية المستلمة وإجمالي قيمة الاستبدال.")"
+    data-exchange-error="@UiText.Pick("Check the battery, old brand and exchange price.","تحقق من البطارية والعلامة القديمة وقيمة الاستبدال.")"
     data-stock-error="@UiText.Pick("Insufficient stock balance.","رصيد المخزون غير كاف.")"
     data-available="@UiText.Pick("Available","المتاح")"
     data-out-of-stock="@UiText.Pick("Out of stock","نفد المخزون")"
@@ -212,7 +212,7 @@
     @if(simpleCounter)
     {
         <section hidden id="pos-exchange-panel" class="pos-exchange" aria-labelledby="pos-exchange-title">
-            <h2 id="pos-exchange-title">@UiText.Pick("Old Battery Exchange","استبدال البطارية القديمة")</h2>
+            <h2 id="pos-exchange-title">@UiText.Pick("Old Battery Exchange · 1 per invoice","استبدال بطارية قديمة واحدة لكل فاتورة")</h2>
             <label class="check-field"><input type="checkbox" name="OldBatteryReceived" id="pos-exchange-enabled" value="true" checked="@input.OldBatteryReceived"> @UiText.Pick("Old battery received","تم استلام البطارية القديمة")</label>
             <fieldset class="form-grid" id="pos-exchange-fields" disabled="@(!input.OldBatteryReceived)" hidden="@(!input.OldBatteryReceived)">
                 <div class="field" id="pos-exchange-choice"><label for="pos-exchange-product">@UiText.Pick("New battery on this bill","البطارية الجديدة في هذه الفاتورة")</label><select id="pos-exchange-product" name="OldBatteryProductId" data-selected="@input.OldBatteryProductId"><option value="">@UiText.Get("Select")</option></select></div>
@@ -228,16 +228,12 @@
                     <input id="pos-capacity" type="hidden" name="OldBatteryCapacityAh" value="@input.OldBatteryCapacityAh">
                 }
                 <div class="field">
-                    <label for="pos-core-count">@UiText.Pick("Old battery quantity","كمية البطاريات القديمة")</label>
-                    <input id="pos-core-count" name="OldBatteryQuantity" type="number" min="1" step="1" required value="@input.OldBatteryQuantity">
-                </div>
-                <div class="field">
-                    <label for="pos-exchange-rate">@UiText.Pick("Rate per old battery (KD)","سعر البطارية القديمة الواحدة (د.ك)")</label>
+                    <label for="pos-exchange-rate">@UiText.Pick("Exchange price (KD)","قيمة الاستبدال (د.ك)")</label>
                     <input id="pos-exchange-rate" name="OldBatteryUnitRate" type="number" min="0" max="999999999.999" step="0.001" required
                            value="@(input.OldBatteryUnitRate?.ToString("0.000",culture))">
                     @if(input.OldBatteryReceived && !input.OldBatteryUnitRate.HasValue && input.OldBatteryCredit>0)
                     {
-                        <small>@UiText.Pick("Previous draft exchange total (KD). Enter the rate per battery.","إجمالي الاستبدال السابق في المسودة (د.ك). أدخل سعر البطارية الواحدة.") <bdi>@input.OldBatteryCredit.ToString("0.000",culture)</bdi></small>
+                        <small>@UiText.Pick("Previous draft total (KD). Enter a new price for one old battery.","إجمالي الاستبدال السابق في المسودة (د.ك). أدخل سعر البطارية الواحدة.") <bdi>@input.OldBatteryCredit.ToString("0.000",culture)</bdi></small>
                     }
                 </div>
             </fieldset>
