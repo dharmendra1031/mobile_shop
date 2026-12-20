@@ -105,6 +105,9 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
                 var draft=await drafts.SingleOrDefaultAsync(x=>x.Id==requestedDraft,ct);
                 if(draft==null)return NotFound();
                 input=JsonSerializer.Deserialize<SaleInput>(draft.Payload)??throw new InvalidOperationException("Invalid saved draft.");
+                if(input.OldBatteryReceived && string.IsNullOrWhiteSpace(input.OldBatteryBrandName) && input.OldBatteryBrandId is int legacyBrandId)
+                    input.OldBatteryBrandName=await db.Lookups.AsNoTracking().Where(x=>x.Id==legacyBrandId && x.Kind==LookupKind.Brand)
+                        .Select(x=>x.Name).SingleOrDefaultAsync(ct);
                 input.DraftId=draft.Id;
                 input.DraftVersion=Convert.ToBase64String(draft.RowVersion);
             }
@@ -201,6 +204,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
                 }
             }
         }
+        input.OldBatteryBrandName=input.OldBatteryBrandName?.Trim();
         var exchangeModel=input.OldBatteryModel?.Trim();
         if(input.OldBatteryReceived && input.OldBatteryCapacityAh is int ah)
         {
@@ -208,8 +212,8 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
             if(exchangeModel.Length>80)
                 ModelState.AddModelError("",UiText.Pick("Shorten the old battery model to fit the capacity.","اختصر طراز البطارية القديمة لإضافة السعة."));
         }
-        if(input.OldBatteryReceived && (input.OldBatteryProductId is not >0 || input.OldBatteryBrandId is not >0 || !input.Lines.Any(l=>l.ProductId==input.OldBatteryProductId && l.Quantity>=input.OldBatteryQuantity) || input.OldBatteryCredit<0 || input.OldBatteryCredit!=decimal.Round(input.OldBatteryCredit,3)))
-            ModelState.AddModelError("",UiText.Pick("Select the battery line and old brand, and check the exchange amount.","حدد سطر البطارية والعلامة التجارية القديمة وتحقق من مبلغ الاستبدال."));
+        if(input.OldBatteryReceived && (input.OldBatteryProductId is not >0 || string.IsNullOrEmpty(input.OldBatteryBrandName) || input.OldBatteryBrandName.Length>80 || !input.Lines.Any(l=>l.ProductId==input.OldBatteryProductId && l.Quantity>=input.OldBatteryQuantity) || input.OldBatteryCredit<0 || input.OldBatteryCredit!=decimal.Round(input.OldBatteryCredit,3)))
+            ModelState.AddModelError("",UiText.Pick("Select a battery line, enter the old battery brand (up to 80 characters), and check the exchange amount.","حدد سطر البطارية، واكتب العلامة التجارية للبطارية القديمة (حتى ٨٠ حرفًا)، وتحقق من مبلغ الاستبدال."));
         if(input.CorrectsInvoiceId.HasValue)
         {
             if(!await access.CanAsync("Sales","Approve") || !await access.CanAsync("Sales","Reverse") || !await access.CanAsync("Sales","View")) return Forbid();
@@ -299,7 +303,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
                 Param("@DraftVersion",SqlDbType.Binary,input.DraftId.HasValue?draftVersion:null,8),
                 Param("@CoreCount",SqlDbType.Int,input.OldBatteryReceived?input.OldBatteryQuantity:1),
                 Param("@ExchangeProductId",SqlDbType.Int,input.OldBatteryReceived?input.OldBatteryProductId:null),
-                Param("@ExchangeBrandId",SqlDbType.Int,input.OldBatteryReceived?input.OldBatteryBrandId:null),
+                Param("@ExchangeBrandName",SqlDbType.NVarChar,input.OldBatteryReceived?input.OldBatteryBrandName:null,80),
                 Param("@ExchangeModel",SqlDbType.NVarChar,input.OldBatteryReceived?exchangeModel:null,80),
                 new SqlParameter("@ExchangeCredit",SqlDbType.Decimal){Precision=28,Scale=9,Value=input.OldBatteryReceived?(object)input.OldBatteryCredit:DBNull.Value});
             if(contactTx!=null)await contactTx.CommitAsync(ct);

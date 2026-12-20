@@ -23,7 +23,9 @@ public class SaleInput
     public string? CounterCreditChoice { get; set; }
     public bool OldBatteryReceived { get; set; }
     public int? OldBatteryProductId { get; set; }
+    // Compatibility with saved draft payloads that predate free-text exchange brands.
     public int? OldBatteryBrandId { get; set; }
+    public string? OldBatteryBrandName { get; set; }
     [StringLength(80)] public string? OldBatteryModel { get; set; }
     [Range(1,9999)] public int? OldBatteryCapacityAh { get; set; }
     [Range(typeof(decimal),"0","999999999")] public decimal OldBatteryCredit { get; set; }

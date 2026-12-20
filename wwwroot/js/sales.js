@@ -162,7 +162,7 @@
     }
     const exchangeEnabled=document.getElementById("pos-exchange-enabled"),exchangeFields=document.getElementById("pos-exchange-fields");
     const exchangeProduct=document.getElementById("pos-exchange-product"),exchangeCredit=document.getElementById("pos-exchange-credit");
-    const exchangeBrand=document.getElementById("OldBatteryBrandId");
+    const exchangeBrand=document.getElementById("pos-exchange-brand");
     let exchangeChoices="";
     function syncExchange(){
         if(!exchangeFields)return null;
@@ -192,7 +192,8 @@
         }
         const id=exchangeProduct.value;
         const count=Number(document.getElementById("pos-core-count")?.value??1);
-        return {id,count,valid:Number.isInteger(count)&&count>0&&!!exchangeBrand?.value&&eligible.some(row=>product(row).value===id),amount:milli(exchangeCredit.value)};
+        const brand=exchangeBrand?.value.trim()??"";
+        return {id,count,valid:Number.isInteger(count)&&count>0&&brand.length>0&&brand.length<=80&&eligible.some(row=>product(row).value===id),amount:milli(exchangeCredit.value)};
     }
     function sync(){
         if(form.dataset.historyBound==="true")return;
@@ -475,12 +476,11 @@
             exchangeCredit.value="0.000";
             const count=document.getElementById("pos-core-count");
             if(count)count.value="1";
-            for(const id of ["pos-exchange-model","pos-capacity"]){
+            for(const id of ["pos-exchange-model","pos-capacity","pos-core-count"]){
                 const field=document.getElementById(id);
-                if(field)field.value="";
+                if(field)field.value=id==="pos-core-count"?"1":"";
             }
-            exchangeBrand.value="";
-            window.jQuery(exchangeBrand).trigger?.("change.select2");
+            if(exchangeBrand)exchangeBrand.value="";
         }
         row.remove();
         if(!lines.children.length){fullTender=cashDefault?.checked?counterCash:null;clearCash();tenders.forEach(t=>t.value="0.000");}
