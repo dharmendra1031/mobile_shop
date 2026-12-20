@@ -16,6 +16,8 @@ public sealed class CounterExchangePermission : Migration
             DECLARE @sql nvarchar(max)=OBJECT_DEFINITION(OBJECT_ID(N'dbo.PostSalesInvoice',N'P'));
             DECLARE @old nvarchar(400)=N'IF EXISTS(SELECT 1 FROM @input WHERE Discount>0) AND @admin=0 AND NOT EXISTS(';
             DECLARE @new nvarchar(400)=N'IF EXISTS(SELECT 1 FROM @input WHERE Discount>CASE WHEN ProductId=@ExchangeProductId THEN COALESCE(@ExchangeCredit,0) ELSE 0 END) AND @admin=0 AND NOT EXISTS(';
+            IF CHARINDEX(N'CREATE PROCEDURE dbo.PostSalesInvoice',@sql)=1
+                SET @sql=STUFF(@sql,1,6,N'ALTER');
             IF @sql IS NULL OR CHARINDEX(N'ALTER PROCEDURE dbo.PostSalesInvoice',@sql)<>1
                 OR DATALENGTH(@sql)-DATALENGTH(REPLACE(@sql COLLATE Latin1_General_100_BIN2,@old,N''))<>DATALENGTH(@old)
                 THROW 51906,'Unexpected Counter POS discount permission anchor. Stop upgrade.',1;
