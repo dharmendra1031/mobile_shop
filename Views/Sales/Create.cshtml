@@ -39,7 +39,7 @@
     data-price-error="@UiText.Pick("Selling price is not configured. Set it before selling this item.","سعر البيع غير محدد. حدده قبل بيع الصنف.")"
     data-price-not-set="@UiText.Pick("Price not set","السعر غير محدد")"
     data-price-floor="@UiText.Pick("Rate cannot be below the current selling price.","لا يمكن أن يقل السعر عن سعر البيع الحالي.")"
-    data-exchange-error="@UiText.Pick("Choose an eligible battery, old brand and exchange amount within the battery line total.","اختر بطارية مؤهلة والعلامة القديمة ومبلغ استبدال لا يتجاوز إجمالي سطر البطارية.")"
+    data-exchange-error="@UiText.Pick("Check the battery, brand, received quantity and total exchange value.","تحقق من البطارية والعلامة والكمية المستلمة وإجمالي قيمة الاستبدال.")"
     data-stock-error="@UiText.Pick("Insufficient stock balance.","رصيد المخزون غير كاف.")"
     data-available="@UiText.Pick("Available","المتاح")"
     data-out-of-stock="@UiText.Pick("Out of stock","نفد المخزون")"
@@ -184,6 +184,18 @@
             }
         </div>
     </section>
+    @if(simpleCounter)
+    {
+        <section class="pos-vehicle">
+            <div class="pos-panel-heading"><h2>@UiText.Pick("Vehicle (optional)","المركبة (اختياري)")</h2></div>
+            <div class="vehicle-grid">
+                <label>@UiText.Pick("Make","الشركة")<input name="VehicleMake" maxlength="40" value="@input.VehicleMake" dir="auto"></label>
+                <label>@UiText.Pick("Model","الطراز")<input name="VehicleModel" maxlength="60" value="@input.VehicleModel" dir="auto"></label>
+                <label>@UiText.Pick("Year","السنة")<input name="VehicleYear" type="number" min="1886" max="9999" value="@input.VehicleYear"></label>
+                <label>@UiText.Pick("Plate no.","رقم اللوحة")<input name="VehiclePlate" maxlength="24" value="@input.VehiclePlate" dir="auto"></label>
+            </div>
+        </section>
+    }
     <section class="pos-items" aria-labelledby="pos-items-title">
     <div class="pos-panel-heading"><h2 id="pos-items-title">@UiText.Pick("Invoice Items","أصناف الفاتورة") <span id="sale-count" class="pos-count">0</span></h2>@if(!simpleCounter){<div class="pos-invoice-number"><span>@UiText.Pick("Expected invoice:","الفاتورة المتوقعة:")</span> <strong id="pos-current-invoice-number" dir="ltr">@(ViewData["NextInvoiceNumber"]??UiText.Pick("Not configured","غير مهيأ"))</strong></div>}</div>
     <div class="pos-cart-scroll @(Model.CanDiscount?"with-discount":"") @(Model.Taxes.Count>0?"with-tax":"")">
@@ -209,8 +221,8 @@
                 <partial name="_ReferenceField" model='new ReferenceField("OldBatteryBrandId",UiText.Pick("Old battery brand","علامة البطارية القديمة"),"Brand",input.OldBatteryBrandId,false)' />
                 <div class="field"><label for="pos-exchange-model">@UiText.Pick("Old model (optional)","الطراز القديم (اختياري)")</label><input id="pos-exchange-model" name="OldBatteryModel" value="@input.OldBatteryModel" maxlength="80"></div>
                 <div class="field"><label for="pos-capacity">@UiText.Pick("Capacity (Ah)","السعة (أمبير ساعة)")</label><input id="pos-capacity" name="OldBatteryCapacityAh" type="number" min="1" max="9999" value="@input.OldBatteryCapacityAh"></div>
-            <div class="field"><label for="pos-core-count">@UiText.Pick("Received quantity","الكمية المستلمة")</label><output id="pos-core-count">1 @UiText.Pick("piece","قطعة")</output></div>
-            <div class="field"><label for="pos-exchange-credit">@UiText.Pick("Exchange discount (KD)","خصم الاستبدال (د.ك)")</label><input id="pos-exchange-credit" name="OldBatteryCredit" type="number" min="0" max="999999999" step="0.001" value="@input.OldBatteryCredit.ToString(culture)"></div>
+            <div class="field"><label for="pos-core-count">@UiText.Pick("Received quantity","الكمية المستلمة")</label><input type="number" id="pos-core-count" name="OldBatteryQuantity" min="1" step="1" required value="@input.OldBatteryQuantity"></div>
+            <div class="field"><label for="pos-exchange-credit">@UiText.Pick("Total exchange value (KD)","إجمالي قيمة الاستبدال (د.ك)")</label><input id="pos-exchange-credit" name="OldBatteryCredit" type="number" min="0" max="999999999" step="0.001" value="@input.OldBatteryCredit.ToString(culture)"></div>
             </fieldset>
         </section>
     }

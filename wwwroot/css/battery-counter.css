@@ -13,3 +13,16 @@
  #sales-form.pos-simple-counter .pos-checkout{position:sticky;inset-block-start:.5rem;align-self:start}
  #sales-form.pos-simple-counter #sale-save-print{background:#08723e;color:white;border-color:#08723e}
 }
+
+#sales-form.pos-simple-counter [data-unit][hidden]{display:none}
+#sales-form.pos-simple-counter [data-unit]+[data-unit]{border-block-start:1px solid #ccc5df;padding-block-start:.45rem}
+#sales-form.pos-simple-counter .pos-vehicle{border:1px solid #cbd9e8;border-radius:.55rem;padding:.55rem;background:white;min-inline-size:0}
+#sales-form.pos-simple-counter .vehicle-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
+#sales-form.pos-simple-counter .vehicle-grid input{display:block;inline-size:100%;min-inline-size:0}
+@media(min-width:64.01rem) and (min-height:36rem){
+ #sales-form.pos-simple-counter .pos-with-catalog{grid-template-columns:minmax(0,1.1fr) minmax(0,.85fr) minmax(19rem,1fr);grid-template-areas:"meta meta meta" "customer vehicle scan" "items items checkout"}
+ #sales-form.pos-simple-counter .pos-vehicle{grid-area:vehicle}
+}
+@media(max-width:64rem),(max-height:35.99rem){
+ #sales-form.pos-simple-counter .pos-vehicle{order:-2}
+}

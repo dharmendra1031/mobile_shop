@@ -145,6 +145,9 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         if(mode=="customer" && input.CustomerId is not >0) ModelState.AddModelError(nameof(input.CustomerId),UiText.Pick("Select a customer.","اختر العميل."));
         var ajax=Request.Headers["X-Pos-Submit"]=="1";
         var counter=string.IsNullOrEmpty(mode)&&!input.CorrectsInvoiceId.HasValue;
+        var vehicle=string.Join(" / ",new[]{input.VehicleMake?.Trim(),input.VehicleModel?.Trim(),
+            input.VehicleYear?.ToString(),input.VehiclePlate?.Trim()}.Where(x=>!string.IsNullOrWhiteSpace(x)));
+        if(!counter && (vehicle.Length>0 || input.Lines.Any(x=>x.ExtraUnits.Count>0)))return BadRequest();
         if(print && !await access.CanAsync("Sales","Print")) return Forbid();
         if((saveDraft || input.DraftId.HasValue || input.OldBatteryReceived) && !counter) return BadRequest();
         var draftVersion=new byte[8];
@@ -175,6 +178,24 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
                 return await PosSaveFailure(input,ajax,ct);
             }
         }
+        var serials=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach(var line in input.Lines)
+        {
+            line.BatterySerial=line.BatterySerial?.Trim();
+            foreach(var unit in line.ExtraUnits)unit.BatterySerial=unit.BatterySerial?.Trim();
+            if(line.ExtraUnits.All(u=>string.IsNullOrEmpty(u.BatterySerial) && u.InstallationDate==null && u.WarrantyMonths==null))
+                line.ExtraUnits.Clear();
+            if(line.ExtraUnits.Count>0 || !string.IsNullOrEmpty(line.BatterySerial))
+            {
+                if(line.ExtraUnits.Count+1!=line.Quantity || line.ExtraUnits.Count>=100 ||
+                    line.ExtraUnits.Select(u=>u.BatterySerial).Prepend(line.BatterySerial)
+                        .Any(s=>string.IsNullOrWhiteSpace(s) || !serials.Add(s)))
+                {
+                    ModelState.AddModelError("",UiText.Pick("Enter one distinct serial per battery (up to 100 per item).","أدخل رقماً تسلسلياً مختلفاً لكل بطارية (حتى 100 للصنف)."));
+                    break;
+                }
+            }
+        }
         var exchangeModel=input.OldBatteryModel?.Trim();
         if(input.OldBatteryReceived && input.OldBatteryCapacityAh is int ah)
         {
@@ -182,7 +203,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
             if(exchangeModel.Length>80)
                 ModelState.AddModelError("",UiText.Pick("Shorten the old battery model to fit the capacity.","اختصر طراز البطارية القديمة لإضافة السعة."));
         }
-        if(input.OldBatteryReceived && (input.OldBatteryProductId is not >0 || input.OldBatteryBrandId is not >0 || input.OldBatteryCredit<0 || input.OldBatteryCredit!=decimal.Round(input.OldBatteryCredit,3)))
+        if(input.OldBatteryReceived && (input.OldBatteryProductId is not >0 || input.OldBatteryBrandId is not >0 || !input.Lines.Any(l=>l.ProductId==input.OldBatteryProductId && l.Quantity>=input.OldBatteryQuantity) || input.OldBatteryCredit<0 || input.OldBatteryCredit!=decimal.Round(input.OldBatteryCredit,3)))
             ModelState.AddModelError("",UiText.Pick("Select the battery line and old brand, and check the exchange amount.","حدد سطر البطارية والعلامة التجارية القديمة وتحقق من مبلغ الاستبدال."));
         if(input.CorrectsInvoiceId.HasValue)
         {
@@ -218,6 +239,8 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
                 Param("@CorrectionReason",SqlDbType.NVarChar,input.CorrectionReason?.Trim(),250),Amount("@OriginalNetTotal",input.OriginalNetTotal),Amount("@OriginalPaid",input.OriginalPaid),Param("@CorrectionConfirmed",SqlDbType.Bit,input.CorrectionConfirmed),Param("@CorrectionRefunds",SqlDbType.NVarChar,input.CorrectsInvoiceId.HasValue?JsonSerializer.Serialize(input.OriginalRefunds):null,-1),
                 Param("@Counter",SqlDbType.Bit,counter),Param("@DraftId",SqlDbType.Int,input.DraftId),
                 Param("@DraftVersion",SqlDbType.Binary,input.DraftId.HasValue?draftVersion:null,8),
+                Param("@VehicleLabel",SqlDbType.NVarChar,vehicle.Length==0?null:vehicle,150),
+                Param("@CoreCount",SqlDbType.Int,input.OldBatteryReceived?input.OldBatteryQuantity:1),
                 Param("@ExchangeProductId",SqlDbType.Int,input.OldBatteryReceived?input.OldBatteryProductId:null),
                 Param("@ExchangeBrandId",SqlDbType.Int,input.OldBatteryReceived?input.OldBatteryBrandId:null),
                 Param("@ExchangeModel",SqlDbType.NVarChar,input.OldBatteryReceived?exchangeModel:null,80),
@@ -803,7 +826,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
             lookups.Where(x=>x.Kind==LookupKind.PaymentType).ToList(),customer,mobile);
     }
     private IQueryable<SaleInvoiceRow> Invoices()=>db.Database.SqlQuery<SaleInvoiceRow>($"""
-        SELECT i.Id,i.CustomerId,i.JobCardId,i.Number,i.CustomerName,i.CustomerMobile,t.Code Terminal,u.UserName Cashier,i.PostedUtc,r.Number ReturnNumber,
+        SELECT i.Id,i.VehicleLabel,i.CustomerId,i.JobCardId,i.Number,i.CustomerName,i.CustomerMobile,t.Code Terminal,u.UserName Cashier,i.PostedUtc,r.Number ReturnNumber,
         CONVERT(decimal(18,3),a.Total) Total,CONVERT(decimal(18,3),CONVERT(decimal(28,3),COALESCE(p.Paid,0))+CONVERT(decimal(28,3),COALESCE(aa.Amount,0))) Paid,CONVERT(decimal(18,3),CONVERT(decimal(28,3),COALESCE(aa.Amount,0))) AdvanceAllocated,
         CONVERT(decimal(18,3),COALESCE(rl.Amount,0)) ReturnedAmount,
         CONVERT(bit,CASE WHEN r.Number IS NOT NULL AND NOT EXISTS(SELECT 1 FROM dbo.SalesLines sl WHERE sl.InvoiceId=i.Id AND sl.Quantity>COALESCE((SELECT SUM(x.Quantity) FROM dbo.SalesReturnLines x WHERE x.InvoiceId=i.Id AND x.LineId=sl.Id),0)) THEN 1 ELSE 0 END) Returned,
@@ -827,7 +850,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         var lines=await db.Database.SqlQuery<SaleLineRow>($"""
             SELECT l.ProductCode,CASE WHEN {UiText.Arabic}=1 THEN COALESCE(NULLIF(l.ArabicName,N''),l.ProductName) ELSE l.ProductName END ProductName,
             l.ProductName EnglishName,l.ArabicName,l.UnitCode,l.Quantity,l.Rate,l.Discount,l.TaxRate,l.NetAmount,l.TaxAmount,
-            b.Name BrandEnglish,b.ArabicName BrandArabic,l.BatterySerial,l.InstallationDate,l.WarrantyMonths,l.ExchangeCredit
+            b.Name BrandEnglish,b.ArabicName BrandArabic,l.ExtraBatteryUnits,l.BatterySerial,l.InstallationDate,l.WarrantyMonths,l.ExchangeCredit
             FROM dbo.SalesLines l
             LEFT JOIN dbo.Products p ON p.Id=l.ProductId
             LEFT JOIN dbo.Lookups b ON b.Id=p.BrandId

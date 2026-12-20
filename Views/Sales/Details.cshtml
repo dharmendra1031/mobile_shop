@@ -2,6 +2,10 @@
 @inject Garage_spare_parts.Data.AccessControl Access
 @{ViewData["Title"]=Model.Invoice.Number;}
 <div class="page-heading"><h1>@(Model.Invoice.JobCardId.HasValue?UiText.Pick("Workshop invoice","فاتورة الورشة"):UiText.Pick("Sales invoice","فاتورة مبيعات")) @Model.Invoice.Number</h1><div class="form-actions"><a class="button secondary" asp-action="Index">@UiText.Pick("History","السجل")</a>@if((await Access.SettingsAsync())!.SpareParts && await Access.CanAsync("Sales","Add") && await Access.CanAsync("Sales","Post")){<a class="button primary" asp-action="Create">@UiText.Pick("New invoice","فاتورة جديدة")</a>}</div></div>
+@if(Model.Invoice.VehicleLabel is string vehicle)
+{
+    <p><strong>@UiText.Pick("Vehicle","المركبة")</strong> <bdi>@vehicle</bdi></p>
+}
 @if(TempData["SalesError"] is string error){<p class="validation" role="alert">@error</p>}
 @if(Model.Invoice.JobCardId.HasValue && await Access.CanAsync("JobCards","View"))
 {
@@ -17,7 +21,11 @@ else if(!Model.Invoice.JobCardId.HasValue && (await Access.SettingsAsync())!.Spa
 <div class="responsive-grid"><div><strong>@UiText.Get("Date")</strong><p>@Model.Invoice.PostedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")</p></div><div><strong>@UiText.Get("Customer")</strong><p>@Model.Invoice.CustomerName @Model.Invoice.CustomerMobile</p></div><div><strong>@UiText.Pick("Cashier / terminal","أمين الصندوق / الجهاز")</strong><p>@Model.Invoice.Cashier / @Model.Invoice.Terminal</p></div></div>
 <div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Pick("SKU / item code","رمز الصنف")</th><th>@UiText.Get("Product")</th><th>@UiText.Get("Unit")</th><th>@UiText.Pick("Qty","الكمية")</th><th>@UiText.Pick("Unit price (KD)","سعر الوحدة (د.ك)")</th><th>@UiText.Pick("Discount (KD)","الخصم (د.ك)")</th><th>@UiText.Pick("VAT (KD)","الضريبة (د.ك)")</th><th>@UiText.Pick("Total (KD)","الإجمالي (د.ك)")</th></tr></thead><tbody>
 @foreach(var l in Model.Lines){<tr><td>@l.ProductCode</td><td>@l.ProductName
-    @if(l.BatterySerial!=null || l.InstallationDate.HasValue || l.WarrantyMonths.HasValue)
+    @if(l.ExtraBatteryUnits!=null)
+    {
+        @foreach(var unit in l.BatterySummary().Split('\n')){<div><bdi>@unit</bdi></div>}
+    }
+    else if(l.BatterySerial!=null || l.InstallationDate.HasValue || l.WarrantyMonths.HasValue)
     {
         <small class="muted">
             @if(l.BatterySerial!=null){<span>@UiText.Pick("Serial","الرقم التسلسلي"): <bdi>@l.BatterySerial</bdi> · </span>}

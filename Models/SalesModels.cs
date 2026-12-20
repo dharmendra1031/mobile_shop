@@ -17,6 +17,11 @@ public class SaleInput
     [Range(typeof(decimal),"0.001","999999999999999.999")] public decimal ConfirmedTotal { get; set; }
     public int? DraftId { get; set; }
     public string? DraftVersion { get; set; }
+    [StringLength(40)] public string? VehicleMake { get; set; }
+    [StringLength(60)] public string? VehicleModel { get; set; }
+    [Range(1886,9999)] public int? VehicleYear { get; set; }
+    [StringLength(24)] public string? VehiclePlate { get; set; }
+    [Range(1,999999999)] public int OldBatteryQuantity { get; set; }=1;
     public bool OldBatteryReceived { get; set; }
     public int? OldBatteryProductId { get; set; }
     public int? OldBatteryBrandId { get; set; }
@@ -28,12 +33,19 @@ public class SaleInput
 }
 public class SaleLineInput
 {
+    public List<BatteryUnitInput> ExtraUnits { get; set; }=[];
     [Range(1,int.MaxValue)] public int ProductId { get; set; }
     [Range(typeof(decimal),"0.001","999999999")] public decimal Quantity { get; set; }=1;
     [Range(typeof(decimal),"0","999999999")] public decimal Rate { get; set; }
     [Range(typeof(decimal),"0","999999999999")] public decimal Discount { get; set; }
     public int? TaxId { get; set; }
     public decimal? MasterRate { get; set; }
+    [StringLength(80)] public string? BatterySerial { get; set; }
+    public DateOnly? InstallationDate { get; set; }
+    [Range(1,1200)] public short? WarrantyMonths { get; set; }
+}
+public class BatteryUnitInput
+{
     [StringLength(80)] public string? BatterySerial { get; set; }
     public DateOnly? InstallationDate { get; set; }
     [Range(1,1200)] public short? WarrantyMonths { get; set; }
@@ -49,6 +61,7 @@ public record SaleEditor(SaleInput Input,BusinessSettings Settings,bool CanDisco
 public record SaleLineEditor(string Index,SaleLineInput Line,bool CanDiscount,IReadOnlyList<LookupItem> Taxes,bool Counter=false);
 public class SaleInvoiceRow
 {
+    public string? VehicleLabel { get; set; }
     public int Id { get; set; }
     public int? CustomerId { get; set; }
     public int? JobCardId { get; set; }
@@ -75,6 +88,19 @@ public class SaleInvoiceRow
 }
 public class SaleLineRow
 {
+    public string? ExtraBatteryUnits { get; set; }
+    public string BatterySummary()
+    {
+        var units=new List<BatteryUnitInput>();
+        if(BatterySerial!=null || InstallationDate!=null || WarrantyMonths!=null)
+            units.Add(new(){BatterySerial=BatterySerial,InstallationDate=InstallationDate,WarrantyMonths=WarrantyMonths});
+        if(ExtraBatteryUnits!=null)
+            units.AddRange(System.Text.Json.JsonSerializer.Deserialize<List<BatteryUnitInput>>(ExtraBatteryUnits) ?? []);
+        return string.Join("\n",units.Select(x=>string.Join(" · ",new string?[]{
+            x.BatterySerial,x.InstallationDate?.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture),
+            x.WarrantyMonths is short months ? $"{months} mo / شهر" : null
+        }.Where(s=>!string.IsNullOrWhiteSpace(s)))));
+    }
     public string ProductCode { get; set; }="";
     public string ProductName { get; set; }="";
     public string? EnglishName { get; set; }
