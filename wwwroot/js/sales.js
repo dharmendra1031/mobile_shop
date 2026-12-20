@@ -205,9 +205,10 @@
                 b.setAttribute("aria-pressed",String(active));
             });
         }
-        form.querySelectorAll("[data-sale-submit]").forEach(b=>b.disabled=!ok||pending>0);
+        const counterUnavailable=form.dataset.counterReady==="false";
+        form.querySelectorAll("[data-sale-submit]").forEach(b=>b.disabled=counterUnavailable||!ok||pending>0);
         const draftButton=document.getElementById("sale-save-draft");
-        if(draftButton)draftButton.disabled=pending>0||![...lines.children].some(r=>Number(product(r).value)>0);
+        if(draftButton)draftButton.disabled=counterUnavailable||pending>0||![...lines.children].some(r=>Number(product(r).value)>0);
         if(add)add.disabled=lines.children.length>=100;
         for(const row of lines.children){
             const minus=row.querySelector('[data-qty-change="-1"]');

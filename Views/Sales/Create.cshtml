@@ -1,6 +1,6 @@
 @model SaleEditor
 @inject Garage_spare_parts.Data.AccessControl Access
-@{var mode=ViewData["PosMode"] as string;var customerMode=mode=="customer";var barcodeMode=mode=="barcode";ViewData["Title"]=customerMode?UiText.Pick("Customer Sale","بيع للعميل"):barcodeMode?UiText.Pick("Barcode Scan","مسح الباركود"):UiText.Pick("Counter POS","مبيعات نقطة البيع");var input=Model.Input;var culture=System.Globalization.CultureInfo.InvariantCulture;var canViewSales=await Access.CanAsync("Sales","View");var canPrint=await Access.CanAsync("Sales","Print");var canQuickCustomer=!barcodeMode && Model.Settings.Customer && canViewSales && await Access.CanAsync("Customers","Add");var counterA4=!barcodeMode && !input.CorrectsInvoiceId.HasValue;var simpleCounter=counterA4&&!customerMode;var canViewCustomerAccounts=!barcodeMode && Model.Settings.Customer && await Access.CanAsync("CustomerAccounts","View");}
+@{var mode=ViewData["PosMode"] as string;var customerMode=mode=="customer";var barcodeMode=mode=="barcode";ViewData["Title"]=customerMode?UiText.Pick("Customer Sale","بيع للعميل"):barcodeMode?UiText.Pick("Barcode Scan","مسح الباركود"):UiText.Pick("Counter POS","مبيعات نقطة البيع");var input=Model.Input;var culture=System.Globalization.CultureInfo.InvariantCulture;var canViewSales=await Access.CanAsync("Sales","View");var canPrint=await Access.CanAsync("Sales","Print");var canQuickCustomer=!barcodeMode && Model.Settings.Customer && canViewSales && await Access.CanAsync("Customers","Add");var counterA4=!barcodeMode && !input.CorrectsInvoiceId.HasValue;var simpleCounter=counterA4&&!customerMode;var counterReady=!simpleCounter||Model.Terminals.Any(x=>x.Id==input.TerminalId);ViewData["PosPreviousInvoices"]=simpleCounter&&canViewSales;var canViewCustomerAccounts=!barcodeMode && Model.Settings.Customer && await Access.CanAsync("CustomerAccounts","View");}
 @if(ViewData["SavedInvoiceId"] is int savedId)
 {
     <p class="notice" role="status">
@@ -22,7 +22,14 @@
         </details>
     }
 }
-<form asp-action="Create" asp-route-mode="@mode" method="post" class="form-panel transaction-workspace @(simpleCounter ? "pos-simple-counter" : "")" data-enter-next id="sales-form" data-item-url="@Url.Action("Item")"
+@if(!counterReady)
+{
+    <p class="notice" role="status">
+        @(Model.Terminals.Count==0?UiText.Pick("An active counter is needed to start billing.","يلزم وجود نقطة بيع نشطة لبدء الفوترة."):UiText.Pick("Choose your counter once before billing.","اختر نقطة البيع مرة واحدة قبل الفوترة."))
+        <a asp-action="CounterSetup" asp-route-draftId="@input.DraftId">@UiText.Pick("Counter setup","إعداد نقطة البيع")</a>
+    </p>
+}
+<form asp-action="Create" asp-route-mode="@mode" method="post" class="form-panel transaction-workspace @(simpleCounter ? "pos-simple-counter" : "")" data-enter-next id="sales-form" data-counter-ready="@counterReady.ToString().ToLowerInvariant()" data-item-url="@Url.Action("Item")"
     data-save-error="@(input.CorrectsInvoiceId.HasValue?UiText.Pick("Unable to confirm correction. Check sales history and reconcile actual funds before retrying. Do not refund twice.","تعذر تأكيد التصحيح. تحقق من سجل المبيعات وطابق المبالغ الفعلية قبل المحاولة. لا ترد المبلغ مرتين."):UiText.Pick("Unable to confirm invoice posting. Check sales history before retrying; your cart is retained.","تعذر تأكيد ترحيل الفاتورة. راجع سجل المبيعات قبل إعادة المحاولة؛ تم الاحتفاظ بالسلة."))"
     data-error="@UiText.Pick("Item unavailable or invalid amounts. Check the invoice.","الصنف غير متاح أو المبالغ غير صالحة. تحقق من الفاتورة.")"
     data-pos-mode="@mode" data-barcode-not-found="@UiText.Pick("Barcode not found. Check the barcode and try again.","الباركود غير موجود. تحقق منه وحاول مرة أخرى.")"
@@ -76,7 +83,7 @@
     @if(simpleCounter)
     {
         <div class="pos-counter-meta">
-            <div><span>@UiText.Pick("Expected invoice","رقم الفاتورة المتوقع")</span><strong dir="ltr">@(ViewData["NextInvoiceNumber"]??UiText.Pick("Not configured","غير مهيأ"))</strong></div>
+            <div><span>@UiText.Pick("Expected invoice","رقم الفاتورة المتوقع")</span><strong id="pos-current-invoice-number" dir="ltr">@(ViewData["NextInvoiceNumber"]??UiText.Pick("Not configured","غير مهيأ"))</strong></div>
             <div><span>@UiText.Pick("Invoice date","تاريخ الفاتورة")</span><strong dir="ltr">@(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(3)).ToString("dd-MM-yyyy",culture))</strong></div>
             <div><span>@UiText.Pick("Cashier","أمين الصندوق")</span><strong dir="auto">@User.Identity?.Name</strong></div>
         </div>
@@ -141,8 +148,8 @@
         </div>
         <div id="pos-historical-customer" hidden></div>
         <div class="form-grid pos-customer-fields @(canViewSales && Model.Settings.Customer ? "pos-two-fields" : "")">
-            @if(Model.Terminals.Count==1){
-                <input type="hidden" id="terminal" name="TerminalId" value="@Model.Terminals[0].Id">
+            @if(simpleCounter || Model.Terminals.Count==1){
+                <input type="hidden" id="terminal" name="TerminalId" value="@(simpleCounter?input.TerminalId:Model.Terminals[0].Id)">
             }else{
                 <details class="pos-terminal-settings" open="@(input.TerminalId<=0 || !Model.Terminals.Any(t=>t.Id==input.TerminalId))">
                     <summary>@UiText.Pick("Billing counter","نقطة البيع") — @(Model.Terminals.FirstOrDefault(t=>t.Id==input.TerminalId)?.Code??UiText.Get("Select"))</summary>
@@ -167,7 +174,7 @@
                 <div class="pos-account-links"><a data-customer-account-link="ledger" class="button secondary" target="_blank" rel="noopener">@UiText.Pick("Customer ledger","كشف حساب العميل")</a><a data-customer-account-link="accounts" class="button secondary" target="_blank" rel="noopener">@UiText.Pick("Outstanding invoices","الفواتير المستحقة")</a>@if(canViewSales && await Access.CanAsync("Customers","View")){<a data-customer-account-link="history" class="button secondary" target="_blank" rel="noopener">@UiText.Pick("Invoice history","سجل الفواتير")</a>}</div>
                 <button type="button" id="pos-customer-account-retry" class="button secondary" hidden>@UiText.Pick("Retry","إعادة المحاولة")</button>
             </details>}
-            @if(canViewSales)
+            @if(canViewSales && !simpleCounter)
             {
                 <details class="field pos-previous-field">
                     <summary>@UiText.Pick("Previous invoices","الفواتير السابقة")</summary>
@@ -178,7 +185,7 @@
         </div>
     </section>
     <section class="pos-items" aria-labelledby="pos-items-title">
-    <div class="pos-panel-heading"><h2 id="pos-items-title">@UiText.Pick("Invoice Items","أصناف الفاتورة") <span id="sale-count" class="pos-count">0</span></h2>@if(!simpleCounter){<div class="pos-invoice-number"><span>@UiText.Pick("Expected invoice:","الفاتورة المتوقعة:")</span> <strong dir="ltr">@(ViewData["NextInvoiceNumber"]??UiText.Pick("Not configured","غير مهيأ"))</strong></div>}</div>
+    <div class="pos-panel-heading"><h2 id="pos-items-title">@UiText.Pick("Invoice Items","أصناف الفاتورة") <span id="sale-count" class="pos-count">0</span></h2>@if(!simpleCounter){<div class="pos-invoice-number"><span>@UiText.Pick("Expected invoice:","الفاتورة المتوقعة:")</span> <strong id="pos-current-invoice-number" dir="ltr">@(ViewData["NextInvoiceNumber"]??UiText.Pick("Not configured","غير مهيأ"))</strong></div>}</div>
     <div class="pos-cart-scroll @(Model.CanDiscount?"with-discount":"") @(Model.Taxes.Count>0?"with-tax":"")">
     <div class="pos-cart-head" aria-hidden="true">
         <span>@UiText.Pick("Product","الصنف")</span><span>@UiText.Pick("Qty","الكمية")</span><span>@UiText.Pick("Rate","السعر")</span>

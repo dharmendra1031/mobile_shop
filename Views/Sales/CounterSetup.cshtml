@@ -1,0 +1,28 @@
+@model IReadOnlyList<PosTerminal>
+@inject Garage_spare_parts.Data.AccessControl Access
+@{
+    ViewData["Title"]=UiText.Pick("Choose your billing counter","اختر نقطة البيع");
+    var draftId=ViewData["DraftId"] as int?;
+}
+<h1>@ViewData["Title"]</h1>
+@if(TempData["CounterSetupError"] is string error){<p class="validation" role="alert">@error</p>}
+@if(Model.Count==0)
+{
+    <p>@UiText.Pick("No active billing counter for this branch. Ask an administrator to add one.","لا توجد نقطة بيع نشطة لهذا الفرع. اطلب من المسؤول إضافة واحدة.")</p>
+    @if(await Access.CanAsync("Settings","Settings")){<a class="button secondary" asp-controller="Operations" asp-action="Index" asp-fragment="ops-counters">@UiText.Pick("Billing counter settings","إعدادات نقاط البيع")</a>}
+}
+else
+{
+    <form asp-action="CounterSetup" method="post" class="form-panel" data-enter-next>
+        <p>@UiText.Pick("Choose once for this session. The sales screen will use this counter.","اختر مرة واحدة لهذه الجلسة. ستستخدم شاشة المبيعات نقطة البيع هذه.")</p>
+        <input type="hidden" name="draftId" value="@draftId">
+        <div class="field">
+            <label for="counter-setup-id">@UiText.Pick("Billing counter","نقطة البيع")</label>
+            <select id="counter-setup-id" name="terminalId" required>
+                <option value="">@UiText.Get("Select")</option>
+                @foreach(var counter in Model){<option value="@counter.Id">@counter.Code — @counter.Name</option>}
+            </select>
+        </div>
+        <div class="form-actions"><button type="submit" class="button primary">@UiText.Pick("Use counter","استخدم نقطة البيع")</button></div>
+    </form>
+}

@@ -7,7 +7,8 @@
     const results=document.getElementById("pos-invoice-results"),message=document.getElementById("pos-invoice-message");
     const form=document.getElementById("sales-form"),catalog=document.getElementById("sale-catalog");
     const slots=["customer","lines","summary"].map(name=>({name,node:document.getElementById("pos-historical-"+name)}));
-    const number=form.querySelector(".pos-invoice-number strong"),count=document.getElementById("sale-count");
+    const number=document.getElementById("pos-current-invoice-number"),count=document.getElementById("sale-count");
+    if(!form||!number||!count||!open)return;
     let request,sequence=0,page=1,lastQuery="",previousNumber="",previousCount="";
     let hidden=new Map(), priorCatalogInert=false;
     function hide(node){if(!node||hidden.has(node))return;hidden.set(node,{hidden:node.hidden,inert:node.inert});node.hidden=true;node.inert=true;}
@@ -37,7 +38,7 @@
         if(catalog)catalog.inert=priorCatalogInert;
         delete form.dataset.historyBound;
         form.dispatchEvent(new Event("input",{bubbles:true}));
-        quick?.focus();
+        (quick||open).focus();
     }
     slots[0].node?.addEventListener("click",e=>{
         if(e.target.closest("[data-history-resume]"))resume();

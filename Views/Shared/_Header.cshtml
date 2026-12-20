@@ -15,6 +15,10 @@
         <a class="button secondary" asp-controller="Masters" asp-action="Index">@UiText.Pick("Back to Master","العودة إلى البيانات الأساسية")</a>
     }
     <div class="topbar-account">
+        @if(ViewData["PosPreviousInvoices"] is true)
+        {
+            <button class="button secondary" id="pos-find-invoice" type="button" aria-haspopup="dialog" aria-controls="pos-invoice-dialog">@UiText.Pick("Previous Invoices","الفواتير السابقة")</button>
+        }
         <partial name="_LanguageChooser" />
         @if (User.Identity?.IsAuthenticated == true)
         {

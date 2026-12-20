@@ -59,6 +59,13 @@ async function run(source) {
             eq(s.els["pos-product-search-dialog"].open,true);eq(s.catalogRequests,1);
             eq(s.select.value,"");eq(s.focus.at(-1),"product-search");
         },
+        "Counter without setup cannot post, while an assigned counter can":async()=>{
+            const s=setup(false,false,"",false,false,true);
+            s.form.dataset.counterReady="false";s.scan.value="111";s.enter();
+            s.complete(0,true,"8.000","5.000");await s.flush();
+            s.tender.value="5.000";s.sync();eq(s.submit.disabled,true);
+            s.form.dataset.counterReady="true";s.sync();eq(s.submit.disabled,false);
+        },
         "Counter passes both item filters to the catalogue without changing barcode scanning":async()=>{
             const s=setup(false,false,"",false,false,true);
             s.els["pos-filter-brand"].value="5";s.els["pos-filter-category"].value="14";

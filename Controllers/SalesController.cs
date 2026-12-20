@@ -110,11 +110,34 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         }
         else if(draftId.HasValue)return BadRequest();
         var editor=await Editor(input,ct);
-        var remembered=HttpContext.Session.GetInt32("PosTerminalId");
-        if(input.TerminalId<=0 && remembered.HasValue && editor.Terminals.Any(t=>t.Id==remembered.Value)) input.TerminalId=remembered.Value;
-        else if(editor.Terminals.Count==1) input.TerminalId=editor.Terminals[0].Id;
+        if(!editor.Terminals.Any(t=>t.Id==input.TerminalId))
+        {
+            var remembered=HttpContext.Session.GetInt32("PosTerminalId");
+            input.TerminalId=editor.Terminals.FirstOrDefault(t=>t.Id==remembered)?.Id
+                ??(editor.Terminals.Count==1?editor.Terminals[0].Id:0);
+        }
         return View(editor);
     }
+    [HttpGet]
+    public async Task<IActionResult> CounterSetup(int? draftId,CancellationToken ct)
+    {
+        ViewData["DraftId"]=draftId;
+        return View(await ActiveTerminals(ct));
+    }
+    [HttpPost]
+    public async Task<IActionResult> CounterSetup(int terminalId,int? draftId,CancellationToken ct)
+    {
+        if(!ModelState.IsValid || terminalId<=0 || !await db.PosTerminals.AsNoTracking().AnyAsync(t=>t.Id==terminalId && t.BranchId==BranchId && t.Active,ct))
+        {
+            TempData["CounterSetupError"]=UiText.Pick("Select an active counter for this branch.","اختر نقطة بيع نشطة لهذا الفرع.");
+            return RedirectToAction(nameof(CounterSetup),new{draftId});
+        }
+        HttpContext.Session.SetInt32("PosTerminalId",terminalId);
+        return RedirectToAction(nameof(Create),new{draftId});
+    }
+    private Task<List<PosTerminal>> ActiveTerminals(CancellationToken ct)=>db.PosTerminals.AsNoTracking()
+        .Where(t=>t.BranchId==BranchId && t.Active).OrderBy(t=>t.Code).Take(100).ToListAsync(ct);
+
     [HttpPost]
     public async Task<IActionResult> Create(SaleInput input,bool print,CancellationToken ct,[FromQuery] string? mode=null,bool saveDraft=false)
     {
@@ -752,7 +775,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         if(input.CorrectsInvoiceId.HasValue && ViewData["CorrectionNumber"] is null) ViewData["CorrectionNumber"]=await Invoices().Where(x=>x.Id==input.CorrectsInvoiceId.Value).Select(x=>x.Number).SingleOrDefaultAsync(ct);
         var series=await db.DocumentSeries.AsNoTracking().SingleOrDefaultAsync(x=>x.BranchId==BranchId && x.Kind==DocumentKind.Invoice,ct);
         ViewData["NextInvoiceNumber"]=series==null?null:series.Prefix+series.NextNumber.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(series.Digits,'0');
-        var terminal=await db.PosTerminals.AsNoTracking().Where(x=>x.BranchId==BranchId && x.Active).OrderBy(x=>x.Code).Take(100).ToListAsync(ct);
+        var terminal=await ActiveTerminals(ct);
         var lookups=await db.Lookups.AsNoTracking().Where(x=>x.Active && ((x.Kind==LookupKind.PaymentType && x.Code!="CREDIT") ||
             (settings.Vat && x.Kind==LookupKind.Tax && x.Rate!=null))).OrderBy(x=>x.Code).Take(200).ToListAsync(ct);
         var preferences=await db.GeneralPreferences.AsNoTracking().Where(x=>x.BranchId==BranchId)
