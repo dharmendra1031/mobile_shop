@@ -137,11 +137,12 @@
                       <Style>
                         <Border>
                           <Color>#64748B</Color>
-                          <Style>None</Style>
+                          <Style>Solid</Style>
                           <Width>0.65pt</Width>
                         </Border>
                         <BackgroundColor>#D9D9D9</BackgroundColor>
                         <Direction>=Parameters!Direction.Value</Direction>
+                        <VerticalAlign>Middle</VerticalAlign>
                         <PaddingLeft>2pt</PaddingLeft>
                         <PaddingRight>2pt</PaddingRight>
                         <PaddingTop>2pt</PaddingTop>
@@ -167,18 +168,19 @@
                             </TextRun>
                           </TextRuns>
                           <Style>
-                            <TextAlign>=IIF(Parameters!Direction.Value = "RTL", "Right", "Left")</TextAlign>
+                            <TextAlign>Center</TextAlign>
                           </Style>
                         </Paragraph>
                       </Paragraphs>
                       <Style>
                         <Border>
                           <Color>#64748B</Color>
-                          <Style>None</Style>
+                          <Style>Solid</Style>
                           <Width>0.65pt</Width>
                         </Border>
                         <BackgroundColor>#D9D9D9</BackgroundColor>
                         <Direction>=Parameters!Direction.Value</Direction>
+                        <VerticalAlign>Middle</VerticalAlign>
                         <PaddingLeft>2pt</PaddingLeft>
                         <PaddingRight>2pt</PaddingRight>
                         <PaddingTop>2pt</PaddingTop>
@@ -204,18 +206,19 @@
                             </TextRun>
                           </TextRuns>
                           <Style>
-                            <TextAlign>=IIF(Parameters!Direction.Value = "RTL", "Right", "Left")</TextAlign>
+                            <TextAlign>Center</TextAlign>
                           </Style>
                         </Paragraph>
                       </Paragraphs>
                       <Style>
                         <Border>
                           <Color>#64748B</Color>
-                          <Style>None</Style>
+                          <Style>Solid</Style>
                           <Width>0.65pt</Width>
                         </Border>
                         <BackgroundColor>#D9D9D9</BackgroundColor>
                         <Direction>=Parameters!Direction.Value</Direction>
+                        <VerticalAlign>Middle</VerticalAlign>
                         <PaddingLeft>2pt</PaddingLeft>
                         <PaddingRight>2pt</PaddingRight>
                         <PaddingTop>2pt</PaddingTop>
@@ -241,18 +244,19 @@
                             </TextRun>
                           </TextRuns>
                           <Style>
-                            <TextAlign>Right</TextAlign>
+                            <TextAlign>Center</TextAlign>
                           </Style>
                         </Paragraph>
                       </Paragraphs>
                       <Style>
                         <Border>
                           <Color>#64748B</Color>
-                          <Style>None</Style>
+                          <Style>Solid</Style>
                           <Width>0.65pt</Width>
                         </Border>
                         <BackgroundColor>#D9D9D9</BackgroundColor>
                         <Direction>=Parameters!Direction.Value</Direction>
+                        <VerticalAlign>Middle</VerticalAlign>
                         <PaddingLeft>2pt</PaddingLeft>
                         <PaddingRight>2pt</PaddingRight>
                         <PaddingTop>2pt</PaddingTop>
@@ -278,18 +282,19 @@
                             </TextRun>
                           </TextRuns>
                           <Style>
-                            <TextAlign>Right</TextAlign>
+                            <TextAlign>Center</TextAlign>
                           </Style>
                         </Paragraph>
                       </Paragraphs>
                       <Style>
                         <Border>
                           <Color>#64748B</Color>
-                          <Style>None</Style>
+                          <Style>Solid</Style>
                           <Width>0.65pt</Width>
                         </Border>
                         <BackgroundColor>#D9D9D9</BackgroundColor>
                         <Direction>=Parameters!Direction.Value</Direction>
+                        <VerticalAlign>Middle</VerticalAlign>
                         <PaddingLeft>2pt</PaddingLeft>
                         <PaddingRight>2pt</PaddingRight>
                         <PaddingTop>2pt</PaddingTop>
@@ -327,10 +332,11 @@
                         <BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F3F5F7", "#FFFFFF")</BackgroundColor>
                         <Border>
                           <Color>#64748B</Color>
-                          <Style>None</Style>
+                          <Style>Solid</Style>
                           <Width>0.65pt</Width>
                         </Border>
                         <Direction>LTR</Direction>
+                        <VerticalAlign>Middle</VerticalAlign>
                         <PaddingLeft>2pt</PaddingLeft>
                         <PaddingRight>2pt</PaddingRight>
                         <PaddingTop>2pt</PaddingTop>
@@ -355,7 +361,7 @@
                             </TextRun>
                           </TextRuns>
                           <Style>
-                            <TextAlign>=IIF(Parameters!Direction.Value = "RTL", "Right", "Left")</TextAlign>
+                            <TextAlign>Center</TextAlign>
                           </Style>
                         </Paragraph>
                       </Paragraphs>
@@ -363,10 +369,11 @@
                         <BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F3F5F7", "#FFFFFF")</BackgroundColor>
                         <Border>
                           <Color>#64748B</Color>
-                          <Style>None</Style>
+                          <Style>Solid</Style>
                           <Width>0.65pt</Width>
                         </Border>
                         <Direction>=Parameters!Direction.Value</Direction>
+                        <VerticalAlign>Middle</VerticalAlign>
                         <PaddingLeft>2pt</PaddingLeft>
                         <PaddingRight>2pt</PaddingRight>
                         <PaddingTop>2pt</PaddingTop>
@@ -391,7 +398,7 @@
                             </TextRun>
                           </TextRuns>
                           <Style>
-                            <TextAlign>=IIF(Parameters!Direction.Value = "RTL", "Right", "Left")</TextAlign>
+                            <TextAlign>Center</TextAlign>
                           </Style>
                         </Paragraph>
                       </Paragraphs>
@@ -399,10 +406,11 @@
                         <BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F3F5F7", "#FFFFFF")</BackgroundColor>
                         <Border>
                           <Color>#64748B</Color>
-                          <Style>None</Style>
+                          <Style>Solid</Style>
                           <Width>0.65pt</Width>
                         </Border>
                         <Direction>=Parameters!Direction.Value</Direction>
+                        <VerticalAlign>Middle</VerticalAlign>
                         <PaddingLeft>2pt</PaddingLeft>
                         <PaddingRight>2pt</PaddingRight>
                         <PaddingTop>2pt</PaddingTop>
@@ -427,7 +435,7 @@
                             </TextRun>
                           </TextRuns>
                           <Style>
-                            <TextAlign>Right</TextAlign>
+                            <TextAlign>Center</TextAlign>
                           </Style>
                         </Paragraph>
                       </Paragraphs>
@@ -435,10 +443,11 @@
                         <BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F3F5F7", "#FFFFFF")</BackgroundColor>
                         <Border>
                           <Color>#64748B</Color>
-                          <Style>None</Style>
+                          <Style>Solid</Style>
                           <Width>0.65pt</Width>
                         </Border>
                         <Direction>LTR</Direction>
+                        <VerticalAlign>Middle</VerticalAlign>
                         <PaddingLeft>2pt</PaddingLeft>
                         <PaddingRight>2pt</PaddingRight>
                         <PaddingTop>2pt</PaddingTop>
@@ -463,7 +472,7 @@
                             </TextRun>
                           </TextRuns>
                           <Style>
-                            <TextAlign>Right</TextAlign>
+                            <TextAlign>Center</TextAlign>
                           </Style>
                         </Paragraph>
                       </Paragraphs>
@@ -471,10 +480,11 @@
                         <BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F3F5F7", "#FFFFFF")</BackgroundColor>
                         <Border>
                           <Color>#64748B</Color>
-                          <Style>None</Style>
+                          <Style>Solid</Style>
                           <Width>0.65pt</Width>
                         </Border>
                         <Direction>LTR</Direction>
+                        <VerticalAlign>Middle</VerticalAlign>
                         <PaddingLeft>2pt</PaddingLeft>
                         <PaddingRight>2pt</PaddingRight>
                         <PaddingTop>2pt</PaddingTop>
@@ -505,7 +515,7 @@
                             </TextRun>
                           </TextRuns>
                           <Style>
-                            <TextAlign>General</TextAlign>
+                            <TextAlign>Center</TextAlign>
                           </Style>
                         </Paragraph>
                       </Paragraphs>
@@ -513,10 +523,11 @@
                         <BackgroundColor>#D9D9D9</BackgroundColor>
                         <Border>
                           <Color>#64748B</Color>
-                          <Style>None</Style>
+                          <Style>Solid</Style>
                           <Width>0.65pt</Width>
                         </Border>
                         <Direction>LTR</Direction>
+                        <VerticalAlign>Middle</VerticalAlign>
                         <PaddingLeft>2pt</PaddingLeft>
                         <PaddingRight>2pt</PaddingRight>
                         <PaddingTop>2pt</PaddingTop>
@@ -542,7 +553,7 @@
                             </TextRun>
                           </TextRuns>
                           <Style>
-                            <TextAlign>General</TextAlign>
+                            <TextAlign>Center</TextAlign>
                           </Style>
                         </Paragraph>
                       </Paragraphs>
@@ -550,10 +561,11 @@
                         <BackgroundColor>#D9D9D9</BackgroundColor>
                         <Border>
                           <Color>#64748B</Color>
-                          <Style>None</Style>
+                          <Style>Solid</Style>
                           <Width>0.65pt</Width>
                         </Border>
                         <Direction>=Parameters!Direction.Value</Direction>
+                        <VerticalAlign>Middle</VerticalAlign>
                         <PaddingLeft>2pt</PaddingLeft>
                         <PaddingRight>2pt</PaddingRight>
                         <PaddingTop>2pt</PaddingTop>
@@ -587,10 +599,11 @@
                         <BackgroundColor>#D9D9D9</BackgroundColor>
                         <Border>
                           <Color>#64748B</Color>
-                          <Style>None</Style>
+                          <Style>Solid</Style>
                           <Width>0.65pt</Width>
                         </Border>
                         <Direction>=Parameters!Direction.Value</Direction>
+                        <VerticalAlign>Middle</VerticalAlign>
                         <PaddingLeft>2pt</PaddingLeft>
                         <PaddingRight>2pt</PaddingRight>
                         <PaddingTop>2pt</PaddingTop>
@@ -616,7 +629,7 @@
                             </TextRun>
                           </TextRuns>
                           <Style>
-                            <TextAlign>Right</TextAlign>
+                            <TextAlign>Center</TextAlign>
                           </Style>
                         </Paragraph>
                       </Paragraphs>
@@ -624,10 +637,11 @@
                         <BackgroundColor>#D9D9D9</BackgroundColor>
                         <Border>
                           <Color>#64748B</Color>
-                          <Style>None</Style>
+                          <Style>Solid</Style>
                           <Width>0.65pt</Width>
                         </Border>
                         <Direction>LTR</Direction>
+                        <VerticalAlign>Middle</VerticalAlign>
                         <PaddingLeft>2pt</PaddingLeft>
                         <PaddingRight>2pt</PaddingRight>
                         <PaddingTop>2pt</PaddingTop>
@@ -653,7 +667,7 @@
                             </TextRun>
                           </TextRuns>
                           <Style>
-                            <TextAlign>Right</TextAlign>
+                            <TextAlign>Center</TextAlign>
                           </Style>
                         </Paragraph>
                       </Paragraphs>
@@ -661,10 +675,11 @@
                         <BackgroundColor>#D9D9D9</BackgroundColor>
                         <Border>
                           <Color>#64748B</Color>
-                          <Style>None</Style>
+                          <Style>Solid</Style>
                           <Width>0.65pt</Width>
                         </Border>
                         <Direction>LTR</Direction>
+                        <VerticalAlign>Middle</VerticalAlign>
                         <PaddingLeft>2pt</PaddingLeft>
                         <PaddingRight>2pt</PaddingRight>
                         <PaddingTop>2pt</PaddingTop>
