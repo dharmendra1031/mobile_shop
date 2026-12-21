@@ -9,7 +9,7 @@ public static class OperationalDocumentPdf
 {
     private static string T(string en,string ar)=>UiText.Pick(en,ar);
     private static string A(string en,string ar,decimal amount)=>T(en,ar)+": "+amount.ToString("N3")+" KD";
-    private static string[] MoneyHeaders(string fourth,string fifth)=>[T("SKU","رمز الصنف"),T("Product","الصنف"),T("Unit","الوحدة"),T("Quantity","الكمية"),fourth,fifth,T("Total (KD)","الإجمالي (د.ك)")];
+    private static string[] MoneyHeaders(string fourth,string fifth)=>[T("SKU","رمز الصنف"),T("Part Number","رقم القطعة"),T("Unit","الوحدة"),T("Quantity","الكمية"),fourth,fifth,T("Total (KD)","الإجمالي (د.ك)")];
 
     public static async Task<FileContentResult> ExportAsync(AppDbContext db,int branchId,int? userId,string user,string type,int id,
         Func<CompanyProfile?,Branch,string,byte[]> render,CancellationToken ct)
@@ -29,7 +29,7 @@ public static class OperationalDocumentPdf
 
     public static byte[] Receipt(ReceiptRow r,IReadOnlyList<ReceiptLineRow> lines,CompanyProfile? company,Branch branch,string user)
     {
-        string[] headers=[T("SKU","رمز الصنف"),T("Product","الصنف"),UiText.Get("Unit"),T("Received","المستلم"),T("Stock in","وارد المخزون"),T("Without stock","بدون مخزون")];
+        string[] headers=[T("SKU","رمز الصنف"),T("Part Number","رقم القطعة"),UiText.Get("Unit"),T("Received","المستلم"),T("Stock in","وارد المخزون"),T("Without stock","بدون مخزون")];
         return SupplierStatementPdf.RenderTable(T("Goods receipt","سند استلام")+" — "+r.Number,
             r.PostedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")+" | "+r.SupplierName+" | "+r.OrderNumber,
             T("Items","الأصناف")+": "+lines.Count,

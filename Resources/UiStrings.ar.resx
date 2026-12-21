@@ -80,7 +80,7 @@
   <data name="Payment types" xml:space="preserve"><value>طرق الدفع</value></data>
   <data name="Phone" xml:space="preserve"><value>الهاتف</value></data>
   <data name="Product categories" xml:space="preserve"><value>فئات المنتجات</value></data>
-  <data name="Product name" xml:space="preserve"><value>اسم المنتج</value></data>
+  <data name="Product name" xml:space="preserve"><value>رقم القطعة</value></data>
   <data name="Product subcategories" xml:space="preserve"><value>الفئات الفرعية للمنتجات</value></data>
   <data name="Products" xml:space="preserve"><value>المنتجات</value></data>
   <data name="Purchase price (KD)" xml:space="preserve"><value>سعر الشراء (د.ك)</value></data>
@@ -322,7 +322,7 @@
   <data name="Payment type" xml:space="preserve"><value>طريقة الدفع</value></data>
   <data name="Post" xml:space="preserve"><value>ترحيل</value></data>
   <data name="Print" xml:space="preserve"><value>طباعة</value></data>
-  <data name="Product" xml:space="preserve"><value>الصنف</value></data>
+  <data name="Product" xml:space="preserve"><value>رقم القطعة</value></data>
   <data name="Quantity" xml:space="preserve"><value>الكمية</value></data>
   <data name="Receive" xml:space="preserve"><value>استلام</value></data>
   <data name="Report" xml:space="preserve"><value>التقرير</value></data>

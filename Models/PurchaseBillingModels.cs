@@ -150,7 +150,7 @@ public sealed record SupplierActivityPage(string Kind,int? SupplierId,DateOnly F
         ?UiText.Pick("Physical stock receipts and full and partial stock returns on their posting dates. Includes uninvoiced GRNs; excludes non-stock receipts. Quantities are not added across units; no inventory valuation.","استلامات المخزون ومرتجعاته الكاملة حسب تاريخ الترحيل. يشمل الاستلام غير المفوتر دون الاستلام غير المخزني. لا تجمع كميات الوحدات المختلفة؛ ليس تقييماً للمخزون.")
         :UiText.Pick("Posted transactions only, by Kuwait posting date. Includes recorded opening balances, advances and adjustments.","المعاملات المرحلة فقط حسب تاريخ الترحيل في الكويت. يشمل الأرصدة الافتتاحية والسلف والتسويات المسجلة.");
     public string[] Headers=>Stock
-        ?[UiText.Get("Code"),UiText.Pick("Product","الصنف"),UiText.Pick("Unit","الوحدة"),UiText.Pick("Received qty","الكمية المستلمة"),UiText.Pick("Returned qty","الكمية المرتجعة"),UiText.Pick("Net qty","صافي الكمية")]
+        ?[UiText.Get("Code"),UiText.Pick("Part Number","رقم القطعة"),UiText.Pick("Unit","الوحدة"),UiText.Pick("Received qty","الكمية المستلمة"),UiText.Pick("Returned qty","الكمية المرتجعة"),UiText.Pick("Net qty","صافي الكمية")]
         :[UiText.Get("Code"),UiText.Get("Supplier"),UiText.Pick("Opening posted (KD)","الرصيد السابق (د.ك)"),UiText.Pick("Debit (KD)","مدين (د.ك)"),UiText.Pick("Credit (KD)","دائن (د.ك)"),UiText.Pick("Closing posted (KD)","الرصيد الختامي (د.ك)")];
     public string Totals(string label)=>Stock
         ?UiText.Pick("Product / unit quantities only","الكميات حسب الصنف والوحدة فقط")

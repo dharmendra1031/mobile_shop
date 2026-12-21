@@ -56,7 +56,7 @@ internal static class PurchaseDocumentPdf
             new("SerialLabel",T("Sr.","م")),
             new("SkuLabel",T("SKU","رمز الصنف")),
             new("BarcodeLabel",T("Barcode*","الباركود*")),
-            new("ProductLabel",T("Product","الصنف")),
+            new("ProductLabel",T("Part Number","رقم القطعة")),
             new("UnitLabel",T("Unit","الوحدة")),
             new("QuantityLabel",T("Qty","الكمية")),
             new("RateLabel",T("Rate (KD)","السعر (د.ك)")),

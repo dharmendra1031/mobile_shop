@@ -4,7 +4,7 @@
 <section class="form-panel">
     <partial name="_Filters" model="Model.Pager" />
     <div class="table-scroll"><table class="data-table">
-        <thead><tr><th>@UiText.Pick("SKU / item code","رمز الصنف")</th><th>@UiText.Pick("Product name","اسم الصنف")</th><th>@UiText.Get("Unit")</th><th>@UiText.Pick("Available quantity","الكمية المتاحة")</th><th>@UiText.Pick("Minimum stock","الحد الأدنى للمخزون")</th><th>@UiText.Pick("Maximum stock","الحد الأقصى للمخزون")</th><th>@UiText.Get("Status")</th></tr></thead>
+        <thead><tr><th>@UiText.Pick("SKU / item code","رمز الصنف")</th><th>@UiText.Pick("Part Number","رقم القطعة")</th><th>@UiText.Get("Unit")</th><th>@UiText.Pick("Available quantity","الكمية المتاحة")</th><th>@UiText.Pick("Minimum stock","الحد الأدنى للمخزون")</th><th>@UiText.Pick("Maximum stock","الحد الأقصى للمخزون")</th><th>@UiText.Get("Status")</th></tr></thead>
         <tbody>
         @foreach(var row in Model.Rows){
             <tr><td>@row.Code</td><td>@row.Name</td><td>@row.Unit</td><td>@row.Quantity.ToString("N3")</td><td>@row.MinimumStock.ToString("N3")</td><td>@(row.MaximumStock?.ToString("N3"))</td><td>@(row.Quantity<=0 ? UiText.Pick("Out of stock","نفد المخزون") : row.Quantity<=row.MinimumStock ? UiText.Pick("Low stock","مخزون منخفض") : UiText.Pick("Available","متاح"))</td></tr>

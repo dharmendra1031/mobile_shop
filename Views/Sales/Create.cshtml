@@ -99,7 +99,7 @@
         <div class="pos-catalog-toolbar">
             <input id="sale-catalog-search" data-direct-search="@(simpleCounter?"yes":"no")" type="search" data-enter-native maxlength="150" autocomplete="off" autofocus="@(!customerMode)"
                 aria-label="@((barcodeMode || simpleCounter)?UiText.Pick("Scan barcode","مسح الباركود"):UiText.Pick("Search products","بحث الأصناف"))"
-                placeholder="@(simpleCounter?UiText.Pick("Scan barcode or enter Part No.","امسح الباركود أو أدخل رقم القطعة"):barcodeMode?UiText.Pick("Scan barcode and press Enter","امسح الباركود واضغط إدخال"):UiText.Pick("Search name, brand, model, Ah, barcode or OEM","بحث بالاسم أو العلامة أو الطراز أو السعة أو الباركود أو رقم القطعة"))">
+                placeholder="@(simpleCounter?UiText.Pick("Scan barcode or enter Part No.","امسح الباركود أو أدخل رقم القطعة"):barcodeMode?UiText.Pick("Scan barcode and press Enter","امسح الباركود واضغط إدخال"):UiText.Pick("Search Part Number, brand, model, Ah, barcode or OEM","بحث برقم القطعة أو العلامة أو الطراز أو السعة أو الباركود أو رقم المصنع"))">
             <button type="button" class="button secondary pos-icon-btn" id="sale-catalog-retry" aria-label="@UiText.Pick("Search","بحث")" title="@UiText.Pick("Search","بحث")">⌕</button>
             @if(simpleCounter)
             {

@@ -1,6 +1,6 @@
 @model IReadOnlyList<StockMovementRow>
 @{ var running = ViewData["StockRunning"] is true; var branch = ViewData["StockBranch"] as int?; var adjustment = ViewData["StockAdjustment"] is true; var voucherBalances = ViewData["StockVoucherBalances"] is true; }
-<div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Pick("Voucher no.","رقم السند")</th><th>@UiText.Pick("Date & time","التاريخ والوقت")</th><th>@UiText.Pick("Voucher type","نوع السند")</th><th>@UiText.Pick("SKU / item code","رمز الصنف")</th><th>@UiText.Pick("Product name","اسم الصنف")</th><th>@UiText.Get("Unit")</th>@if(voucherBalances){<th>@UiText.Pick("Before qty","الكمية قبل")</th>}
+<div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Pick("Voucher no.","رقم السند")</th><th>@UiText.Pick("Date & time","التاريخ والوقت")</th><th>@UiText.Pick("Voucher type","نوع السند")</th><th>@UiText.Pick("SKU / item code","رمز الصنف")</th><th>@UiText.Pick("Part Number","رقم القطعة")</th><th>@UiText.Get("Unit")</th>@if(voucherBalances){<th>@UiText.Pick("Before qty","الكمية قبل")</th>}
 @if(adjustment){<th>@UiText.Pick("Adjustment qty","كمية التسوية")</th>}else{<th>@UiText.Pick("Quantity in","كمية الوارد")</th><th>@UiText.Pick("Quantity out","كمية الصادر")</th>}
 @if(voucherBalances){<th>@UiText.Pick("After qty","الكمية بعد")</th>}else if(running){<th>@UiText.Pick("Running balance","الرصيد الجاري")</th>}</tr></thead><tbody>
 @foreach(var row in Model){

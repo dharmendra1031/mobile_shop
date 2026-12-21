@@ -17,7 +17,7 @@ public static class PartOneReportsPdf
         if(p.HasNext || p.Rows.Count>1000) throw new ArgumentException("Complete movement report required.");
         return SupplierStatementPdf.RenderTable(p.Title,ReportPeriod.Range(p.From,p.To)+" | "+(p.Unit.Length==0?UiText.Get("All"):p.Unit),
             UiText.Pick("Product / unit groups","مجموعات الصنف / الوحدة")+": "+p.Rows.Count,p.Scope,
-            [UiText.Pick("SKU","رمز الصنف"),UiText.Pick("Product","الصنف"),UiText.Get("Unit"),UiText.Pick("Sold qty","الكمية المباعة"),UiText.Pick("Returned qty","الكمية المرتجعة"),UiText.Pick("Net qty","صافي الكمية")],
+            [UiText.Pick("SKU","رمز الصنف"),UiText.Pick("Part Number","رقم القطعة"),UiText.Get("Unit"),UiText.Pick("Sold qty","الكمية المباعة"),UiText.Pick("Returned qty","الكمية المرتجعة"),UiText.Pick("Net qty","صافي الكمية")],
             p.Rows.Select(r=>new object[]{r.Code,r.Name,r.UnitCode,r.Sold,r.Returned,r.Net}),company,branch,user);
     }
 }

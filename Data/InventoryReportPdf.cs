@@ -15,7 +15,7 @@ public static class InventoryReportPdf
             "over"=>UiText.Pick("Above maximum stock report","تقرير المخزون فوق الحد الأقصى"),
             _=>UiText.Pick("Current stock report","تقرير المخزون الحالي")
         };
-        string[] headers=[UiText.Pick("SKU","رمز الصنف"),UiText.Pick("Product name","اسم الصنف"),UiText.Get("Unit"),
+        string[] headers=[UiText.Pick("SKU","رمز الصنف"),UiText.Pick("Part Number","رقم القطعة"),UiText.Get("Unit"),
             UiText.Pick("Available qty","الكمية المتاحة"),UiText.Pick("Minimum","الحد الأدنى"),UiText.Pick("Maximum","الحد الأقصى")];
         // Existing fractional piece records remain visible rather than silently rounded.
         static string Qty(decimal? value,string unit)=>value.HasValue
@@ -43,7 +43,7 @@ public static class InventoryReportPdf
     public static byte[] Ledger(IReadOnlyList<StockMovementRow> rows,string search,string? product,DateOnly? from,DateOnly? to,StockKind? kind,CompanyProfile? company,Branch branch,string printedBy,StockLedgerSummary? summary=null)
     {
         if(rows.Count>1000) throw new ArgumentException("A bounded complete report is required.");
-        string[] headers=[UiText.Pick("Posted date / time","تاريخ ووقت الترحيل"),UiText.Pick("Voucher","السند"),UiText.Get("Type"),UiText.Pick("SKU","رمز الصنف"),UiText.Pick("Product","الصنف"),UiText.Get("Unit"),
+        string[] headers=[UiText.Pick("Posted date / time","تاريخ ووقت الترحيل"),UiText.Pick("Voucher","السند"),UiText.Get("Type"),UiText.Pick("SKU","رمز الصنف"),UiText.Pick("Part Number","رقم القطعة"),UiText.Get("Unit"),
             UiText.Pick("Quantity in","كمية الوارد"),UiText.Pick("Quantity out","كمية الصادر"),UiText.Pick("Running balance","الرصيد الجاري")];
         var all=UiText.Get("All");
         var period=ReportPeriod.Range(from,to)+" | "+(kind.HasValue?StockText.Name(kind.Value):all)
