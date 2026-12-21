@@ -101,22 +101,38 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
             ModelState.AddModelError("",UiText.Pick("Check dates, supplier and unique product lines with three-decimal amounts.","تحقق من التواريخ والمورد والأصناف دون تكرار والمبالغ بثلاث منازل عشرية."));
     }
 
-    private IActionResult DirectForm(PurchaseInput input)
+    private async Task<IActionResult> DirectForm(PurchaseInput input,CancellationToken ct)
     {
+        var storeId=input.DirectStoreId??BranchId;
+        if(!await access.CanUseBranchAsync(storeId))return Forbid();
+        input.DirectStoreId=storeId;
+        var arabic=UiText.Arabic;
+        var store=await db.Branches.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==storeId && x.Active,ct);
+        if(store==null)return Forbid();
+        var supplier=await db.Suppliers.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==input.SupplierId && x.Active,ct);
         ViewData["DirectPurchase"]=true;
+        ViewData["DirectStoreCode"]=store.Code;
+        ViewData["DirectStoreName"]=arabic && !string.IsNullOrEmpty(store.ArabicName)?store.ArabicName:store.Name;
+        ViewData["DirectSupplierCode"]=supplier?.Code;
+        ViewData["DirectSupplierName"]=supplier==null?null:arabic && !string.IsNullOrEmpty(supplier.ArabicName)?supplier.ArabicName:supplier.Name;
+        ViewData["DirectSupplierMobile"]=supplier?.Mobile;
+        if(supplier==null)input.SupplierId=0;
         return View("Edit",input);
     }
 
     [HttpGet]
-    public IActionResult Direct()=>DirectForm(new PurchaseInput {
-        Kind=PurchaseKind.Order,Token=Guid.NewGuid(),DocumentDate=DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3))
-    });
+    public Task<IActionResult> Direct(CancellationToken ct)=>DirectForm(new PurchaseInput {
+        Kind=PurchaseKind.Order,Token=Guid.NewGuid(),DocumentDate=DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3)),DirectStoreId=BranchId
+    },ct);
 
     [HttpPost,ValidateAntiForgeryToken]
     public async Task<IActionResult> Direct(PurchaseInput input,CancellationToken ct)
     {
         if(input.Id!=0 || input.Kind!=PurchaseKind.Order || input.Lines.Count>100 || input.Version!=null)
             return BadRequest();
+        var storeId=input.DirectStoreId??BranchId;
+        if(!await access.CanUseBranchAsync(storeId))return Forbid();
+        input.DirectStoreId=storeId; // explicit target; never change workspace/POS session
         ValidatePurchase(input,null);
         var today=DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3));
         var reference=input.SupplierReference?.Trim()??"";
@@ -124,14 +140,14 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
         if(reference.Length==0 || input.DocumentDate>today || input.DirectDueDate<input.DocumentDate ||
             total<=0 || total!=decimal.Round(total,3))
             ModelState.AddModelError("",UiText.Pick("Check supplier invoice number, dates and total.","تحقق من رقم فاتورة المورد والتواريخ والإجمالي."));
-        if(!ModelState.IsValid) return DirectForm(input);
+        if(!ModelState.IsValid) return await DirectForm(input,ct);
         if(input.Lines.Any(x=>x.Rate<=0 || x.Discount>x.Quantity*x.Rate))
-            return Reject(UiText.Pick("Check purchase rates and discounts.","تحقق من أسعار الشراء والخصومات."));
+            return await Reject(UiText.Pick("Check purchase rates and discounts.","تحقق من أسعار الشراء والخصومات."));
 
-        IActionResult Reject(string message)
+        async Task<IActionResult> Reject(string message)
         {
             ModelState.AddModelError("",message);
-            return DirectForm(input);
+            return await DirectForm(input,ct);
         }
 
         var duplicate=UiText.Pick("Check purchase history. This invoice or request already exists.","راجع سجل المشتريات. الفاتورة أو الطلب موجود مسبقاً.");
@@ -150,36 +166,36 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
                 """,ct);
             if(await db.Database.SqlQuery<int>($"""
                 SELECT Id AS [Value] FROM dbo.PurchaseInvoices WITH (UPDLOCK,HOLDLOCK)
-                WHERE BranchId={BranchId} AND SupplierId={input.SupplierId} AND SupplierReference={reference}
-                """).AnyAsync(ct)) return Reject(duplicate);
+                WHERE BranchId={storeId} AND SupplierId={input.SupplierId} AND SupplierReference={reference}
+                """).AnyAsync(ct)) return await Reject(duplicate);
 
-            var orderId=await posting.SaveAsync(1,BranchId,userId,input,null,ct);
-            var order=await Documents().SingleAsync(x=>x.Id==orderId,ct);
+            var orderId=await posting.SaveAsync(1,storeId,userId,input,null,ct);
+            var order=await Documents(storeId:storeId).SingleAsync(x=>x.Id==orderId,ct);
             if(order.Status!=0 || order.Kind!=PurchaseKind.Order || order.SupplierId!=input.SupplierId ||
-                order.SupplierReference!=reference || order.DocumentDate!=input.DocumentDate) return Reject(duplicate);
-            if(order.Total!=total) return Reject(mismatch);
-            await posting.SaveAsync(2,BranchId,userId,new PurchaseInput {Id=orderId,DocumentDate=today},order.RowVersion,ct);
-            var rows=await OrderLines(orderId).ToListAsync(ct);
+                order.SupplierReference!=reference || order.DocumentDate!=input.DocumentDate) return await Reject(duplicate);
+            if(order.Total!=total) return await Reject(mismatch);
+            await posting.SaveAsync(2,storeId,userId,new PurchaseInput {Id=orderId,DocumentDate=today},order.RowVersion,ct);
+            var rows=await OrderLines(orderId,storeId).ToListAsync(ct);
             var quantities=input.Lines.ToDictionary(x=>x.ProductId,x=>x.Quantity);
             if(rows.Count!=quantities.Count || rows.Any(x=>x.Received!=0 ||
                 !quantities.TryGetValue(x.ProductId,out var qty) || x.Remaining!=qty ||
                 (string.Equals(x.UnitCode,"PCS",StringComparison.OrdinalIgnoreCase) && qty!=decimal.Truncate(qty))))
-                return Reject(UiText.Pick("Check quantities. PCS must be whole numbers.","تحقق من الكميات. عدد القطع يجب أن يكون صحيحاً."));
+                return await Reject(UiText.Pick("Check quantities. PCS must be whole numbers.","تحقق من الكميات. عدد القطع يجب أن يكون صحيحاً."));
 
-            var receiptId=await posting.ReceiveAsync(BranchId,userId,new ReceiptInput {
+            var receiptId=await posting.ReceiveAsync(storeId,userId,new ReceiptInput {
                 OrderId=orderId,Token=Guid.NewGuid(),SupplierReference=reference,
                 Lines=rows.Select(x=>new ReceiptLineInput {OrderLineId=x.OrderLineId,Quantity=x.Remaining}).ToList()
             },ct);
-            var invoiceId=await posting.InvoiceAsync(BranchId,userId,new PurchaseInvoiceInput {
+            var invoiceId=await posting.InvoiceAsync(storeId,userId,new PurchaseInvoiceInput {
                 ReceiptId=receiptId,Token=Guid.NewGuid(),SupplierReference=reference,
                 InvoiceDate=input.DocumentDate,DueDate=input.DirectDueDate,ConfirmedTotal=total
             },ct);
             await tx.CommitAsync(ct);
-            return RedirectToAction("Details","PurchaseBilling",new {id=invoiceId});
+            return RedirectToAction("Details","PurchaseBilling",new {id=invoiceId,storeId});
         }
         catch(SqlException ex) when(Known(ex) || ex.Number is >=51300 and <=51311 or >=51400 and <=51413 or >=51000 and <=51012)
         {
-            return Reject(ex.Number switch {
+            return await Reject(ex.Number switch {
                 51406 or 51305 or 2601 or 2627=>duplicate,
                 51408=>mismatch,
                 51011 or 51309 or 51409=>UiText.Pick("Configure purchase and stock numbering.","اضبط ترقيم المشتريات والمخزون."),
@@ -188,6 +204,33 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
                 _=>UiText.Pick("Purchase rejected. Check permissions, stock and supplier settings.","تعذر الشراء. تحقق من الصلاحيات والمخزون وإعدادات المورد.")
             });
         }
+    }
+
+    [HttpGet,ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
+    public async Task<IActionResult> DirectLookup(string kind,string? q,int page=1,CancellationToken ct=default)
+    {
+        q=q?.Trim()??"";
+        if(!ModelState.IsValid || kind is not ("store" or "supplier") || q.Length>150 || page is <1 or >100000)return BadRequest();
+        const int size=40;
+        var arabic=UiText.Arabic;
+        if(kind=="store")
+        {
+            var admin=await access.IsAdminAsync();
+            var user=access.UserId;
+            var rows=await db.Branches.AsNoTracking().Where(b=>b.Active &&
+                (admin||db.UserBranches.Any(u=>u.UserId==user && u.BranchId==b.Id)) &&
+                (q==""||b.Code.StartsWith(q)||b.Name.Contains(q)||(b.ArabicName!=null&&b.ArabicName.Contains(q))))
+                .OrderBy(b=>b.Code).ThenBy(b=>b.Id)
+                .Select(b=>new {b.Id,b.Code,Name=arabic&&b.ArabicName!=null&&b.ArabicName!=""?b.ArabicName:b.Name})
+                .Skip((page-1)*size).Take(size+1).ToListAsync(ct);
+            return Json(new {items=rows.Take(size),hasMore=rows.Count>size});
+        }
+        var suppliers=await db.Suppliers.AsNoTracking().Where(v=>v.Active&&
+            (q==""||v.Code.StartsWith(q)||v.Name.Contains(q)||(v.ArabicName!=null&&v.ArabicName.Contains(q))||(v.Mobile!=null&&v.Mobile.StartsWith(q))))
+            .OrderBy(v=>v.Code).ThenBy(v=>v.Id)
+            .Select(v=>new {v.Id,v.Code,Name=arabic&&v.ArabicName!=null&&v.ArabicName!=""?v.ArabicName:v.Name,v.Mobile})
+            .Skip((page-1)*size).Take(size+1).ToListAsync(ct);
+        return Json(new {items=suppliers.Take(size),hasMore=suppliers.Count>size});
     }
 
     [HttpGet]
@@ -315,13 +358,13 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
         return View(new ReceiptDetail(row,lines));
     }
 
-    private IQueryable<ReceiptOrderLine> OrderLines(int orderId)=>db.Database.SqlQuery<ReceiptOrderLine>($"""
+    private IQueryable<ReceiptOrderLine> OrderLines(int orderId,int? storeId=null)=>db.Database.SqlQuery<ReceiptOrderLine>($"""
         SELECT l.Id OrderLineId,l.ProductId,p.SellingPrice,l.Rate PurchaseRate,l.ProductCode,CASE WHEN {UiText.Arabic}=1 THEN COALESCE(NULLIF(l.ArabicName,N''),l.ProductName) ELSE l.ProductName END ProductName,
         l.UnitCode,l.Quantity Ordered,CONVERT(decimal(18,3),COALESCE(r.Received,0)) Received,
         CONVERT(decimal(18,3),l.Quantity-COALESCE(r.Received,0)) Remaining
         FROM dbo.PurchaseLines l JOIN dbo.PurchaseDocuments d ON d.Id=l.DocumentId JOIN dbo.Products p ON p.Id=l.ProductId
         OUTER APPLY (SELECT CONVERT(decimal(18,3),SUM(rl.Quantity)) Received FROM dbo.PurchaseReceiptLines rl WHERE rl.OrderLineId=l.Id) r
-        WHERE d.BranchId={BranchId} AND d.Id={orderId} AND d.Kind=2 AND d.Status=1
+        WHERE d.BranchId={storeId??BranchId} AND d.Id={orderId} AND d.Kind=2 AND d.Status=1
         """);
 
     private IQueryable<ReceiptRow> ReceiptRows()=>db.Database.SqlQuery<ReceiptRow>($"""
@@ -343,7 +386,7 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
         catch(SqlException ex) when(Known(ex)){TempData["PurchaseError"]=Error(ex.Number);return RedirectToAction(nameof(Details),new {id});}
     }
 
-    private IQueryable<PurchaseRow> Documents(int? productId=null)=>db.Database.SqlQuery<PurchaseRow>($"""
+    private IQueryable<PurchaseRow> Documents(int? productId=null,int? storeId=null)=>db.Database.SqlQuery<PurchaseRow>($"""
         SELECT d.Id,d.Kind,d.Number,d.Status,d.SupplierId,s.Name SupplierName,d.DocumentDate,d.ValidUntil,d.QuoteId,
         CONVERT(bit,CASE WHEN converted.Id IS NOT NULL THEN 1 ELSE 0 END) Converted,converted.Id ConvertedOrderId,
         CASE WHEN d.Kind<>2 OR d.Status<>1 OR progress.ReceivedLines=0 THEN 0 WHEN progress.PendingLines>0 THEN 1 ELSE 2 END ReceiptState,
@@ -356,7 +399,7 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
             FROM dbo.PurchaseLines l
             OUTER APPLY(SELECT SUM(rl.Quantity) Quantity FROM dbo.PurchaseReceiptLines rl WHERE rl.OrderLineId=l.Id) received
             WHERE d.Kind=2 AND d.Status=1 AND l.DocumentId=d.Id) progress
-        WHERE d.BranchId={BranchId} AND ({productId} IS NULL OR EXISTS(SELECT 1 FROM dbo.PurchaseLines p WHERE p.DocumentId=d.Id AND p.ProductId={productId}))
+        WHERE d.BranchId={storeId??BranchId} AND ({productId} IS NULL OR EXISTS(SELECT 1 FROM dbo.PurchaseLines p WHERE p.DocumentId=d.Id AND p.ProductId={productId}))
         """);
 
     private IQueryable<PurchaseLineRow> Lines(int id)=>db.Database.SqlQuery<PurchaseLineRow>($"""

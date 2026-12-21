@@ -1,0 +1,40 @@
+name: Direct purchase checks
+on:
+  push:
+    branches: [development]
+    paths:
+      - '.github/workflows/direct-purchase-checks.yml'
+      - 'Controllers/PurchaseController.cs'
+      - 'Controllers/PurchaseBillingController.cs'
+      - 'Data/PermissionFilter.cs'
+      - 'Models/PurchaseModels.cs'
+      - 'Views/Purchase/**'
+      - 'Views/PurchaseBilling/**'
+      - 'wwwroot/js/direct-purchase-lookup.js'
+      - 'wwwroot/js/transaction-products.js'
+      - 'wwwroot/js/purchase.js'
+      - 'Tools/Test-DirectPurchaseLookup.cjs'
+      - 'Tools/Test-PurchaseScan.cjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  direct-purchase:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Release build (including Razor)
+        run: dotnet build Garage_spare_parts.csproj -c Release
+      - name: Store and supplier lookup contract
+        run: node Tools/Test-DirectPurchaseLookup.cjs
+      - name: Purchase barcode regression
+        run: node Tools/Test-PurchaseScan.cjs

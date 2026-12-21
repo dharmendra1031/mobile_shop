@@ -1114,3 +1114,13 @@ main[data-list-paging="server"]:has(.list-pager) .pager:not(.list-pager){display
  #sales-form.pos-simple-counter .pos-customer{order:-2}
  #sales-form.pos-simple-counter .pos-catalog{order:-1}
 }
+
+/* Direct Purchase uses a compact store/supplier selection header. */
+.direct-purchase-header{grid-template-columns:repeat(6,minmax(0,1fr))}
+.direct-lookup-field{display:flex;align-items:stretch;gap:.3rem}
+.direct-lookup-field input{min-inline-size:0;flex:1}
+.direct-lookup-field button{flex:none;min-inline-size:2.6rem;font-size:1.2rem}
+.direct-purchase-header input[readonly]{background:#f0f3f7}
+#direct-lookup-dialog .stock-dialog-results table{min-inline-size:28rem}
+@media(max-width:1000px){.direct-purchase-header{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.direct-purchase-header{grid-template-columns:repeat(2,minmax(0,1fr))}}

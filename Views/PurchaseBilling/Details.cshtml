@@ -1,22 +1,24 @@
 @model PurchaseInvoiceDetail
 @inject Garage_spare_parts.Data.AccessControl Access
-@{var r=Model.Invoice;ViewData["Title"]=r.Number;}
+@{var r=Model.Invoice;ViewData["Title"]=r.Number;var crossStore=ViewData["CrossStore"] is true;var storeId=ViewData["DirectStoreId"] as int?;}
 <div class="page-heading"><h1>@UiText.Pick("Purchase invoice","فاتورة الشراء") — @r.Number</h1><a asp-action="Index" class="button secondary">@UiText.Pick("History","السجل")</a></div>
 @if(TempData["BillingError"] is string error){<p class="validation" role="alert">@error</p>}
 <section class="form-panel">
 <div class="responsive-grid">
+@if(ViewData["InvoiceStore"] is string invoiceStore){<div><strong>@UiText.Pick("Store","المخزن")</strong><p>@invoiceStore</p></div>}
 <div><strong>@UiText.Get("Supplier")</strong><p>@r.SupplierName</p></div>
 <div><strong>@UiText.Pick("Supplier invoice number","رقم فاتورة المورد")</strong><p>@r.SupplierReference</p></div>
 <div><strong>@UiText.Get("Date")</strong><p>@r.InvoiceDate.ToString("dd-MM-yyyy")</p></div>
 @if(r.DueDate.HasValue){<div><strong>@UiText.Pick("Due date","تاريخ الاستحقاق")</strong><p>@r.DueDate.Value.ToString("dd-MM-yyyy")</p></div>}
-<div><strong>@UiText.Pick("Goods receipt","سند الاستلام")</strong><p><a class="table-link record-number" asp-controller="Purchase" asp-action="ReceiptDetails" asp-route-id="@r.ReceiptId">@r.ReceiptNumber</a></p></div>
+<div><strong>@UiText.Pick("Goods receipt","سند الاستلام")</strong><p>@if(crossStore){@r.ReceiptNumber}else{<a class="table-link record-number" asp-controller="Purchase" asp-action="ReceiptDetails" asp-route-id="@r.ReceiptId">@r.ReceiptNumber</a>}</p></div>
 </div>
 <partial name="_Lines" model="Model.Lines" />
 @if(Model.ShowAccounts){<p><strong>@UiText.Pick("Paid (KD)","المدفوع (د.ك)"):</strong> @r.Paid.ToString("N3") · <strong>@UiText.Pick("Outstanding (KD)","المستحق (د.ك)"):</strong> @r.Outstanding.ToString("N3")</p>}
+@if(crossStore){<p class="muted">@UiText.Pick("This invoice belongs to the selected store. Payment and returns remain in that store’s workspace.","هذه الفاتورة للمخزن المحدد. الدفعات والمرتجعات من مساحة عمل ذلك المخزن.")</p>}
 <div class="transaction-actions document-actions">
-@if(await Access.CanAsync("Purchase","Print")){<a target="_blank" rel="noopener" class="button secondary" asp-action="Details" asp-route-id="@r.Id" asp-route-pdf="true">@UiText.Pick("Invoice PDF","PDF الفاتورة")</a>}
-@if(Model.ShowAccounts){<a class="button secondary" asp-action="Ledger" asp-route-supplierId="@r.SupplierId">@UiText.Pick("Supplier ledger","كشف حساب المورد")</a>}
-@if(Model.ShowAccounts){<a class="button secondary" asp-controller="Advance" asp-action="Index" asp-route-supplier="true" asp-route-partyId="@r.SupplierId">@UiText.Pick("Advance allocation","تخصيص الدفعة المقدمة")</a>}
+@if(await Access.CanAsync("Purchase","Print")){<a target="_blank" rel="noopener" class="button secondary" asp-action="Details" asp-route-id="@r.Id" asp-route-pdf="true" asp-route-storeId="@storeId">@UiText.Pick("Invoice PDF","PDF الفاتورة")</a>}
+@if(Model.ShowAccounts && !crossStore){<a class="button secondary" asp-action="Ledger" asp-route-supplierId="@r.SupplierId">@UiText.Pick("Supplier ledger","كشف حساب المورد")</a>}
+@if(Model.ShowAccounts && !crossStore){<a class="button secondary" asp-controller="Advance" asp-action="Index" asp-route-supplier="true" asp-route-partyId="@r.SupplierId">@UiText.Pick("Advance allocation","تخصيص الدفعة المقدمة")</a>}
 @if(Model.CanPay){<a class="button primary" asp-action="Pay" asp-route-id="@r.Id">@UiText.Pick("Supplier payment","دفعة المورد")</a>}
 </div>
 @if(r.AdvanceAllocated>0 && Model.ShowAccounts){<p>@UiText.Pick("Advance allocated (included in paid); reverse allocation before returning","الدفعة المقدمة ضمن المدفوع؛ اعكس التخصيص قبل الإرجاع"): @r.AdvanceAllocated.ToString("N3") KD</p>}

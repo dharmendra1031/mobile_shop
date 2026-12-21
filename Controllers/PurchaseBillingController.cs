@@ -106,11 +106,18 @@ public class PurchaseBillingController(AppDbContext db,AccessControl access,Purc
     }
 
     [HttpGet]
-    public async Task<IActionResult> Details(int id,CancellationToken ct,bool pdf=false,bool returned=false)
+    public async Task<IActionResult> Details(int id,CancellationToken ct,bool pdf=false,bool returned=false,int? storeId=null)
     {
-        if(!ModelState.IsValid || id<=0 || returned && !pdf) return BadRequest();
+        if(!ModelState.IsValid || id<=0 || storeId is <=0 || returned && !pdf) return BadRequest();
         if(pdf && !await access.CanAsync("Purchase","Print")) return Forbid();
-        var row=await Invoices().SingleOrDefaultAsync(x=>x.Id==id,ct);
+        var selectedStore=storeId??BranchId;
+        if(!await access.CanUseBranchAsync(selectedStore))return Forbid();
+        var crossStore=selectedStore!=BranchId;
+        if(crossStore && returned)return BadRequest();
+        ViewData["DirectStoreId"]=selectedStore;
+        ViewData["CrossStore"]=crossStore;
+        ViewData["InvoiceStore"]=await db.Branches.AsNoTracking().Where(b=>b.Id==selectedStore).Select(b=>b.Code+" — "+b.Name).SingleAsync(ct);
+        var row=await Invoices(selectedStore).SingleOrDefaultAsync(x=>x.Id==id,ct);
         if(row==null) return NotFound();
         var lines=await db.Database.SqlQuery<PurchaseInvoiceLine>($"""
             SELECT l.ProductCode,CASE WHEN {UiText.Arabic}=1 THEN COALESCE(NULLIF(l.ArabicName,N''),l.ProductName) ELSE l.ProductName END ProductName,
@@ -118,7 +125,7 @@ public class PurchaseBillingController(AppDbContext db,AccessControl access,Purc
             FROM dbo.PurchaseInvoiceLines b JOIN dbo.PurchaseInvoices i ON i.Id=b.InvoiceId
             JOIN dbo.PurchaseLines l ON l.Id=b.OrderLineId
             JOIN dbo.PurchaseReceiptLines r ON r.ReceiptId=i.ReceiptId AND r.OrderLineId=b.OrderLineId
-            WHERE i.BranchId={BranchId} AND i.Id={id}
+            WHERE i.BranchId={selectedStore} AND i.Id={id}
             """).OrderBy(x=>x.ProductCode).ToListAsync(ct);
         if(pdf)
         {
@@ -129,12 +136,12 @@ public class PurchaseBillingController(AppDbContext db,AccessControl access,Purc
                 return lastReturn is null?NotFound():RedirectToAction(nameof(ReturnDocument),new{id=lastReturn.Id,pdf=true});
             }
             Response.Headers.CacheControl="no-store";
-            return await OperationalDocumentPdf.ExportAsync(db,BranchId,access.UserId,User.Identity?.Name??"",returned?"PurchaseReturn":"PurchaseInvoice",id,
+            return await OperationalDocumentPdf.ExportAsync(db,selectedStore,access.UserId,User.Identity?.Name??"",returned?"PurchaseReturn":"PurchaseInvoice",id,
                 (company,branch,user)=>OperationalDocumentPdf.Bill(row,lines,returnDate,company,branch,user),ct);
         }
         return View(new PurchaseInvoiceDetail(row,lines,await access.CanAsync("SupplierAccounts","View"),
-            row.Outstanding>0 && await access.CanAsync("SupplierAccounts","Post"),
-            row.HasReturnable && row.AdvanceAllocated==0 && await access.CanAsync("Purchase","Post") && await access.CanAsync("Purchase","Reverse")){Returns=await ReturnHeaders(id).OrderByDescending(x=>x.Id).ToListAsync(ct)});
+            !crossStore && row.Outstanding>0 && await access.CanAsync("SupplierAccounts","Post"),
+            !crossStore && row.HasReturnable && row.AdvanceAllocated==0 && await access.CanAsync("Purchase","Post") && await access.CanAsync("Purchase","Reverse")){Returns=crossStore?[]:await ReturnHeaders(id).OrderByDescending(x=>x.Id).ToListAsync(ct)});
     }
 
     [HttpGet]
@@ -475,7 +482,7 @@ public class PurchaseBillingController(AppDbContext db,AccessControl access,Purc
         JOIN dbo.PurchaseReceipts r ON r.Id={id} WHERE r.BranchId={BranchId}
         """).OrderBy(x=>x.ProductCode).ToListAsync(ct);
 
-    private IQueryable<PurchaseInvoiceRow> Invoices()=>db.Database.SqlQuery<PurchaseInvoiceRow>($"""
+    private IQueryable<PurchaseInvoiceRow> Invoices(int? storeId=null)=>db.Database.SqlQuery<PurchaseInvoiceRow>($"""
         SELECT i.Id,i.ReceiptId,i.SupplierId,i.Number,s.Name SupplierName,r.Number ReceiptNumber,i.SupplierReference,i.InvoiceDate,i.DueDate,
         CONVERT(decimal(18,3),COALESCE(a.Total,0)) Total,CONVERT(decimal(18,3),CONVERT(decimal(28,3),COALESCE(p.Paid,0))-CONVERT(decimal(28,3),COALESCE(refunds.Amount,0))+CONVERT(decimal(28,3),COALESCE(aa.Amount,0))) Paid,CONVERT(decimal(18,3),CONVERT(decimal(28,3),COALESCE(aa.Amount,0))) AdvanceAllocated,
         CONVERT(decimal(18,3),COALESCE(credits.Amount,0)) Returned,
@@ -488,7 +495,7 @@ public class PurchaseBillingController(AppDbContext db,AccessControl access,Purc
         OUTER APPLY(SELECT SUM(NetAmount+TaxAmount) Amount FROM dbo.PurchaseReturnLines x WHERE x.InvoiceId=i.Id) credits
         OUTER APPLY(SELECT SUM(RefundAmount) Amount FROM dbo.PurchaseReturns x WHERE x.InvoiceId=i.Id) refunds
         OUTER APPLY(SELECT SUM(Amount) Amount FROM dbo.AdvanceAllocations WHERE PurchaseInvoiceId=i.Id) aa
-        WHERE i.BranchId={BranchId}
+        WHERE i.BranchId={storeId??BranchId}
         """);
 
     private static bool Known(SqlException e)=>e.Number is >=51400 and <=51413 or >=51500 and <=51511 or >=51000 and <=51012 or 1205 or 1222 or 2601 or 2627 or 8115;

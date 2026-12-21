@@ -205,7 +205,7 @@ public class PermissionFilter(AccessControl access) : IAsyncActionFilter
             allowed = action switch
             {
                 "Index" or "Details" or "Receipts" or "ReceiptDetails" or "PriceComparison" => await access.CanAsync("Purchase", "View"),
-                "Direct" => await CanDirectPurchaseAsync(access),
+                "Direct" or "DirectLookup" => await CanDirectPurchaseAsync(access),
                 "Receive" => await access.CanAsync("Purchase", "Receive"),
                 "Edit" => await access.CanAsync("Purchase", input is PurchaseInput purchase ? purchase.Id == 0 ? "Add" : "Edit" : id == 0 ? "Add" : "Edit"),
                 "Approve" => await access.CanAsync("Purchase", "Approve"),

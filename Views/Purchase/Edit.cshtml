@@ -8,8 +8,20 @@ ViewData["Title"]=direct?UiText.Pick("Direct Purchase","شراء مباشر"):Pu
 <form asp-action="@submitAction" method="post" class="form-panel" data-enter-next id="purchase-form">
     <div asp-validation-summary="All" class="validation"></div>
     <input asp-for="Id" type="hidden"><input asp-for="Kind" type="hidden"><input asp-for="Token" type="hidden"><input asp-for="Version" type="hidden">
-    <div class="form-grid">
-        <partial name="_ReferenceField" model='new ReferenceField("SupplierId","Supplier","PurchaseSupplier",Model.SupplierId,true)' />
+    <div class="form-grid @(direct?"direct-purchase-header":"")">
+        @if(direct){
+            <input type="hidden" name="DirectStoreId" id="DirectStoreId" value="@Model.DirectStoreId">
+            <input type="hidden" name="SupplierId" id="SupplierId" value="@(Model.SupplierId>0?Model.SupplierId.ToString():"")">
+            <div class="field"><label for="direct-store-code">@UiText.Pick("Store Code","رمز المخزن")</label>
+                <div class="item-picker direct-lookup-field"><input id="direct-store-code" value="@(ViewData["DirectStoreCode"])" readonly><button type="button" class="button secondary" data-direct-lookup="store" aria-label="@UiText.Pick("Search stores","بحث المخازن")">⌕</button></div></div>
+            <div class="field"><label for="direct-store-name">@UiText.Pick("Store Name","اسم المخزن")</label><input id="direct-store-name" value="@(ViewData["DirectStoreName"])" readonly></div>
+            <div class="field"><label for="direct-supplier-code">@UiText.Pick("Supplier Code","رمز المورد")</label>
+                <div class="item-picker direct-lookup-field"><input id="direct-supplier-code" value="@(ViewData["DirectSupplierCode"])" readonly><button type="button" class="button secondary" data-direct-lookup="supplier" aria-label="@UiText.Pick("Search suppliers","بحث الموردين")">⌕</button></div>@Html.ValidationMessage("SupplierId")</div>
+            <div class="field"><label for="direct-supplier-name">@UiText.Pick("Supplier Name","اسم المورد")</label><input id="direct-supplier-name" value="@(ViewData["DirectSupplierName"])" readonly></div>
+            <div class="field"><label for="direct-supplier-mobile">@UiText.Pick("Mobile No.","الجوال")</label><input id="direct-supplier-mobile" value="@(ViewData["DirectSupplierMobile"])" dir="ltr" readonly></div>
+        }else{
+            <partial name="_ReferenceField" model='new ReferenceField("SupplierId","Supplier","PurchaseSupplier",Model.SupplierId,true)' />
+        }
         <div class="field"><label asp-for="DocumentDate">@UiText.Get("Date")</label><input asp-for="DocumentDate" type="date" required></div>
         @if(Model.Kind==PurchaseKind.Quotation){<div class="field"><label asp-for="ValidUntil">@UiText.Pick("Valid until","صالح حتى")</label><input asp-for="ValidUntil" type="date"></div>}
         <div class="field"><label asp-for="SupplierReference">@(direct?UiText.Pick("Supplier invoice number","رقم فاتورة المورد"):UiText.Pick("Supplier reference","مرجع المورد"))</label><input asp-for="SupplierReference" maxlength="100" required="@direct"></div>
@@ -53,4 +65,19 @@ ViewData["Title"]=direct?UiText.Pick("Direct Purchase","شراء مباشر"):Pu
     <div class="form-actions"><button class="button primary" type="submit" data-busy-text="@UiText.Pick("Saving…","جارٍ الحفظ…")">@(direct?UiText.Pick("Save purchase","حفظ الشراء"):UiText.Pick("Save draft","حفظ مسودة"))</button><a class="button secondary" asp-controller="@historyController" asp-action="Index" asp-route-kind="@Model.Kind">@UiText.Get("Cancel")</a></div>
 </form>
 <partial name="_TransactionProductDialog" model="true" />
-@section Scripts { <script src="~/js/purchase.js" asp-append-version="true" defer></script><script src="~/js/transaction-products.js" asp-append-version="true" defer></script> }
+@if(direct){
+<dialog id="direct-lookup-dialog" class="stock-product-dialog" aria-labelledby="direct-lookup-title"
+        data-url="@Url.Action("DirectLookup","Purchase")"
+        data-store-title="@UiText.Pick("Select store","اختر المخزن")"
+        data-supplier-title="@UiText.Pick("Select supplier","اختر المورد")"
+        data-loading="@UiText.Pick("Loading…","جار التحميل…")"
+        data-empty="@UiText.Pick("No matching records.","لا توجد سجلات مطابقة.")"
+        data-error="@UiText.Pick("Unable to load records. Try again.","تعذر تحميل السجلات. حاول مرة أخرى.")">
+  <div class="stock-dialog-heading"><h2 id="direct-lookup-title"></h2><button type="button" class="button secondary" data-direct-close aria-label="@UiText.Get("Close")">×</button></div>
+  <div class="stock-dialog-search"><input data-direct-query type="search" maxlength="150" autocomplete="off" aria-label="@UiText.Get("Search")" placeholder="@UiText.Pick("Search by code or name","بحث بالرمز أو الاسم")"><button type="button" class="button primary" data-direct-go>@UiText.Get("Search")</button></div>
+  <p data-direct-status role="status" aria-live="polite" hidden></p>
+  <div class="table-scroll stock-dialog-results"><table class="data-table"><thead><tr><th>@UiText.Get("Code")</th><th>@UiText.Get("Name")</th><th data-direct-mobile-head>@UiText.Pick("Mobile No.","الجوال")</th></tr></thead><tbody data-direct-results></tbody></table></div>
+  <div class="pager"><button type="button" class="button secondary" data-direct-prev disabled>@UiText.Pick("Previous","السابق")</button><span data-direct-page>1</span><button type="button" class="button secondary" data-direct-next disabled>@UiText.Pick("Next","التالي")</button></div>
+</dialog>
+}
+@section Scripts { <script src="~/js/purchase.js" asp-append-version="true" defer></script><script src="~/js/transaction-products.js" asp-append-version="true" defer></script>@if(direct){<script src="~/js/direct-purchase-lookup.js" asp-append-version="true" defer></script>} }
