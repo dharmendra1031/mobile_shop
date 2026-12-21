@@ -23,12 +23,13 @@ with sync_playwright() as p:
     if rtl:page.evaluate("document.documentElement.dir='rtl'")
     if exchange:page.evaluate("document.getElementById('pos-exchange-fields').hidden=false;document.getElementById('pos-exchange-enabled').checked=true")
     page.evaluate("(count)=>{const lines=document.getElementById('sale-lines');for(let i=1;i<count;i++)lines.append(lines.firstElementChild.cloneNode(true));}",count)
-    result=page.evaluate("""() => {const q=s=>document.querySelector(s).getBoundingClientRect();return {scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,buttons:[...document.querySelectorAll('.pos-payment-choice')].map(x=>({height:x.offsetHeight,left:x.getBoundingClientRect().left,right:x.getBoundingClientRect().right,bottom:x.getBoundingClientRect().bottom})),gap:q('.pos-items').top-q('.pos-customer').bottom, footer:q('.transaction-actions').top,position:getComputedStyle(document.querySelector('.transaction-actions')).position}}""")
+    result=page.evaluate("""() => {const q=s=>document.querySelector(s).getBoundingClientRect();return {scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,buttons:[...document.querySelectorAll('.pos-payment-choice')].map(x=>({height:x.offsetHeight,left:x.getBoundingClientRect().left,right:x.getBoundingClientRect().right,bottom:x.getBoundingClientRect().bottom})),gap:q('.pos-items').top-q('.pos-customer').bottom, footer:q('.transaction-actions').top,position:getComputedStyle(document.querySelector('.transaction-actions')).position,mainBottom:q('#main-content').bottom,footerBottom:q('.transaction-actions').bottom,footerButtons:[...document.querySelectorAll('.transaction-actions .button')].map(x=>x.getBoundingClientRect().toJSON())}}""")
     state=(width,height,rtl,count,exchange)
     assert result['scroll']<=result['viewport']+1,(state,result)
     assert all(x['height']>=42 and x['left']>=-1 and x['right']<=width+1 for x in result['buttons']),(state,result)
     assert result['gap']>=-1,(state,result)
-    assert result['position']=='static' and max(x['bottom'] for x in result['buttons'])<=result['footer']+1,(state,result)
+    assert result['position']=='fixed' and result['mainBottom']<=result['footer']+1 and abs(result['footerBottom']-height)<=1,(state,result)
+    assert all(x['top']>=result['footer'] and x['bottom']<=height+1 and x['left']>=-1 and x['right']<=width+1 for x in result['footerButtons']),(state,result)
     # Reach every visible cart/exchange input and checkout button using normal
     # scroll. Hit-testing catches ancestor clipping and overlaying footers.
     controls=page.locator('.pos-items input:visible, .pos-items select:visible, .pos-items button:visible, .pos-payment-choice, .transaction-actions .button')
@@ -38,10 +39,10 @@ with sync_playwright() as p:
      hit=item.evaluate("""el=>{const r=el.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;return x>=0&&x<innerWidth&&y>=0&&y<innerHeight&&el.contains(document.elementFromPoint(x,y));}""")
      assert hit,(state,i,item.evaluate("el=>{const r=el.getBoundingClientRect();const n=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {element:el.outerHTML,rect:r.toJSON(),cover:n?.outerHTML?.slice(0,250)}}"))
     if not rtl and exchange and count==1 and width==1366 and height==600:
-     page.evaluate("window.scrollTo(0,0)")
-     page.screenshot(path=str(out/'counter_short_laptop.png'),full_page=True)
+     page.evaluate("document.getElementById('main-content').scrollTop=0")
+     page.screenshot(path=str(out/'counter_short_laptop.png'),full_page=False)
     if not rtl and exchange and count==1 and width==390:
-     page.evaluate("window.scrollTo(0,0)")
+     page.evaluate("document.getElementById('main-content').scrollTop=0")
      page.screenshot(path=str(out/'counter_mobile.png'),full_page=True)
     print(*state,'all',controls.count(),'visible controls reachable')
     page.close()

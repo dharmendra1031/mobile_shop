@@ -73,29 +73,66 @@
  #sales-form.pos-simple-counter .pos-payment-options{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
-/* Counter checkout and exchange fields can grow with cart contents. Keep the
-   entire page scrollable rather than clipping it to a laptop's viewport. */
-body:has(#sales-form.pos-simple-counter){overflow:auto}
-body:has(#sales-form.pos-simple-counter) :is(.app,.workspace){
-    height:auto;min-block-size:100dvh;overflow:visible
+/* A fixed action bar owns a reserved strip; only the workspace above scrolls. */
+body:has(#sales-form.pos-simple-counter){
+    --counter-actions-height:4.5rem;
+    overflow:hidden
 }
-#main-content:has(#sales-form.pos-simple-counter){display:block;min-block-size:0;overflow:visible}
+body:has(#sales-form.pos-simple-counter) .app{
+    height:100dvh;min-block-size:0;overflow:hidden
+}
+body:has(#sales-form.pos-simple-counter) .workspace{
+    height:100%;min-block-size:0;overflow:hidden;padding-block-end:var(--counter-actions-height)
+}
+#main-content:has(#sales-form.pos-simple-counter){
+    display:block;flex:1 1 0;min-block-size:0;overflow:auto;overscroll-behavior:contain
+}
 #sales-form.pos-simple-counter{
-    display:block;min-block-size:0;overflow:visible;padding-block-end:.5rem
+    display:block;min-block-size:0;overflow:visible;padding:.25rem
 }
 #sales-form.pos-simple-counter .pos-with-catalog{overflow:visible;align-content:start}
 #sales-form.pos-simple-counter .pos-items{overflow:visible;min-block-size:0}
 #sales-form.pos-simple-counter .pos-with-catalog .pos-cart-scroll{
     flex:none;max-block-size:none;min-block-size:0;overflow:auto
 }
+#sales-form.pos-simple-counter .pos-cart-head{position:static;inset-block-start:auto}
 #sales-form.pos-simple-counter .transaction-actions{
-    position:static;inset:auto;z-index:auto;box-shadow:none;
-    padding:.5rem 0 0;gap:.45rem;justify-content:stretch;flex-wrap:wrap
+    position:fixed;inset-inline:0;inset-block-end:0;z-index:20;
+    height:var(--counter-actions-height);display:flex;align-items:stretch;
+    justify-content:flex-start;flex-wrap:nowrap;gap:.45rem;margin:0;
+    padding:.5rem clamp(.45rem,1.5vw,1.5rem);
+    border-block-start:1px solid #c0cfe0;background:#f7faff;box-shadow:0 -.2rem .6rem #13345718
 }
 #sales-form.pos-simple-counter .transaction-actions .button{
-    flex:1 1 9rem;min-block-size:2.75rem
+    flex:0 1 12rem;min-inline-size:0;min-block-size:2.75rem;
+    font-weight:750;overflow-wrap:anywhere;white-space:normal
 }
-#sales-form.pos-simple-counter .transaction-actions a{margin-inline-start:0}
-
-/* The cart scrolls with the page, so its heading must not cover a line. */
-#sales-form.pos-simple-counter .pos-cart-head{position:static;inset-block-start:auto}
+#sales-form.pos-simple-counter .transaction-actions a{margin-inline-start:auto}
+@media(min-width:64.01rem){
+ #sales-form.pos-simple-counter .pos-with-catalog{
+    display:grid;grid-template-columns:minmax(0,1.8fr) minmax(19rem,1fr);
+    grid-template-areas:"meta meta" "customer scan" "items scan" "items checkout";
+    grid-template-rows:auto min-content min-content auto;align-items:start;gap:.45rem
+ }
+ #sales-form.pos-simple-counter .pos-order-area{display:contents}
+ #sales-form.pos-simple-counter .pos-counter-meta{grid-area:meta}
+ #sales-form.pos-simple-counter .pos-customer{grid-area:customer;grid-column:1}
+ #sales-form.pos-simple-counter .pos-catalog{grid-area:scan}
+ #sales-form.pos-simple-counter .pos-items{grid-area:items}
+ #sales-form.pos-simple-counter .pos-checkout{grid-area:checkout;position:static;overflow:visible;max-block-size:none}
+}
+@media(max-height:48rem){
+ #sales-form.pos-simple-counter .pos-counter-meta>div{padding:.25rem .55rem;gap:.05rem}
+ #sales-form.pos-simple-counter :is(.pos-customer,.pos-catalog,.pos-items,.pos-checkout){padding:.35rem}
+ #sales-form.pos-simple-counter .pos-panel-heading{padding:.25rem .45rem;margin-block-end:.2rem}
+ #sales-form.pos-simple-counter .pos-panel-heading h2{font-size:1rem}
+ #sales-form.pos-simple-counter .field{gap:.15rem;margin-block-end:.2rem}
+ #sales-form.pos-simple-counter :is(.pos-exchange,.pos-battery-line) .form-grid{gap:.3rem;margin-block-start:.25rem}
+ #sales-form.pos-simple-counter .pos-exchange{padding:.25rem .45rem;margin-block:.25rem}
+ #sales-form.pos-simple-counter .pos-summary>div:not([hidden]){padding:.25rem .15rem}
+ #sales-form.pos-simple-counter .pos-payment-heading{padding:.3rem .45rem;margin-block:.2rem}
+}
+@media(max-width:48rem){
+ #sales-form.pos-simple-counter .transaction-actions .button{flex:1 1 0;padding:.25rem .35rem;font-size:.85rem}
+ #sales-form.pos-simple-counter .transaction-actions a{margin-inline-start:0}
+}
