@@ -5,17 +5,22 @@ namespace Garage_spare_parts.Data;
 
 internal static class DatabaseInitialization
 {
-    private const string ExistingDatabaseName = "DBGSP_AnwaarBabjee";
-
     private static SqlConnectionStringBuilder ConnectionSettings(AppDbContext db)
     {
         var settings = new SqlConnectionStringBuilder(db.Database.GetConnectionString() ?? throw new InvalidOperationException("Configure DefaultConnection."));
-        if (!string.Equals(settings.InitialCatalog, ExistingDatabaseName, StringComparison.OrdinalIgnoreCase) ||
-            settings.DataSource.Contains("(localdb)", StringComparison.OrdinalIgnoreCase) ||
+        var name = settings.InitialCatalog;
+        if (string.IsNullOrWhiteSpace(name) || name!=name.Trim() || name.Length>128 || name.Any(char.IsControl) ||
+            new[] { "master", "model", "msdb", "tempdb", "distribution", "mssqlsystemresource" }.Contains(name,StringComparer.OrdinalIgnoreCase) ||
+            settings.DataSource.Contains("(localdb)",StringComparison.OrdinalIgnoreCase) ||
             !string.IsNullOrWhiteSpace(settings.AttachDBFilename))
-            throw new InvalidOperationException($"Select {ExistingDatabaseName} on SQL Server.");
-        settings.InitialCatalog = ExistingDatabaseName;
+            throw new InvalidOperationException("Configure a named application database on SQL Server in ConnectionStrings:DefaultConnection.");
         return settings;
+    }
+
+    private static string DatabaseIdentifier(string name)
+    {
+        using var identifiers = new SqlCommandBuilder();
+        return identifiers.QuoteIdentifier(name);
     }
 
     // Only a confirmed missing database may be created on startup.
@@ -52,16 +57,18 @@ internal static class DatabaseInitialization
                 """;
             if (Convert.ToInt32(await command.ExecuteScalarAsync(ct)) < 0)
                 throw new InvalidOperationException("Another database creation is running.");
-            command.CommandText = $"""
-                SELECT CASE WHEN DB_ID(N'{databaseName}') IS NOT NULL THEN 1
+            command.CommandText = """
+                SELECT CASE WHEN DB_ID(@databaseName) IS NOT NULL THEN 1
                 WHEN HAS_PERMS_BY_NAME(NULL,NULL,'VIEW ANY DATABASE')=1 THEN 0 ELSE -1 END;
                 """;
+            command.Parameters.Add(new SqlParameter("@databaseName",System.Data.SqlDbType.NVarChar,128) {Value=databaseName});
             var state = Convert.ToInt32(await command.ExecuteScalarAsync(ct));
+            command.Parameters.Clear();
             if (state < 0)
                 throw new InvalidOperationException("Cannot verify database absence. Check SQL Server permissions.");
             if (state == 0)
             {
-                command.CommandText = $"CREATE DATABASE [{databaseName}];";
+                command.CommandText = $"CREATE DATABASE {DatabaseIdentifier(databaseName)};";
                 try
                 {
                     await command.ExecuteNonQueryAsync(ct);
@@ -274,8 +281,9 @@ internal static class DatabaseInitialization
                     if (string.IsNullOrWhiteSpace(directory))
                         throw new InvalidOperationException("SQL Server default backup directory is unavailable. Configure a valid server-side backup path before upgrading.");
                     var separator = directory.Contains('\\') ? '\\' : '/';
+                    var safeName = new string(databaseName.Select(c=>char.IsLetterOrDigit(c) || c is '_' or '-' ? c : '_').Take(80).ToArray());
                     var backup = directory.TrimEnd('\\', '/') + separator +
-                        $"{databaseName}_{DateTime.UtcNow:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.bak";
+                        $"{safeName}_{DateTime.UtcNow:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.bak";
                     command.CommandTimeout = 1800;
                     var path = command.CreateParameter();
                     path.ParameterName = "@path";
@@ -283,7 +291,7 @@ internal static class DatabaseInitialization
                     command.Parameters.Add(path);
                     try
                     {
-                        command.CommandText = $"BACKUP DATABASE [{databaseName}] TO DISK=@path WITH COPY_ONLY, CHECKSUM, STOP_ON_ERROR;";
+                        command.CommandText = $"BACKUP DATABASE {DatabaseIdentifier(databaseName)} TO DISK=@path WITH COPY_ONLY, CHECKSUM, STOP_ON_ERROR;";
                         await command.ExecuteNonQueryAsync(ct);
                         command.CommandText = "RESTORE VERIFYONLY FROM DISK=@path WITH CHECKSUM, STOP_ON_ERROR;";
                         await command.ExecuteNonQueryAsync(ct);

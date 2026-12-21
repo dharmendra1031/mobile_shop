@@ -1,0 +1,29 @@
+name: Database configuration check
+on:
+  push:
+    branches: [development]
+    paths:
+      - '.github/workflows/database-config-check.yml'
+      - 'Data/DatabaseInitialization.cs'
+      - 'Program.cs'
+      - 'appsettings.json'
+      - 'Tools/Test-DatabaseConfiguration.ps1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  database-configuration:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Release build
+        run: dotnet build Garage_spare_parts.csproj -c Release
+      - name: Configured database names and SQL guards (no database)
+        shell: pwsh
+        run: ./Tools/Test-DatabaseConfiguration.ps1
