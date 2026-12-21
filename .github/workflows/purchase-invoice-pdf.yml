@@ -1,0 +1,40 @@
+name: Purchase invoice RDLC check
+on:
+  push:
+    branches: [development]
+    paths:
+      - '.github/workflows/purchase-invoice-pdf.yml'
+      - 'Reports/DirectPurchaseInvoiceA4.rdlc'
+      - 'Reports/DirectPurchaseInvoiceDataSet.xsd'
+      - 'Data/DirectPurchaseInvoicePdf.cs'
+      - 'Controllers/PurchaseBillingController.cs'
+      - 'Tools/Test-DirectPurchaseInvoiceReports.ps1'
+      - 'Garage_spare_parts.csproj'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  purchase-pdf:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Render actual purchase invoice RDLC
+        shell: pwsh
+        run: |
+          $env:TEMP = Join-Path $env:RUNNER_TEMP 'purchase-invoice-test'
+          $env:TMP = $env:TEMP
+          New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
+          & ./Tools/Test-DirectPurchaseInvoiceReports.ps1
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: synthetic-direct-purchase-invoices
+          path: ${{ runner.temp }}/purchase-invoice-test/**/*.pdf
+          if-no-files-found: error
+          retention-days: 7

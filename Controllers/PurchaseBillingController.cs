@@ -134,15 +134,34 @@ public class PurchaseBillingController(AppDbContext db,AccessControl access,Purc
             """).OrderBy(x=>x.ProductCode).ToListAsync(ct);
         if(pdf)
         {
-            DateTime? returnDate=null;
             if(returned)
             {
                 var lastReturn=await ReturnHeaders(id).OrderByDescending(x=>x.Id).FirstOrDefaultAsync(ct);
                 return lastReturn is null?NotFound():RedirectToAction(nameof(ReturnDocument),new{id=lastReturn.Id,pdf=true});
             }
+            // Dedicated posted purchase invoice print only; existing receipt and return flows are unchanged.
+            var printSource=await db.Database.SqlQuery<DirectPurchasePrintSource>($"""
+                SELECT s.Code SupplierCode,s.Mobile SupplierMobile,s.Address SupplierAddress,d.PaymentTerms,
+                       u.UserName CreatedBy,i.PostedUtc
+                FROM dbo.PurchaseInvoices i JOIN dbo.Suppliers s ON s.Id=i.SupplierId
+                JOIN dbo.PurchaseReceipts r ON r.Id=i.ReceiptId JOIN dbo.PurchaseDocuments d ON d.Id=r.OrderId
+                JOIN dbo.Users u ON u.UserId=i.UserId WHERE i.Id={id} AND i.BranchId={selectedStore}
+                """).SingleAsync(ct);
+            var printLines=await db.Database.SqlQuery<DirectPurchasePrintLine>($"""
+                SELECT l.Id OrderLineId,p.Barcode,b.Name Brand,b.ArabicName BrandArabic,
+                       l.ProductName PartNumber,l.ArabicName ArabicPartNumber,COALESCE(u.Name,l.UnitCode) Unit,
+                       r.Quantity,l.Rate CostPrice,p.SellingPrice SalePrice,iLine.NetAmount NetCost,iLine.TaxAmount
+                FROM dbo.PurchaseInvoiceLines iLine JOIN dbo.PurchaseInvoices i ON i.Id=iLine.InvoiceId
+                JOIN dbo.PurchaseLines l ON l.Id=iLine.OrderLineId
+                JOIN dbo.PurchaseReceiptLines r ON r.ReceiptId=i.ReceiptId AND r.OrderLineId=iLine.OrderLineId
+                LEFT JOIN dbo.Products p ON p.Id=l.ProductId
+                LEFT JOIN dbo.Lookups b ON b.Id=p.BrandId AND b.Kind=7
+                LEFT JOIN dbo.Lookups u ON u.Id=l.UnitId AND u.Kind=5
+                WHERE i.BranchId={selectedStore} AND i.Id={id}
+                """).OrderBy(x=>x.OrderLineId).ToListAsync(ct);
             Response.Headers.CacheControl="no-store";
-            return await OperationalDocumentPdf.ExportAsync(db,selectedStore,access.UserId,User.Identity?.Name??"",returned?"PurchaseReturn":"PurchaseInvoice",id,
-                (company,branch,user)=>OperationalDocumentPdf.Bill(row,lines,returnDate,company,branch,user),ct);
+            return await OperationalDocumentPdf.ExportAsync(db,selectedStore,access.UserId,User.Identity?.Name??"","PurchaseInvoice",id,
+                (company,branch,user)=>DirectPurchaseInvoicePdf.Render(row,printSource,printLines,company,branch,user),ct);
         }
         return View(new PurchaseInvoiceDetail(row,lines,await access.CanAsync("SupplierAccounts","View"),
             !crossStore && row.Outstanding>0 && await access.CanAsync("SupplierAccounts","Post"),
