@@ -8,7 +8,7 @@ class E{
     querySelector(k){return this.map[k];} querySelectorAll(){return this.buttons;}
 }
 async function run(){
-    const ids={};for(const k of ["direct-lookup-dialog","purchase-form","direct-lookup-title","DirectStoreId","SupplierId","direct-store-code","direct-store-name","direct-supplier-code","direct-supplier-name","direct-supplier-mobile"])ids[k]=new E();
+    const ids={};for(const k of ["direct-lookup-dialog","purchase-form","direct-lookup-title","DirectStoreId","SupplierId","direct-store-code","direct-store-name","direct-supplier-code","direct-supplier-name","direct-supplier-mobile","direct-transaction-number"])ids[k]=new E();
     ids.DirectStoreId.value="1";const dialog=ids["direct-lookup-dialog"],form=ids["purchase-form"];
     dialog.dataset={url:"/Purchase/DirectLookup",storeTitle:"Store",supplierTitle:"Supplier",loading:"Loading",empty:"Empty",error:"Error"};
     dialog.map={};for(const k of ["query","results","status","prev","next","mobile-head","page","close","go"])dialog.map["[data-direct-"+k+"]"]=new E();
@@ -20,8 +20,8 @@ async function run(){
     const res=async(i,items,hasMore=false)=>{requests[i].resolve({ok:true,redirected:false,json:async()=>({items,hasMore})});await flush();};
     const body=dialog.map["[data-direct-results]"],q=dialog.map["[data-direct-query]"];
     store.click();assert.match(requests[0].url,/kind=store/);assert.equal(dialog.map["[data-direct-mobile-head]"].hidden,true);
-    await res(0,[{id:2,code:"02",name:"Second store"}]);body.children[0].click();
-    assert.equal(ids.DirectStoreId.value,"2");assert.equal(ids["direct-store-name"].value,"Second store");assert.equal(ids["direct-store-code"].value,"02");assert.equal(dialog.open,false);
+    await res(0,[{id:2,code:"02",name:"Second store",nextInvoice:"02-05-000004"}]);body.children[0].click();
+    assert.equal(ids.DirectStoreId.value,"2");assert.equal(ids["direct-store-name"].value,"Second store");assert.equal(ids["direct-store-code"].value,"02");assert.equal(ids["direct-transaction-number"].value,"02-05-000004");assert.equal(dialog.open,false);
     supplier.click();assert.match(requests[1].url,/kind=supplier/);q.value="0008";q.events.keydown({key:"Enter",preventDefault(){}});assert.match(requests[2].url,/q=0008/);assert.equal(requests[1].opts.signal.aborted,true);
     await res(1,[{id:88,code:"STALE",name:"Wrong"}]);assert.equal(body.children.length,0);
     await res(2,[{id:7,code:"0008",name:"<Supplier>",mobile:"12345678"}],true);assert.equal(body.children[0].children[1].textContent,"<Supplier>");body.children[0].click();
@@ -29,7 +29,7 @@ async function run(){
     ids.SupplierId.value="";let prevented=false;form.events.submit({preventDefault(){prevented=true;},stopImmediatePropagation(){}});assert.equal(prevented,true);assert.equal(dialog.open,true);
     const c=src("Controllers/PurchaseController.cs"),p=src("Data/PermissionFilter.cs"),v=src("Views/Purchase/Edit.cshtml");
     assert.match(p,/"Direct" or "DirectLookup" => await CanDirectPurchaseAsync/);
-    assert.match(c,/CanUseBranchAsync\(storeId\)/);assert.match(c,/WHERE BranchId=\{storeId\} AND SupplierId/);
+    assert.match(c,/CanUseBranchAsync\(storeId\)/);assert.match(c,/Kind==DocumentKind.PurchaseInvoice/);assert.match(c,/PurchaseNumberPreview/);assert.match(c,/WHERE BranchId=\{storeId\} AND SupplierId/);
     for(const method of ["SaveAsync(1","SaveAsync(2","ReceiveAsync(","InvoiceAsync("]) assert.ok(c.includes(method.replace(/\($/,"(")+(method.startsWith("Save")?",storeId":"storeId")),method);
     assert.match(c,/Documents\(storeId:storeId\)/);assert.match(c,/OrderLines\(orderId,storeId\)/);
     assert.doesNotMatch(c,/Session\.SetInt32/);assert.match(v,/name="DirectStoreId"/);assert.match(v,/name="SupplierId"/);

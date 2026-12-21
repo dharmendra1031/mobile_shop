@@ -113,6 +113,9 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
         ViewData["DirectPurchase"]=true;
         ViewData["DirectStoreCode"]=store.Code;
         ViewData["DirectStoreName"]=arabic && !string.IsNullOrEmpty(store.ArabicName)?store.ArabicName:store.Name;
+        ViewData["DirectNextNumber"]=PurchaseNumberPreview(await db.DocumentSeries.AsNoTracking()
+            .SingleOrDefaultAsync(x=>x.BranchId==storeId && x.Kind==DocumentKind.PurchaseInvoice,ct));
+        ViewData["DirectTransactionDate"]=DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3)).ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture);
         ViewData["DirectSupplierCode"]=supplier?.Code;
         ViewData["DirectSupplierName"]=supplier==null?null:arabic && !string.IsNullOrEmpty(supplier.ArabicName)?supplier.ArabicName:supplier.Name;
         ViewData["DirectSupplierMobile"]=supplier?.Mobile;
@@ -206,6 +209,11 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
         }
     }
 
+    private static string? PurchaseNumberPreview(DocumentSeries? series)=>
+        series is {NextNumber:>0 and <999999999}
+            ? series.Prefix+series.NextNumber.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(series.Digits,'0')
+            : null;
+
     [HttpGet,ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
     public async Task<IActionResult> DirectLookup(string kind,string? q,int page=1,CancellationToken ct=default)
     {
@@ -223,7 +231,11 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
                 .OrderBy(b=>b.Code).ThenBy(b=>b.Id)
                 .Select(b=>new {b.Id,b.Code,Name=arabic&&b.ArabicName!=null&&b.ArabicName!=""?b.ArabicName:b.Name})
                 .Skip((page-1)*size).Take(size+1).ToListAsync(ct);
-            return Json(new {items=rows.Take(size),hasMore=rows.Count>size});
+            var visible=rows.Take(size).ToList();
+            var ids=visible.Select(b=>b.Id).ToArray();
+            var series=await db.DocumentSeries.AsNoTracking().Where(x=>ids.Contains(x.BranchId)&&x.Kind==DocumentKind.PurchaseInvoice)
+                .ToDictionaryAsync(x=>x.BranchId,ct);
+            return Json(new {items=visible.Select(b=>new {b.Id,b.Code,b.Name,nextInvoice=PurchaseNumberPreview(series.GetValueOrDefault(b.Id))}),hasMore=rows.Count>size});
         }
         var suppliers=await db.Suppliers.AsNoTracking().Where(v=>v.Active&&
             (q==""||v.Code.StartsWith(q)||v.Name.Contains(q)||(v.ArabicName!=null&&v.ArabicName.Contains(q))||(v.Mobile!=null&&v.Mobile.StartsWith(q))))

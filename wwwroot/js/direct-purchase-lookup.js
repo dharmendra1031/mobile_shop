@@ -12,6 +12,8 @@
             field("DirectStoreId").value=String(row.id);
             field("direct-store-code").value=row.code??"";
             field("direct-store-name").value=row.name??"";
+            const number=field("direct-transaction-number");
+            if(number)number.value=row.nextInvoice??number.dataset.unconfigured;
         }else{
             field("SupplierId").value=String(row.id);
             field("direct-supplier-code").value=row.code??"";

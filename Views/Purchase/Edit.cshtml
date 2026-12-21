@@ -22,10 +22,15 @@ ViewData["Title"]=direct?UiText.Pick("Direct Purchase","شراء مباشر"):Pu
         }else{
             <partial name="_ReferenceField" model='new ReferenceField("SupplierId","Supplier","PurchaseSupplier",Model.SupplierId,true)' />
         }
+        @if(direct){<div class="field"><label asp-for="SupplierReference">@(direct?UiText.Pick("Supplier invoice number","رقم فاتورة المورد"):UiText.Pick("Supplier reference","مرجع المورد"))</label><input asp-for="SupplierReference" maxlength="100" required="@direct"></div>}
         <div class="field"><label asp-for="DocumentDate">@UiText.Get("Date")</label><input asp-for="DocumentDate" type="date" required></div>
         @if(Model.Kind==PurchaseKind.Quotation){<div class="field"><label asp-for="ValidUntil">@UiText.Pick("Valid until","صالح حتى")</label><input asp-for="ValidUntil" type="date"></div>}
-        <div class="field"><label asp-for="SupplierReference">@(direct?UiText.Pick("Supplier invoice number","رقم فاتورة المورد"):UiText.Pick("Supplier reference","مرجع المورد"))</label><input asp-for="SupplierReference" maxlength="100" required="@direct"></div>
+        @if(!direct){<div class="field"><label asp-for="SupplierReference">@(direct?UiText.Pick("Supplier invoice number","رقم فاتورة المورد"):UiText.Pick("Supplier reference","مرجع المورد"))</label><input asp-for="SupplierReference" maxlength="100" required="@direct"></div>}
+
         @if(direct){
+            <div class="field"><label for="direct-transaction-number">@UiText.Pick("Trans No. (preview)","رقم المعاملة المتوقع")</label>
+                <input id="direct-transaction-number" value="@(ViewData["DirectNextNumber"]??UiText.Pick("Not configured","غير مهيأ"))" data-unconfigured="@UiText.Pick("Not configured","غير مهيأ")" title="@UiText.Pick("Actual number is assigned on Save.","يخصص الرقم الفعلي عند الحفظ.")" dir="ltr" readonly></div>
+            <div class="field"><label for="direct-transaction-date">@UiText.Pick("Trans Date","تاريخ المعاملة")</label><input id="direct-transaction-date" type="date" value="@(ViewData["DirectTransactionDate"])" readonly></div>
             <div class="field"><label asp-for="DirectDueDate">@UiText.Pick("Due date (optional)","تاريخ الاستحقاق (اختياري)")</label><input asp-for="DirectDueDate" type="date"></div>
             <div class="field"><label asp-for="DirectTotal">@UiText.Pick("Supplier invoice total incl. tax (KD)","إجمالي فاتورة المورد شامل الضريبة (د.ك)")</label><input asp-for="DirectTotal" type="number" min="0.001" step="0.001" required></div>
         }
