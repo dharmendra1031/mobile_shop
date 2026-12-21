@@ -10,6 +10,7 @@ on:
       - 'wwwroot/js/sales.js'
       - 'wwwroot/css/battery-counter.css'
       - 'Migrations/20261221120000_OptionalExchangeBrand.cs'
+      - 'Migrations/20261221130000_RetailExchangeIdentityIndex.cs'
       - 'Tools/Test-SalesBarcode.cjs'
       - 'Tools/Test-SalesPayments.cjs'
       - 'Tools/Test-OptionalExchangeBrand.ps1'

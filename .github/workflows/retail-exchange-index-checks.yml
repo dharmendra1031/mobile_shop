@@ -1,0 +1,36 @@
+name: Retail exchange identity SQL checks
+on:
+  push:
+    branches: [development]
+    paths:
+      - '.github/workflows/retail-exchange-index-checks.yml'
+      - 'Migrations/20261221130000_RetailExchangeIdentityIndex.cs'
+      - 'Tools/Test-RetailExchangeIdentityIndex.ps1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sql-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: 'LocalFixtureOnly!2026x'
+        ports:
+          - 1433:1433
+    env:
+      RETAIL_EXCHANGE_TEST_SQL: 'Server=localhost,1433;Database=master;User ID=sa;Password=LocalFixtureOnly!2026x;TrustServerCertificate=True;Connect Timeout=3'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Test actual migration against disposable SQL Server
+        shell: pwsh
+        run: ./Tools/Test-RetailExchangeIdentityIndex.ps1
