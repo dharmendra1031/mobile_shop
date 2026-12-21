@@ -20,13 +20,20 @@ public static class SalesInvoicePdf
         var table=data.Tables["InvoiceLines"]!;
         foreach(var line in model.Lines)
         {
-            var summary=line.BatterySummary();
-            var suffix=summary.Length==0?"":"\n"+summary;
-            // Product descriptions are captured on posting; a historical invoice without one stays blank.
-            table.Rows.Add(line.ProductCode,(line.ProductDescription??"")+suffix,
+            // Keep each saved battery field separate from the product description.
+            List<BatteryUnitInput> extraUnits=string.IsNullOrEmpty(line.ExtraBatteryUnits)?[]:
+                System.Text.Json.JsonSerializer.Deserialize<List<BatteryUnitInput>>(line.ExtraBatteryUnits) ?? [];
+            var extraDetails=string.Join("\n",extraUnits.Select(unit=>string.Join(" | ",new string?[]{
+                string.IsNullOrWhiteSpace(unit.BatterySerial)?null:"Serial No.: "+unit.BatterySerial,
+                unit.InstallationDate is DateOnly date?"Installed: "+date.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture):null,
+                unit.WarrantyMonths is short months?$"Warranty: {months} mo / شهر":null
+            }.Where(x=>x!=null))).Where(x=>x.Length>0));
+            table.Rows.Add(line.ProductCode,line.ProductDescription??"",
                 line.UnitName??line.UnitCode,line.Quantity,line.Rate,line.Discount,line.TaxAmount,line.Total,
                 line.EnglishName ?? line.ProductName,line.ArabicName,
-                line.NetAmount,line.TaxRate,line.BrandEnglish,line.BrandArabic);
+                line.NetAmount,line.TaxRate,line.BrandEnglish,line.BrandArabic,
+                line.BatterySerial,line.InstallationDate?.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture),
+                line.WarrantyMonths,extraDetails,line.OldBatteryIdentity,line.OldBatteryQuantity,line.ExchangeCredit);
         }
         var header = data.Tables["InvoiceHeader"]!.NewRow();
         header["Logo"] = DBNull.Value;

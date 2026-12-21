@@ -926,8 +926,11 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         var lines=await db.Database.SqlQuery<SaleLineRow>($"""
             SELECT l.ProductCode,CASE WHEN {UiText.Arabic}=1 THEN COALESCE(NULLIF(l.ArabicName,N''),l.ProductName) ELSE l.ProductName END ProductName,
             l.ProductName EnglishName,l.ArabicName,l.UnitCode,l.ProductDescription,u.Name UnitName,l.Quantity,l.Rate,l.Discount,l.TaxRate,l.NetAmount,l.TaxAmount,
-            b.Name BrandEnglish,b.ArabicName BrandArabic,l.ExtraBatteryUnits,l.BatterySerial,l.InstallationDate,l.WarrantyMonths,l.ExchangeCredit
+            b.Name BrandEnglish,b.ArabicName BrandArabic,l.ExtraBatteryUnits,l.BatterySerial,l.InstallationDate,l.WarrantyMonths,l.ExchangeCredit,
+            core.[Identity] OldBatteryIdentity,core.Quantity OldBatteryQuantity
             FROM dbo.SalesLines l
+            JOIN dbo.SalesInvoices i ON i.Id=l.InvoiceId
+            LEFT JOIN dbo.BatteryCores core ON core.RetailLineId=l.Id AND core.RequestToken=i.RequestToken AND core.BranchId=i.BranchId
             LEFT JOIN dbo.Products p ON p.Id=l.ProductId
             LEFT JOIN dbo.Lookups u ON u.Id=l.UnitId AND u.Kind=5
             LEFT JOIN dbo.Lookups b ON b.Id=p.BrandId

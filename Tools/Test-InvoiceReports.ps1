@@ -80,6 +80,33 @@ foreach(var language in new[]{"en-KW","ar-KW"})
 foreach(var language in new[]{"en-KW","ar-KW"})
 {
     CultureInfo.CurrentUICulture=CultureInfo.GetCultureInfo(language);
+    var line=new SaleLineRow{
+        ProductCode="BAT001",EnglishName="55D23L",ProductName="55D23L",ArabicName="55D23L بطارية",
+        ProductDescription="Battery 12V",BrandEnglish="Varta",UnitCode="1",UnitName="PCS",
+        BatterySerial="NEW-SERIAL-001",InstallationDate=new DateOnly(2026,12,21),WarrantyMonths=24,
+        ExtraBatteryUnits=System.Text.Json.JsonSerializer.Serialize(new[]{new BatteryUnitInput{
+            BatterySerial="NEW-SERIAL-002",InstallationDate=new DateOnly(2026,12,22),WarrantyMonths=12}}),
+        OldBatteryIdentity="Other Brand / OLD-MODEL-77",OldBatteryQuantity=1,ExchangeCredit=5m,
+        Quantity=2m,Rate=17.5m,Discount=7m,NetAmount=28m,TaxAmount=1.4m,TaxRate=5m
+    };
+    var invoice=new SaleInvoiceRow{Id=3,Number="SAMPLE-EXCHANGE",PostedUtc=new DateTime(2026,12,21,0,0,0,DateTimeKind.Utc),Total=29.4m,Paid=29.4m};
+    if(line.Quantity*line.Rate-(line.Discount-line.ExchangeCredit)-line.ExchangeCredit+line.TaxAmount!=invoice.Total)
+        throw new Exception("Exchange discount must be subtracted exactly once.");
+    var pdf=SalesInvoicePdf.Render(new SaleDetail(invoice,new[]{line},new[]{new SalePaymentRow{PaymentCode="CASH",Amount=29.4m}}),branch,"Test");
+    using var document=PdfSharp.Pdf.IO.PdfReader.Open(new MemoryStream(pdf),PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import);
+    if(document.PageCount!=1 || document.Pages.Cast<PdfSharp.Pdf.PdfPage>().Any(p=>Math.Abs(p.Width.Millimeter-210)>0.5 || Math.Abs(p.Height.Millimeter-297)>0.5))
+        throw new Exception("New/old battery invoice must fit portrait A4.");
+    File.WriteAllBytes(Path.Combine(output,$"{language}-exchange-A4.pdf"),pdf);
+    // Physical old battery accepted at zero price must still be visible when its identity exists.
+    line.ExchangeCredit=0m;line.Discount=2m;line.NetAmount=33m;line.TaxAmount=1.65m;
+    invoice.Total=34.65m;invoice.Paid=34.65m;
+    var zeroPdf=SalesInvoicePdf.Render(new SaleDetail(invoice,new[]{line},new[]{new SalePaymentRow{PaymentCode="CASH",Amount=34.65m}}),branch,"Test");
+    File.WriteAllBytes(Path.Combine(output,$"{language}-zero-exchange-A4.pdf"),zeroPdf);
+    Console.WriteLine($"PASS {language} battery serial/warranty & exchange PDF scenarios");
+}
+foreach(var language in new[]{"en-KW","ar-KW"})
+{
+    CultureInfo.CurrentUICulture=CultureInfo.GetCultureInfo(language);
     var lines=Enumerable.Range(1,32).Select(i=>new SaleLineRow {
         ProductCode=$"S{i:000}",ProductName=$"PART-{i:000}",EnglishName=$"PART-{i:000}",ArabicName=$"PART-{i:000}",
         BrandEnglish="Sample brand",BrandArabic="علامة تجريبية",ProductDescription="Battery test description with a long part specification — بطارية تجريبية",

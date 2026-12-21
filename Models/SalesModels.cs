@@ -114,6 +114,9 @@ public class SaleLineRow
     public DateOnly? InstallationDate { get; set; }
     public short? WarrantyMonths { get; set; }
     public decimal ExchangeCredit { get; set; }
+    // Receipt identity preserves the entered old brand/model, even outside the masters.
+    public string? OldBatteryIdentity { get; set; }
+    public int? OldBatteryQuantity { get; set; }
     public string UnitCode { get; set; }="";
     public decimal Quantity { get; set; }
     public decimal Rate { get; set; }
