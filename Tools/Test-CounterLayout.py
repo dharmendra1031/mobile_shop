@@ -34,9 +34,9 @@ with sync_playwright() as p:
     controls=page.locator('.pos-items input:visible, .pos-items select:visible, .pos-items button:visible, .pos-payment-choice, .transaction-actions .button')
     for i in range(controls.count()):
      item=controls.nth(i)
-     item.scroll_into_view_if_needed()
+     item.evaluate("el=>el.scrollIntoView({block:'center',inline:'center',behavior:'instant'})")
      hit=item.evaluate("""el=>{const r=el.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;return x>=0&&x<innerWidth&&y>=0&&y<innerHeight&&el.contains(document.elementFromPoint(x,y));}""")
-     assert hit,(state,i,item.evaluate("el=>el.outerHTML"))
+     assert hit,(state,i,item.evaluate("el=>{const r=el.getBoundingClientRect();const n=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {element:el.outerHTML,rect:r.toJSON(),cover:n?.outerHTML?.slice(0,250)}}"))
     if not rtl and exchange and count==1 and width==1366 and height==600:
      page.evaluate("window.scrollTo(0,0)")
      page.screenshot(path=str(out/'counter_short_laptop.png'),full_page=True)

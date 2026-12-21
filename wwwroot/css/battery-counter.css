@@ -96,3 +96,6 @@ body:has(#sales-form.pos-simple-counter) :is(.app,.workspace){
     flex:1 1 9rem;min-block-size:2.75rem
 }
 #sales-form.pos-simple-counter .transaction-actions a{margin-inline-start:0}
+
+/* The cart scrolls with the page, so its heading must not cover a line. */
+#sales-form.pos-simple-counter .pos-cart-head{position:static;inset-block-start:auto}
