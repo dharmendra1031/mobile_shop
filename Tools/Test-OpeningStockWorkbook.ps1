@@ -14,6 +14,10 @@ New-Item -ItemType Directory -Path $temp | Out-Null
 using System.Globalization;
 using ClosedXML.Excel;
 using Garage_spare_parts.Data;
+using Garage_spare_parts.Models;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 var checks = 0;
 void Check(bool condition, string name)
@@ -23,8 +27,10 @@ void Check(bool condition, string name)
 }
 byte[] Edit(Action<IXLWorksheet> edit)
 {
-    using var book = new XLWorkbook(new MemoryStream(OpeningStockWorkbook.Template()));
-    edit(book.Worksheet(1));
+    using var book = new XLWorkbook();
+    var legacy=book.AddWorksheet("Opening Stock");
+    legacy.Cell(1,1).Value="ProductCode";legacy.Cell(1,2).Value="Quantity";legacy.Cell(1,3).Value="UnitCost";
+    edit(legacy);
     using var result = new MemoryStream();
     book.SaveAs(result);
     return result.ToArray();
@@ -69,9 +75,43 @@ errors.Clear();
 rows = OpeningStockWorkbook.Read(new MemoryStream(OpeningStockWorkbook.Template()), errors, default);
 Check(rows.Count == 0 && errors.Count == 1, "Blank template cannot be posted");
 ExpectInvalid(Edit(sheet => sheet.Cell("A1").Value = "Wrong"), "Wrong header");
-ExpectInvalid(Edit(sheet => sheet.Cell("A102").Value = "OVER-LIMIT"), "Row limit");
+ExpectInvalid(Edit(sheet => sheet.Cell(OpeningStockWorkbook.MaxRows+2,1).Value = "OVER-LIMIT"), "Row limit");
 ExpectInvalid(new byte[] { 1, 2, 3 }, "Non-XLSX payload");
-Console.WriteLine($"PASS {checks} Opening Stock workbook checks (no database).");
+var catalog=Enumerable.Range(1,425).Select(i=>new OpeningStockCatalogRow(i%2==0?"VARTA":"AcDelco",$"{i:0000}")).ToList();
+using(var book=new XLWorkbook(new MemoryStream(OpeningStockWorkbook.Template(catalog))))
+{
+    var sheet=book.Worksheet(1);
+    Check(sheet.Cell("B2").GetString()=="0001" && sheet.Cell("B2").DataType==XLDataType.Text,"Prefilled part number preserves zeros");
+    for(var i=2;i<=421;i++)sheet.Cell(i,3).Value=1;
+    sheet.Cell("D2").Value=0;
+    sheet.Cell("E2").Value=12.345;
+    sheet.Cell("D4").Value=2.5;
+    using var buffer=new MemoryStream();book.SaveAs(buffer);buffer.Position=0;errors.Clear();
+    var batch=OpeningStockWorkbook.Read(buffer,errors,default);
+    Check(errors.Count==0 && batch.Count==420,"Single 420-item file, blank prefilled rows skipped");
+    Check(batch[0] is {Brand:"AcDelco",PartNumber:"0001",UnitCost:0m,SellingPrice:12.345m},"Explicit zero cost and optional selling price");
+    Check(batch[1].UnitCost==null && batch[1].SellingPrice==null,"Blank cost and selling price kept null");
+    Check(batch[2].UnitCost==2.5m && batch[2].SellingPrice==null,"Cost-only input");
+    sheet.Cell("E3").Value=1.0001;
+    using var invalidSelling=new MemoryStream();book.SaveAs(invalidSelling);invalidSelling.Position=0;errors.Clear();
+    OpeningStockWorkbook.Read(invalidSelling,errors,default);
+    Check(errors.Any(x=>x.Contains("Row 3:")),"Reject invalid selling precision");
+    sheet.Cell("E3").Clear();sheet.Cell("A3").Value=sheet.Cell("A2").Value;sheet.Cell("B3").Value=sheet.Cell("B2").Value;
+    using var duplicate=new MemoryStream();book.SaveAs(duplicate);duplicate.Position=0;errors.Clear();
+    OpeningStockWorkbook.Read(duplicate,errors,default);
+    Check(errors.Any(x=>x.Contains("Row 3:")),"Reject duplicate brand plus part");
+}
+var known=new OpeningStockValueRow{Quantity=4,OpeningValue=12,ReversedQuantity=1,ReversedValue=3};
+Check(known.EffectiveValue==9 && known.PostedUnitCost==3,"Historical effective value from stored movements");
+var unknown=new OpeningStockValueRow{Quantity=4,OpeningValue=null,ReversedQuantity=1,ReversedValue=null};
+Check(unknown.EffectiveValue==null && unknown.PostedUnitCost==null,"Unknown opening cost not zero");
+unknown.ReversedQuantity=4;Check(unknown.EffectiveValue==0,"Fully reversed opening has zero effective value");
+using var db=new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer("Server=localhost;Database=DBGSP_AnwaarBabjee;Integrated Security=True;TrustServerCertificate=True").Options);
+var migration=db.GetService<IMigrator>().GenerateScript("20261221100000_InvoiceProductDescription","20261221110000_BulkOpeningStock",MigrationsSqlGenerationOptions.Idempotent);
+foreach(var marker in new[]{"CASE WHEN @Kind=1 THEN 5000 ELSE 100 END","CASE WHEN EXISTS(SELECT 1 FROM dbo.StockVouchers","@ownsTransaction","ISNULL(@Kind,0)<>1","OBJECT_DEFINITION", "DATALENGTH"})
+    Check(migration.Contains(marker),"Migration contract: "+marker);
+Check(!migration.Contains("DROP TABLE")&&!migration.Contains("DELETE FROM dbo.StockMovements"),"Migration does not touch existing stock data");
+Console.WriteLine($"PASS {checks} Opening Stock workbook, historical valuation and migration contract checks (no database).");
 '@ | Set-Content (Join-Path $temp 'Program.cs') -Encoding UTF8
 try {
     dotnet run --project (Join-Path $temp 'WorkbookTest.csproj') -c Release

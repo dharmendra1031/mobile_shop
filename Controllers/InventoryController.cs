@@ -128,14 +128,14 @@ public partial class InventoryController(AppDbContext db, AccessControl access, 
             salePrice=item.SellingPrice.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture)});
     }
 
-    [HttpPost]
+    [HttpPost,RequestFormLimits(ValueCountLimit=OpeningStockWorkbook.FormValueLimit)]
     public async Task<IActionResult> Create(StockInput input,CancellationToken ct,int? previewBranchId=null)
     {
         if(previewBranchId.HasValue && (previewBranchId.Value!=BranchId || input.Kind!=StockKind.Opening))
             return Conflict(UiText.Pick("The branch or voucher type changed. Upload the workbook again.",
                 "تم تغيير الفرع أو نوع السند. أعد رفع الملف."));
         ViewData["OpeningStockPreviewBranch"] = previewBranchId;
-        if(input.Lines.Count>100) return BadRequest();
+        if(input.Lines.Count>(previewBranchId.HasValue && input.Kind==StockKind.Opening?OpeningStockWorkbook.MaxRows:100)) return BadRequest();
         var inbound=input.Kind is StockKind.Opening or StockKind.In or StockKind.AdjustmentIn;
         foreach(var line in input.Lines)
         {
@@ -154,7 +154,7 @@ public partial class InventoryController(AppDbContext db, AccessControl access, 
         if(!ModelState.IsValid) return await StockEditor(input,ct);
         var changes=priceLines.Select(x=>new ReceivingPriceChange(x.ProductId,x.ExpectedSellingPrice!.Value,x.NewSellingPrice!.Value)).ToList();
         try { return RedirectToAction(nameof(Details),new {id=await ReceivingPriceUpdates.PostAsync(db,access.UserId!.Value,"Opening stock",changes,
-            ()=>posting.PostAsync(BranchId,access.UserId!.Value,input,null,ct),ct)}); }
+            ()=>posting.PostAsync(BranchId,access.UserId!.Value,input,null,ct),ct,serializable:input.Kind==StockKind.Opening)}); }
         catch(ReceivingPriceConflict) { ModelState.AddModelError("",UiText.Pick("Selling price changed. Reopen the voucher and check the current price; nothing was posted.","تغير سعر البيع. أعد فتح السند وتحقق من السعر الحالي؛ لم يتم الترحيل.")); return await StockEditor(input,ct); }
         catch(SqlException ex) when (Known(ex)) { ModelState.AddModelError("",Error(ex.Number)); return await StockEditor(input,ct); }
     }
@@ -231,7 +231,7 @@ public partial class InventoryController(AppDbContext db, AccessControl access, 
         return File(InventoryReportPdf.Voucher(row,movements,identity.Company,identity.Branch,User.Identity?.Name??""),"application/pdf");
     }
 
-    [HttpPost]
+    [HttpPost,RequestFormLimits(ValueCountLimit=OpeningStockWorkbook.FormValueLimit)]
     public async Task<IActionResult> Reverse(int id,Guid token,string note,string? mode,List<StockReverseLineInput>? lines,CancellationToken ct)
     {
         if(!ModelState.IsValid || token==Guid.Empty || string.IsNullOrWhiteSpace(note) || note.Length>250 || mode is not ("partial" or "full")) return BadRequest();
@@ -241,7 +241,7 @@ public partial class InventoryController(AppDbContext db, AccessControl access, 
         if(original.ReceiptLinked || original.Kind==StockKind.Reversal || original.Reversed)
         { TempData["StockError"]=Error(51006); return RedirectToAction(nameof(Details),new {id}); }
         lines??=[];
-        if(lines.Count>100 || lines.Any(x=>x.ProductId<=0 || x.Quantity<0 || x.Quantity>999999999999999.999m || x.Quantity!=decimal.Round(x.Quantity,3))
+        if(lines.Count>(original.Kind==StockKind.Opening?OpeningStockWorkbook.MaxRows:100) || lines.Any(x=>x.ProductId<=0 || x.Quantity<0 || x.Quantity>999999999999999.999m || x.Quantity!=decimal.Round(x.Quantity,3))
            || lines.Select(x=>x.ProductId).Distinct().Count()!=lines.Count || (mode=="partial" && !lines.Any(x=>x.Quantity>0)))
         { TempData["StockError"]=UiText.Pick("Select valid products and positive reversal quantities.","حدد الأصناف وكميات العكس الموجبة الصحيحة."); return RedirectToAction(nameof(Details),new {id}); }
         var input=new StockInput {Kind=StockKind.Reversal,Token=token,Note=note,

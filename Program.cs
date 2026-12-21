@@ -34,6 +34,7 @@ builder.Services.AddScoped<PermissionFilter>();
 builder.Services.AddScoped<BranchNumberFormatFilter>();
 builder.Services.AddControllersWithViews(options =>
 {
+    options.MaxModelBindingCollectionSize = OpeningStockWorkbook.MaxRows;
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
     options.Filters.AddService<BranchNumberFormatFilter>();
     options.Filters.AddService<PermissionFilter>();

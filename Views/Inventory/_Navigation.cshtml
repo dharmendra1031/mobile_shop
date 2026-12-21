@@ -4,7 +4,7 @@
     <a class="button secondary" asp-action="Index">@UiText.Pick("Current stock","المخزون الحالي")</a>
     <a class="button secondary" asp-action="History">@UiText.Pick("Voucher history","سجل السندات")</a>
     <a class="button secondary" asp-action="Ledger">@UiText.Pick("Stock ledger","حركات المخزون")</a>
-    @if(await Access.CanAsync("Reports","View")){<a class="button secondary" asp-controller="CostReports" asp-action="Valuation">@UiText.Pick("Stock valuation","تقييم المخزون")</a>}
+    @if(await Access.CanAsync("Reports","View")){<a class="button secondary" asp-action="OpeningStockValue">@UiText.Pick("Opening Stock Value","قيمة الرصيد الافتتاحي")</a><a class="button secondary" asp-controller="CostReports" asp-action="Valuation">@UiText.Pick("Stock valuation","تقييم المخزون")</a>}
     @if(await Access.CanAsync("Inventory","Add") && await Access.CanAsync("Inventory","Post"))
     {
         @if(kind==StockKind.Opening)

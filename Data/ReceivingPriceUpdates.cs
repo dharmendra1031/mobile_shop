@@ -17,10 +17,12 @@ public static class ReceivingPriceUpdates
         expected.Value>=0 && expected.Value==decimal.Round(expected.Value,3);
 
     public static async Task<int> PostAsync(AppDbContext db, int userId, string source,
-        IReadOnlyList<ReceivingPriceChange> changes, Func<Task<int>> post, CancellationToken ct)
+        IReadOnlyList<ReceivingPriceChange> changes, Func<Task<int>> post, CancellationToken ct,bool serializable=false)
     {
         if(changes.Count==0) return await post();
-        await using var transaction=await db.Database.BeginTransactionAsync(ct);
+        await using var transaction=serializable
+            ?await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct)
+            :await db.Database.BeginTransactionAsync(ct);
         var id=await post();
         foreach(var change in changes.OrderBy(x=>x.ProductId))
         {

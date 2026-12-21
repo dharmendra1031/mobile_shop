@@ -1,0 +1,34 @@
+name: Opening stock workbook and migration checks
+on:
+  push:
+    branches: [development]
+    paths:
+      - '.github/workflows/opening-stock-checks.yml'
+      - 'Controllers/InventoryController*.cs'
+      - 'Views/Inventory/**'
+      - 'Data/OpeningStockWorkbook.cs'
+      - 'Data/ReceivingPriceUpdates.cs'
+      - 'Data/PermissionFilter.cs'
+      - 'Models/OpeningStockExcelModels.cs'
+      - 'Migrations/20261221110000_BulkOpeningStock.cs'
+      - 'Tools/Test-OpeningStockWorkbook.ps1'
+      - 'Program.cs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  opening-stock:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Release build with Razor views
+        run: dotnet build Garage_spare_parts.csproj -c Release
+      - name: Workbook, historic value and migration contract (no database)
+        shell: pwsh
+        run: ./Tools/Test-OpeningStockWorkbook.ps1
