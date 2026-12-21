@@ -72,3 +72,27 @@
  #sales-form.pos-simple-counter #pos-open-product-search{flex:1 1 100%}
  #sales-form.pos-simple-counter .pos-payment-options{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Counter checkout and exchange fields can grow with cart contents. Keep the
+   entire page scrollable rather than clipping it to a laptop's viewport. */
+body:has(#sales-form.pos-simple-counter){overflow:auto}
+body:has(#sales-form.pos-simple-counter) :is(.app,.workspace){
+    height:auto;min-block-size:100dvh;overflow:visible
+}
+#main-content:has(#sales-form.pos-simple-counter){display:block;min-block-size:0;overflow:visible}
+#sales-form.pos-simple-counter{
+    display:block;min-block-size:0;overflow:visible;padding-block-end:.5rem
+}
+#sales-form.pos-simple-counter .pos-with-catalog{overflow:visible;align-content:start}
+#sales-form.pos-simple-counter .pos-items{overflow:visible;min-block-size:0}
+#sales-form.pos-simple-counter .pos-with-catalog .pos-cart-scroll{
+    flex:none;max-block-size:none;min-block-size:0;overflow:auto
+}
+#sales-form.pos-simple-counter .transaction-actions{
+    position:static;inset:auto;z-index:auto;box-shadow:none;
+    padding:.5rem 0 0;gap:.45rem;justify-content:stretch;flex-wrap:wrap
+}
+#sales-form.pos-simple-counter .transaction-actions .button{
+    flex:1 1 9rem;min-block-size:2.75rem
+}
+#sales-form.pos-simple-counter .transaction-actions a{margin-inline-start:0}
