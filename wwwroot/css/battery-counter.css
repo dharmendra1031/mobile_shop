@@ -182,3 +182,24 @@ body:has(#sales-form.pos-simple-counter) .workspace{
  body:has(#sales-form.pos-simple-counter){height:100%;margin:0}
  body:has(#sales-form.pos-simple-counter) .app{position:fixed;inset:0;height:100%;width:100%}
 }
+
+@media(max-height:43rem) and (min-width:48rem){
+ body:has(#sales-form.pos-simple-counter){--counter-actions-height:3.5rem}
+ /* The copyright is already present throughout the application; its separate
+    decorative strip must not consume the cashier's limited laptop height. */
+ body:has(#sales-form.pos-simple-counter) .workspace>.footer{display:none}
+ #sales-form.pos-simple-counter .pos-summary-primary{
+    grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr));align-items:stretch
+ }
+ #sales-form.pos-simple-counter .pos-summary-primary .pos-grand-total{grid-column:auto}
+ #sales-form.pos-simple-counter .pos-summary-primary>div:not([hidden]){
+    display:flex;flex-direction:column;justify-content:center;align-items:start;gap:.05rem;
+    padding:.15rem .25rem;border-block-end:0
+ }
+ #sales-form.pos-simple-counter .pos-grand-total input{width:100%;font-size:1.2rem;min-height:24px}
+ #sales-form.pos-simple-counter .pos-search-filters .field{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.25rem}
+ #sales-form.pos-simple-counter .pos-payment-options{grid-template-columns:repeat(4,minmax(0,1fr));gap:.18rem}
+ #sales-form.pos-simple-counter .pos-checkout{gap:.16rem}
+ #sales-form.pos-simple-counter .pos-summary-details>div:not([hidden]){padding:.12rem .1rem;font-size:.74rem}
+ #sales-form.pos-simple-counter .transaction-actions{padding:.3rem clamp(.45rem,1.5vw,1.5rem)}
+}
