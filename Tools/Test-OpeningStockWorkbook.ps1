@@ -108,7 +108,7 @@ Check(unknown.EffectiveValue==null && unknown.PostedUnitCost==null,"Unknown open
 unknown.ReversedQuantity=4;Check(unknown.EffectiveValue==0,"Fully reversed opening has zero effective value");
 using var db=new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer("Server=localhost;Database=DBGSP_AnwaarBabjee;Integrated Security=True;TrustServerCertificate=True").Options);
 var migration=db.GetService<IMigrator>().GenerateScript("20261221100000_InvoiceProductDescription","20261221110000_BulkOpeningStock",MigrationsSqlGenerationOptions.Idempotent);
-foreach(var marker in new[]{"CASE WHEN @Kind=1 THEN 5000 ELSE 100 END","CASE WHEN EXISTS(SELECT 1 FROM dbo.StockVouchers","@ownsTransaction","ISNULL(@Kind,0)<>1","OBJECT_DEFINITION", "DATALENGTH"})
+foreach(var marker in new[]{"CASE WHEN @Kind=1 THEN 5000 ELSE 100 END","CASE WHEN EXISTS(SELECT 1 FROM dbo.StockVouchers","@ownsTransaction","ISNULL(@Kind,0)<>1","OBJECT_DEFINITION", "DATALENGTH","CREATE OR ALTER","UPPER(LEFT(@core,15))","UPPER(LEFT(@wrapper,15))","WHILE LEFT(@core,1)","dbo.CanReopenStock"})
     Check(migration.Contains(marker),"Migration contract: "+marker);
 Check(!migration.Contains("DROP TABLE")&&!migration.Contains("DELETE FROM dbo.StockMovements"),"Migration does not touch existing stock data");
 Console.WriteLine($"PASS {checks} Opening Stock workbook, historical valuation and migration contract checks (no database).");

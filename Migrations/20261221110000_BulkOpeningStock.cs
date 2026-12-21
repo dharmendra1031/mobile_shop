@@ -12,8 +12,20 @@ public sealed class BulkOpeningStock : Migration
     {
         migrationBuilder.Sql("""
 DECLARE @core nvarchar(max)=OBJECT_DEFINITION(OBJECT_ID(N'dbo.PostStockVoucherCore',N'P'));
-IF @core IS NULL OR CHARINDEX(N'ALTER PROCEDURE dbo.PostStockVoucherCore',@core)<>1
-    THROW 51906,'Unexpected stock core definition.',1;
+IF @core IS NULL THROW 51906,'Stock core procedure missing or definition unavailable.',1;
+-- SQL Server can retain CREATE, CREATE OR ALTER, or leading whitespace in stored definitions.
+SET @core=REPLACE(@core,NCHAR(13)+NCHAR(10),NCHAR(10));
+WHILE LEFT(@core,1) IN(N' ',NCHAR(9),NCHAR(10),NCHAR(13),NCHAR(65279)) SET @core=STUFF(@core,1,1,N'');
+IF UPPER(LEFT(@core,15))=N'CREATE OR ALTER' SET @core=STUFF(@core,1,15,N'ALTER');
+ELSE IF UPPER(LEFT(@core,7))=N'CREATE ' SET @core=STUFF(@core,1,6,N'ALTER');
+IF (CHARINDEX(N'ALTER PROCEDURE DBO.POSTSTOCKVOUCHERCORE',UPPER(@core))<>1
+    AND CHARINDEX(N'ALTER PROCEDURE [DBO].[POSTSTOCKVOUCHERCORE]',UPPER(@core))<>1
+    AND CHARINDEX(N'ALTER PROC DBO.POSTSTOCKVOUCHERCORE',UPPER(@core))<>1
+    AND CHARINDEX(N'ALTER PROC [DBO].[POSTSTOCKVOUCHERCORE]',UPPER(@core))<>1)
+    OR CHARINDEX(N'GarageERP:StockPosting',@core)=0
+    OR CHARINDEX(N'dbo.CanReopenStock',@core)=0
+    OR CHARINDEX(N'dbo.RolePermissionClaims',@core)=0
+    THROW 51906,'Unexpected stock core definition after header normalization. Review the installed procedure.',1;
 DECLARE @old nvarchar(200)=N'IF (SELECT COUNT(*) FROM @items) NOT BETWEEN 1 AND 100';
 DECLARE @new nvarchar(500)=N'IF (SELECT COUNT(*) FROM @items) NOT BETWEEN 1 AND (CASE WHEN @Kind=1 THEN 5000 ELSE 100 END)';
 IF DATALENGTH(@core)-DATALENGTH(REPLACE(@core,@old,N''))<>DATALENGTH(@old)
@@ -29,10 +41,17 @@ EXEC sys.sp_executesql @core;
 -- Opening stock and optional selling price changes must commit or roll back together.
 -- Keep the normal wrapper transaction behavior for all other stock movements.
 DECLARE @wrapper nvarchar(max)=OBJECT_DEFINITION(OBJECT_ID(N'dbo.PostStockVoucher',N'P'));
-IF CHARINDEX(N'CREATE PROCEDURE dbo.PostStockVoucher',@wrapper)=1
-    SET @wrapper=STUFF(@wrapper,1,6,N'ALTER');
-IF @wrapper IS NULL OR CHARINDEX(N'ALTER PROCEDURE dbo.PostStockVoucher',@wrapper)<>1
-    THROW 51906,'Unexpected stock wrapper definition.',1;
+IF @wrapper IS NULL THROW 51906,'Stock wrapper procedure missing or definition unavailable.',1;
+SET @wrapper=REPLACE(@wrapper,NCHAR(13)+NCHAR(10),NCHAR(10));
+WHILE LEFT(@wrapper,1) IN(N' ',NCHAR(9),NCHAR(10),NCHAR(13),NCHAR(65279)) SET @wrapper=STUFF(@wrapper,1,1,N'');
+IF UPPER(LEFT(@wrapper,15))=N'CREATE OR ALTER' SET @wrapper=STUFF(@wrapper,1,15,N'ALTER');
+ELSE IF UPPER(LEFT(@wrapper,7))=N'CREATE ' SET @wrapper=STUFF(@wrapper,1,6,N'ALTER');
+IF (CHARINDEX(N'ALTER PROCEDURE DBO.POSTSTOCKVOUCHER',UPPER(@wrapper))<>1
+    AND CHARINDEX(N'ALTER PROCEDURE [DBO].[POSTSTOCKVOUCHER]',UPPER(@wrapper))<>1
+    AND CHARINDEX(N'ALTER PROC DBO.POSTSTOCKVOUCHER',UPPER(@wrapper))<>1
+    AND CHARINDEX(N'ALTER PROC [DBO].[POSTSTOCKVOUCHER]',UPPER(@wrapper))<>1)
+    OR CHARINDEX(N'dbo.PostStockVoucherCore',@wrapper)=0
+    THROW 51906,'Unexpected stock wrapper definition after header normalization.',1;
 DECLARE @changes TABLE(Id int PRIMARY KEY,OldText nvarchar(200),NewText nvarchar(800));
 INSERT @changes VALUES
 (1,N'IF @@TRANCOUNT<>0 THROW 51000,''Stock posting requires its own transaction.'',1;',
