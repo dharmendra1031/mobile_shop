@@ -23,11 +23,12 @@ with sync_playwright() as p:
     if rtl:page.evaluate("document.documentElement.dir='rtl'")
     if exchange:page.evaluate("document.getElementById('pos-exchange-fields').hidden=false;document.getElementById('pos-exchange-enabled').checked=true")
     page.evaluate("(count)=>{const lines=document.getElementById('sale-lines');for(let i=1;i<count;i++)lines.append(lines.firstElementChild.cloneNode(true));}",count)
-    result=page.evaluate("""() => {const q=s=>document.querySelector(s).getBoundingClientRect();return {scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,buttons:[...document.querySelectorAll('.pos-payment-choice')].map(x=>({height:x.offsetHeight,left:x.getBoundingClientRect().left,right:x.getBoundingClientRect().right,bottom:x.getBoundingClientRect().bottom})),gap:q('.pos-items').top-q('.pos-customer').bottom, footer:q('.transaction-actions').top,position:getComputedStyle(document.querySelector('.transaction-actions')).position,mainBottom:q('#main-content').bottom,footerBottom:q('.transaction-actions').bottom,footerButtons:[...document.querySelectorAll('.transaction-actions .button')].map(x=>x.getBoundingClientRect().toJSON())}}""")
+    result=page.evaluate("""() => {const q=s=>document.querySelector(s).getBoundingClientRect();return {scroll:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,buttons:[...document.querySelectorAll('.pos-payment-choice')].map(x=>({height:x.offsetHeight,left:x.getBoundingClientRect().left,right:x.getBoundingClientRect().right,bottom:x.getBoundingClientRect().bottom})),gap:q('.pos-items').top-q('.pos-customer').bottom,stackGap:q('.pos-checkout').top-q('.pos-items').bottom, footer:q('.transaction-actions').top,position:getComputedStyle(document.querySelector('.transaction-actions')).position,mainBottom:q('#main-content').bottom,footerBottom:q('.transaction-actions').bottom,footerButtons:[...document.querySelectorAll('.transaction-actions .button')].map(x=>x.getBoundingClientRect().toJSON())}}""")
     state=(width,height,rtl,count,exchange)
     assert result['scroll']<=result['viewport']+1,(state,result)
     assert all(x['height']>=42 and x['left']>=-1 and x['right']<=width+1 for x in result['buttons']),(state,result)
     assert result['gap']>=-1,(state,result)
+    if width<=1024:assert result['stackGap']>=-1,(state,result)
     assert result['position']=='fixed' and result['mainBottom']<=result['footer']+1 and abs(result['footerBottom']-height)<=1,(state,result)
     assert all(x['top']>=result['footer'] and x['bottom']<=height+1 and x['left']>=-1 and x['right']<=width+1 for x in result['footerButtons']),(state,result)
     # Reach every visible cart/exchange input and checkout button using normal

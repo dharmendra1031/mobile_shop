@@ -136,3 +136,12 @@ body:has(#sales-form.pos-simple-counter) .workspace{
  #sales-form.pos-simple-counter .transaction-actions .button{flex:1 1 0;padding:.25rem .35rem;font-size:.85rem}
  #sales-form.pos-simple-counter .transaction-actions a{margin-inline-start:0}
 }
+
+/* In the stacked layout, cards grow to their actual contents. The shared
+   horizontal flex-basis must not give the cart a fixed vertical height. */
+@media(max-width:64rem){
+ #sales-form.pos-simple-counter .pos-with-catalog{flex-wrap:nowrap;align-items:stretch}
+ #sales-form.pos-simple-counter :is(.pos-counter-meta,.pos-customer,.pos-catalog,.pos-items,.pos-checkout){
+    flex:none;block-size:auto;max-block-size:none
+ }
+}
