@@ -25,12 +25,6 @@
             if(response.redirected||!response.headers.get("content-type")?.includes("application/json"))throw Error("unexpected response");
             const result=await response.json();
             if(!response.ok){show(Array.isArray(result.errors)&&result.errors.length?result.errors.join(" "):form.dataset.saveError);return;}
-            if(submitter?.name==="saveDraft"){
-                if(!Number.isInteger(result.draftId)||result.draftId<=0||!result.nextUrl)throw Error("missing draft");
-                const draft=new URL(result.nextUrl,location.href);
-                if(draft.origin!==location.origin)throw Error("invalid destination");
-                saved=true;location.replace(draft.href);return;
-            }
             if(!Number.isInteger(result.id)||result.id<=0||!result.invoiceUrl||!result.nextUrl)throw Error("missing invoice");
             const invoice=new URL(result.invoiceUrl,location.href),next=new URL(result.nextUrl,location.href);
             if(invoice.origin!==location.origin||next.origin!==location.origin)throw Error("invalid destination");

@@ -12,7 +12,7 @@ internal static class RetailBatterySources
                 FROM dbo.SalesLines l JOIN dbo.SalesInvoices i ON i.Id=l.InvoiceId
                 JOIN dbo.Lookups u ON u.Id=l.UnitId
                 OUTER APPLY(SELECT SUM(Quantity) Qty FROM dbo.SalesReturnLines WHERE LineId=l.Id) r
-                WHERE i.Id={invoiceId} AND i.BranchId={branchId} AND i.JobCardId IS NULL AND u.Code=N'PCS'
+                WHERE i.Id={invoiceId} AND i.BranchId={branchId} AND i.JobCardId IS NULL AND (u.Code=N'PCS' OR UPPER(LTRIM(RTRIM(u.Name))) IN (N'PCS',N'PIECE',N'PIECES'))
                   AND l.Quantity-COALESCE(r.Qty,0)>=1
                   AND NOT EXISTS(SELECT 1 FROM dbo.SalesLines otherLine
                       JOIN dbo.BatteryCores core ON core.RetailLineId=otherLine.Id

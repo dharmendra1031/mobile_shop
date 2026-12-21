@@ -132,7 +132,7 @@
     }
     function applyItem(row,found,preserveRate=false){
         const qty=row.querySelector("[data-qty]");
-        row.dataset.wholeQty=String(String(found.unit||"").trim().toUpperCase()==="PCS");
+        row.dataset.wholeQty=String(found.wholePiece===true || String(found.unit||"").trim().toUpperCase()==="PCS");
         row.dataset.available=found.available??"";
         qty.step=wholeQty(row)?"1":"0.001";
         qty.min=wholeQty(row)?"1":"0.001";
@@ -339,8 +339,6 @@
         }
         const counterUnavailable=form.dataset.counterReady==="false";
         form.querySelectorAll("[data-sale-submit]").forEach(b=>b.disabled=counterUnavailable||!ok||pending>0||missed.length>0);
-        const draftButton=document.getElementById("sale-save-draft");
-        if(draftButton)draftButton.disabled=counterUnavailable||missed.length>0||pending>0||![...lines.children].some(r=>Number(product(r).value)>0);
         if(add)add.disabled=lines.children.length>=100;
         for(const row of lines.children){
             const minus=row.querySelector('[data-qty-change="-1"]');

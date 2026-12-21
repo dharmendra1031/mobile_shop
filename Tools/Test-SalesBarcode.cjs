@@ -74,7 +74,7 @@ async function run(source) {
         return {cash:()=>handlers.click({target:{closest:k=>k==="[data-pay-method]"?{dataset:{payMethod:"0",cashMethod:"true"}}:null}}),scan,button,error,select,qty,battery,rate,discount,tax,els,focus,moves,form,customer,tender,requests,submit,flush,get catalogRequests(){return catalogRequests;},accountRequests,catalogQueries,accountLink, adjust:n=>lineHandlers.click({target:{closest:k=>k==="[data-qty-change]"?{dataset:{qtyChange:String(n)},closest:()=>row}:null}}), sync:()=>handlers.input(),credit:()=>handlers.click({target:{closest:key=>key==="[data-credit-choice]"?{}:null}}),
             key:(key,props={})=>{const e={key,prevented:false,preventDefault(){this.prevented=true;},stopPropagation(){},...props};handlers.keydown(e);return e.prevented;},
             enter:()=>scan.keydown({key:"Enter",preventDefault(){},repeat:false}),
-            complete:(i,ok=true,available="99.000",rate="5.000",unit="PCS")=>requests[i].resolve({ok,status:ok?200:mode==="barcode"?404:500,json:async()=>({id:1,text:"Part",unit,rate,available})})};
+            complete:(i,ok=true,available="99.000",rate="5.000",unit="PCS",wholePiece=false)=>requests[i].resolve({ok,status:ok?200:mode==="barcode"?404:500,json:async()=>({id:1,text:"Part",unit,wholePiece,rate,available})})};
     }
     const eq=(actual,expected)=>{if(actual!==expected)throw Error("Expected "+expected+"; got "+actual);};
     const cases={
@@ -413,6 +413,18 @@ async function run(source) {
         },
         "inventory off allows zero balance":async()=>{
             const s=setup();s.scan.value="A";s.enter();s.complete(0,true,"0.000");await s.flush();eq(s.select.value,"1");
+        },
+        "numeric unit code with PCS master name enables whole-piece battery fields":async()=>{
+            const s=setup(false,false,"",false,false,true);s.scan.value="A";s.enter();s.complete(0,true,"99.000","35.000","1",true);await s.flush();
+            eq(s.battery.hidden,false);eq(s.els["pos-exchange-panel"].hidden,false);eq(s.qty.step,"1");
+            s.qty.value="1.001";s.sync();eq(s.submit.disabled,true);
+            s.qty.value="1";s.tax.selectedOptions[0].dataset.rate="0";s.els["pos-exchange-enabled"].checked=true;
+            s.els["pos-exchange-brand"].value="Other brand";s.els["pos-exchange-rate"].value="5.000";s.tender.value="30.000";s.sync();
+            eq(s.els["sale-total"].value,"30.000");eq(s.submit.disabled,false);
+        },
+        "numeric code with non-piece unit does not enable battery fields":async()=>{
+            const s=setup(false,false,"",false,false,true);s.scan.value="A";s.enter();s.complete(0,true,"99.000","5.000","2",false);await s.flush();
+            eq(s.battery.hidden,true);eq(s.els["pos-exchange-panel"].hidden,true);eq(s.qty.step,"0.001");
         },
         "PCS fractional quantity cannot be posted":async()=>{
             const s=setup();s.scan.value="A";s.enter();s.complete(0);await s.flush();

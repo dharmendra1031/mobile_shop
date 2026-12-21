@@ -28,3 +28,13 @@
 #counter-contact #counter-customer-clear[hidden]{display:none}
 #counter-contact #counter-matches{max-block-size:9rem;overflow:auto}
 #counter-contact #counter-matches [aria-selected=true]{background:#103d69;color:white;outline:2px solid #1374c4;outline-offset:-2px}
+
+/* Show payable and real tender actions before the secondary totals. */
+#sales-form.pos-simple-counter .pos-summary-primary{grid-template-columns:repeat(2,minmax(0,1fr))}
+#sales-form.pos-simple-counter .pos-summary-primary .pos-grand-total{grid-column:1/-1}
+#sales-form.pos-simple-counter .pos-summary-details{grid-template-columns:repeat(2,minmax(0,1fr));margin-block-start:.35rem;font-size:.85rem}
+#sales-form.pos-simple-counter .pos-summary-details>div:not([hidden]){padding:.2rem .15rem}
+@media(min-width:64.01rem) and (min-height:36rem){
+ #sales-form.pos-simple-counter .pos-checkout{position:static;max-block-size:none;overflow:visible}
+ #sales-form.pos-simple-counter .pos-cart-scroll{max-block-size:clamp(8rem,30dvh,24rem)}
+}

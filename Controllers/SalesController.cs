@@ -164,7 +164,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         var counter=string.IsNullOrEmpty(mode)&&!input.CorrectsInvoiceId.HasValue;
         if(!counter && input.Lines.Any(x=>x.ExtraUnits.Count>0))return BadRequest();
         if(print && !await access.CanAsync("Sales","Print")) return Forbid();
-        if((saveDraft || input.DraftId.HasValue || input.OldBatteryReceived) && !counter) return BadRequest();
+        if(saveDraft || ((input.DraftId.HasValue || input.OldBatteryReceived) && !counter)) return BadRequest();
         var draftVersion=new byte[8];
         if(input.DraftId.HasValue && (input.DraftId<=0 || !Convert.TryFromBase64String(input.DraftVersion??"",draftVersion,out var versionLength) || versionLength!=8))
             return BadRequest();
@@ -183,32 +183,6 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
                     "أدخل قيمة الاستبدال لبطارية قديمة واحدة فقط."));
             else
                 input.OldBatteryCredit=unitRate;
-        }
-        if(saveDraft)
-        {
-            ModelState.Remove(nameof(input.ConfirmedTotal));
-            if(input.Token==Guid.Empty || input.Lines.Count is <1 or >100 || print)
-                ModelState.AddModelError("",UiText.Pick("Add items before saving a draft.","أضف أصنافاً قبل حفظ المسودة."));
-            if(!ModelState.IsValid) return await PosSaveFailure(input,ajax,ct);
-            input.Payments.Clear(); // A draft never confirms or stores a tender.
-            input.ConfirmedTotal=0;
-            input.CounterCreditChoice=null;
-            var payload=JsonSerializer.Serialize(input);
-            if(payload.Length>131072) return BadRequest();
-            try
-            {
-                var draftId=await ExecuteAsync("dbo.SaveCounterPosDraft",ct,
-                    Param("@BranchId",SqlDbType.Int,BranchId),Param("@UserId",SqlDbType.Int,access.UserId!.Value),
-                    Param("@Token",SqlDbType.UniqueIdentifier,input.Token),Param("@Payload",SqlDbType.NVarChar,payload,-1),
-                    Param("@Id",SqlDbType.Int,input.DraftId),Param("@Version",SqlDbType.Binary,input.DraftId.HasValue?draftVersion:null,8));
-                TempData["Message"]=UiText.Pick("Draft saved. No invoice or payment posted.","حفظت المسودة دون ترحيل فاتورة أو دفعة.");
-                return ajax?Json(new{draftId,nextUrl=Url.Action(nameof(Create),new{draftId})}):RedirectToAction(nameof(Create),new{draftId});
-            }
-            catch(SqlException e) when(e.Number is 51712 or 2601 or 2627 or 1205 or 1222)
-            {
-                ModelState.AddModelError("",UiText.Pick("Draft changed or is already posted. Open it again from POS.","تغيرت المسودة أو رحلت بالفعل. افتحها مجدداً من نقطة البيع."));
-                return await PosSaveFailure(input,ajax,ct);
-            }
         }
         var serials=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach(var line in input.Lines)
@@ -253,7 +227,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         var fractionalIds=input.Lines.Where(l=>l.Quantity!=decimal.Truncate(l.Quantity)).Select(l=>l.ProductId).Distinct().ToArray();
         if(fractionalIds.Length>0 && await (from p in db.Products.AsNoTracking()
             join u in db.Lookups.AsNoTracking() on p.UnitId equals u.Id
-            where fractionalIds.Contains(p.Id) && u.Kind==LookupKind.Unit && u.Code.ToUpper()=="PCS"
+            where fractionalIds.Contains(p.Id) && u.Kind==LookupKind.Unit && (u.Code.ToUpper()=="PCS" || u.Name.Trim().ToUpper()=="PCS" || u.Name.Trim().ToUpper()=="PIECE" || u.Name.Trim().ToUpper()=="PIECES")
             select p.Id).AnyAsync(ct))
         {
             ModelState.AddModelError("",UiText.Pick("Enter a whole quantity for PCS items.","أدخل كمية صحيحة للأصناف بالقطعة."));
@@ -482,20 +456,24 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
                   join term in terms on p.Id equals term.Id
                   join unit in db.Lookups.AsNoTracking() on p.UnitId equals unit.Id
                   where p.Active && unit.Active && unit.Kind==LookupKind.Unit
-                  select new {p.Id,Text=p.Code+" - "+(arabic && p.ArabicName!=null && p.ArabicName!=""?p.ArabicName:p.Name)+" ("+unit.Code+")",
-                    Rate=p.SellingPrice,Unit=unit.Code,p.Barcode,p.ImageUrl,term.WarrantyDays};
+                  select new {p.Id,Text=(arabic && p.ArabicName!=null && p.ArabicName!=""?p.ArabicName:p.Name)+" ("+unit.Name+")",
+                    Rate=p.SellingPrice,Unit=unit.Code,UnitName=unit.Name,p.Barcode,p.ImageUrl,term.WarrantyDays};
         var rows=await query.Take(batch?100:2).ToListAsync(ct);
         if(!batch && rows.Count!=1)return NotFound();
         var balances=settings?.Inventory==true && rows.Count>0
             ?await AvailableStock(rows.Select(x=>x.Id).ToArray(),ct):null;
         var result=rows.Select(item=>new {
-            item.Id,item.Text,item.Unit,item.Barcode,WarrantyDays=settings?.Warranty==true?item.WarrantyDays:null,
+            item.Id,item.Text,item.Unit,WholePiece=IsWholePiece(item.Unit,item.UnitName),item.Barcode,WarrantyDays=settings?.Warranty==true?item.WarrantyDays:null,
             Image=Url.Content(ProductImages.Resolve(env.WebRootPath,item.Id,item.ImageUrl)),
             Rate=item.Rate.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture),
             Available=balances==null?null:QtyText(balances.GetValueOrDefault(item.Id))
         }).ToArray();
         return batch?Json(result):Json(result[0]);
     }
+    private static bool IsWholePiece(string code,string name) =>
+        code.Equals("PCS",StringComparison.OrdinalIgnoreCase) ||
+        name.Trim().ToUpperInvariant() is "PCS" or "PIECE" or "PIECES";
+
     [HttpGet]
     public async Task<IActionResult> Details(int id,bool print=false,CancellationToken ct=default)
     {
