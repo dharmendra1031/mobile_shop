@@ -21,7 +21,7 @@
     </table></div>
     <h2>@UiText.Pick("Total (KD)","الإجمالي (د.ك)") @d.Total.ToString("N3")</h2>
     <div class="transaction-actions">
-        @if(await Access.CanAsync("Purchase","Print")){<a target="_blank" rel="noopener" class="button secondary" asp-action="Details" asp-route-id="@d.Id" asp-route-pdf="true">@UiText.Pick("Download PDF","تنزيل PDF")</a>}
+        @if(await Access.CanAsync("Purchase","Print")){<a target="_blank" rel="noopener" class="button secondary" asp-action="Details" asp-route-id="@d.Id" asp-route-pdf="true">@(d.Kind==PurchaseKind.Order?UiText.Pick("Purchase Order PDF","PDF أمر الشراء"):UiText.Pick("Download PDF","تنزيل PDF"))</a>}
         @if(d.Kind==PurchaseKind.Order && d.Status==1){
             <a class="button secondary" asp-action="Receipts" asp-route-orderId="@d.Id">@UiText.Pick("Receipt history","سجل الاستلام")</a>
             @if(d.ReceiptState<2 && await Access.CanAsync("Purchase","Receive")){<a class="button primary" asp-action="Receive" asp-route-id="@d.Id">@(d.ReceiptState==1?UiText.Pick("Receive remaining goods","استلام البضاعة المتبقية"):UiText.Pick("Receive goods","استلام البضاعة"))</a>}

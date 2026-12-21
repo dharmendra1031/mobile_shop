@@ -29,7 +29,7 @@ async function run(){
     ids.SupplierId.value="";let prevented=false;form.events.submit({preventDefault(){prevented=true;},stopImmediatePropagation(){}});assert.equal(prevented,true);assert.equal(dialog.open,true);
     const c=src("Controllers/PurchaseController.cs"),p=src("Data/PermissionFilter.cs"),v=src("Views/Purchase/Edit.cshtml");
     assert.match(p,/"Direct" or "DirectLookup" => await CanDirectPurchaseAsync/);
-    assert.match(c,/CanUseBranchAsync\(storeId\)/);assert.match(c,/Kind==DocumentKind.PurchaseInvoice/);assert.match(c,/PurchaseNumberPreview/);assert.match(c,/WHERE BranchId=\{storeId\} AND SupplierId/);
+    assert.match(c,/CanUseBranchAsync\(storeId\)/);assert.match(c,/direct\?DocumentKind.PurchaseInvoice:DocumentKind.PurchaseOrder/);assert.match(c,/input.DirectStoreId=BranchId/);assert.match(c,/direct\|\|b.Id==BranchId/);assert.match(p,/"OrderLookup" => await access.CanAsync\("Purchase","Add"\)/);assert.match(v,/order\?"OrderLookup":"DirectLookup"/);assert.match(c,/PurchaseNumberPreview/);assert.match(c,/WHERE BranchId=\{storeId\} AND SupplierId/);
     for(const method of ["SaveAsync(1","SaveAsync(2","ReceiveAsync(","InvoiceAsync("]) assert.ok(c.includes(method.replace(/\($/,"(")+(method.startsWith("Save")?",storeId":"storeId")),method);
     assert.match(c,/Documents\(storeId:storeId\)/);assert.match(c,/OrderLines\(orderId,storeId\)/);
     assert.doesNotMatch(c,/Session\.SetInt32/);assert.match(v,/name="DirectStoreId"/);assert.match(v,/name="SupplierId"/);

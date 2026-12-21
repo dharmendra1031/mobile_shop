@@ -1,5 +1,5 @@
 // Integer fils, matching the SQL purchase line rounding. Sale values are estimates only.
-function calculateDirectPurchase(items){
+function calculateDirectPurchase(items,allowZero=false){
     const limit=999999999999999999n;
     const mills=value=>{const m=/^(\d+)(?:\.(\d{1,3}))?$/.exec(String(value));return m?BigInt(m[1])*1000n+BigInt((m[2]||"").padEnd(3,"0")):null;};
     const format=value=>String(value/1000n)+"."+String(value%1000n).padStart(3,"0");
@@ -8,7 +8,7 @@ function calculateDirectPurchase(items){
     for(const item of items){
         const q=mills(item.qty),r=mills(item.rate),d=mills(item.discount),t=mills(item.tax),s=mills(item.sale);
         let net=null,vat=null,sales=null;
-        if(item.id&&q!==null&&q>0n&&q<=999999999000n&&r!==null&&r>0n&&r<=999999999000n&&d!==null&&t!==null&&t<=100000n){
+        if(item.id&&q!==null&&q>0n&&q<=999999999000n&&r!==null&&(allowZero?r>=0n:r>0n)&&r<=999999999000n&&d!==null&&t!==null&&t<=100000n){
             const g=(q*r+500n)/1000n;
             if(g>=d&&g<=limit){net=g-d;vat=(net*t+50000n)/100000n;if(net+vat>limit)net=vat=null;}
         }
@@ -17,7 +17,7 @@ function calculateDirectPurchase(items){
         if(sales===null)saleValid=false;else sale+=sales;
         rows.push({cost:net===null?"—":format(net),sale:sales===null?"—":format(sales)});
     }
-    if(cost+tax>limit||cost+tax<=0n)costValid=false;
+    if(cost+tax>limit||(!allowZero&&cost+tax<=0n))costValid=false;
     if(sale>limit)saleValid=false;
     return {valid:costValid,cost:costValid?format(cost):"",tax:costValid?format(tax):"",total:costValid?format(cost+tax):"",sale:saleValid?format(sale):"",rows};
 }
@@ -35,7 +35,7 @@ if(typeof document!=="undefined")(()=>{
                 qty:row.querySelector('input[name$=".Quantity"]').value,rate:row.querySelector('input[name$=".Rate"]').value,
                 discount:row.querySelector('input[name$=".Discount"]').value,tax:tax?tax.selectedOptions[0]?.dataset.rate??"": "0",
                 sale:row.querySelector("[data-item-sale-price]").textContent};
-        }));
+        }),lines.dataset.orderDraft==="true");
         cost.value=result.cost;total.value=result.total;sale.value=result.sale;
         out("[data-direct-footer-cost]",result.cost);out("[data-direct-footer-tax]",result.tax);out("[data-direct-footer-total]",result.total);out("[data-direct-footer-sale]",result.sale);
         rows.forEach((row,i)=>row.querySelector("[data-direct-line-sale]").textContent=result.rows[i].sale);

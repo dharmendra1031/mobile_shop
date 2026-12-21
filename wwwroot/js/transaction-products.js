@@ -30,7 +30,7 @@
    f.barcode.value=item.barcode||"";
    s.barcode=f.barcode.value;s.selected=String(item.id);s.dirty=false;
    f.barcode.setCustomValidity("");
-   for(const [key,value] of [["code",item.code],["name",item.name],["unit",item.unit]])row.querySelector("[data-item-"+key+"]").textContent=value||"";
+   for(const [key,value] of [["code",lines.dataset.showBrand==="true"?item.brand:item.code],["name",item.name],["unit",item.unit]])row.querySelector("[data-item-"+key+"]").textContent=value||"";
    const salePrice=row.querySelector("[data-item-sale-price]");
    if(salePrice)salePrice.textContent=item.salePrice??"—";
    if(!hydrate){f.rate.value=item.rate;if(!f.qty.value||Number(f.qty.value)<=0)f.qty.value="1";}
@@ -81,7 +81,7 @@
       page=p;more=data.hasMore===true;pageLabel.textContent=String(page);
       data.items.forEach((item,i)=>{
         const tr=document.createElement("tr");
-        for(const [j,value] of [(p-1)*40+i+1,item.barcode,item.code,item.name,item.unit,item.rate].entries()){
+        for(const [j,value] of [(p-1)*40+i+1,item.barcode,lines.dataset.showBrand==="true"?item.brand:item.code,item.name,item.unit,item.rate].entries()){
           const td=document.createElement("td");
           if(j===3){const button=document.createElement("button");button.type="button";button.className="stock-result-select";button.textContent=value||"";td.append(button);}
           else td.textContent=value??"";

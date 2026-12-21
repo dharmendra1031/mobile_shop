@@ -24,6 +24,8 @@
     <EmbeddedResource Include="Reports/JobDocument.rdlc" />
     <EmbeddedResource Include="Reports/SupplierStatementDataSet.xsd" />
     <EmbeddedResource Include="Reports/FinancialSummaryDataSet.xsd" />
+    <EmbeddedResource Include="Reports/PurchaseOrderA4.rdlc" />
+    <EmbeddedResource Include="Reports/PurchaseOrderDataSet.xsd" />
     <EmbeddedResource Include="Reports/DirectPurchaseInvoiceA4.rdlc" />
     <EmbeddedResource Include="Reports/DirectPurchaseInvoiceDataSet.xsd" />
     <EmbeddedResource Include="Reports/InvoiceA4.rdlc" />

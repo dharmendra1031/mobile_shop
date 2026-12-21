@@ -69,14 +69,14 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
     public async Task<IActionResult> Edit(int id=0,PurchaseKind kind=PurchaseKind.Quotation,CancellationToken ct=default)
     {
         if(!ModelState.IsValid || !Enum.IsDefined(kind) || id<0) return BadRequest();
-        if(id==0) return View(new PurchaseInput {Kind=kind,Token=Guid.NewGuid(),DocumentDate=DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3))});
+        if(id==0) return await OrderEditor(new PurchaseInput {Kind=kind,Token=Guid.NewGuid(),DocumentDate=DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3)),PaymentTerms=kind==PurchaseKind.Order?"Credit":null},ct);
         var row=await Documents().SingleOrDefaultAsync(x=>x.Id==id,ct);
         if(row==null) return NotFound();
         if(row.Status!=0) return RedirectToAction(nameof(Details),new {id});
         var lines=await Lines(id).ToListAsync(ct);
-        return View(new PurchaseInput {Id=id,Kind=row.Kind,Token=Guid.NewGuid(),Version=Convert.ToBase64String(row.RowVersion),
+        return await OrderEditor(new PurchaseInput {Id=id,Kind=row.Kind,Token=Guid.NewGuid(),Version=Convert.ToBase64String(row.RowVersion),
             SupplierId=row.SupplierId,DocumentDate=row.DocumentDate,ValidUntil=row.ValidUntil,SupplierReference=row.SupplierReference,
-            PaymentTerms=row.PaymentTerms,Note=row.Note,Lines=lines.Select(x=>new PurchaseLineInput {ProductId=x.ProductId,Quantity=x.Quantity,Rate=x.Rate,Discount=x.Discount,TaxId=x.TaxId}).ToList()});
+            PaymentTerms=row.PaymentTerms,Note=row.Note,Lines=lines.Select(x=>new PurchaseLineInput {ProductId=x.ProductId,Quantity=x.Quantity,Rate=x.Rate,Discount=x.Discount,TaxId=x.TaxId}).ToList()},ct,row.Number);
     }
 
     [HttpPost]
@@ -85,9 +85,10 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
         if(input.Id<0 || input.Lines.Count>100) return BadRequest();
         var version=Decode(input.Version);
         ValidatePurchase(input,version);
-        if(!ModelState.IsValid) return View(input);
+        if(input.Kind==PurchaseKind.Order && input.DirectStoreId.HasValue && input.DirectStoreId!=BranchId) return Forbid();
+        if(!ModelState.IsValid) return await OrderEditor(input,ct);
         try {return RedirectToAction(nameof(Details),new {id=await posting.SaveAsync(1,BranchId,access.UserId!.Value,input,version,ct)});}
-        catch(SqlException ex) when(Known(ex)){ModelState.AddModelError("",Error(ex.Number));return View(input);}
+        catch(SqlException ex) when(Known(ex)){ModelState.AddModelError("",Error(ex.Number));return await OrderEditor(input,ct);}
     }
 
     private void ValidatePurchase(PurchaseInput input,byte[]? version)
@@ -101,7 +102,20 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
             ModelState.AddModelError("",UiText.Pick("Check dates, supplier and unique product lines with three-decimal amounts.","تحقق من التواريخ والمورد والأصناف دون تكرار والمبالغ بثلاث منازل عشرية."));
     }
 
-    private async Task<IActionResult> DirectForm(PurchaseInput input,CancellationToken ct)
+    private async Task<IActionResult> OrderEditor(PurchaseInput input,CancellationToken ct,string? savedNumber=null)
+    {
+        if(input.Kind!=PurchaseKind.Order)return View("Edit",input);
+        if(input.Id>0 && savedNumber==null)
+            savedNumber=await Documents().Where(x=>x.Id==input.Id && x.Kind==PurchaseKind.Order).Select(x=>x.Number).SingleOrDefaultAsync(ct);
+        if(input.Id>0 && savedNumber==null)return NotFound();
+        input.DirectStoreId=BranchId;
+        if(string.IsNullOrWhiteSpace(input.PaymentTerms))input.PaymentTerms="Credit";
+        return await PurchaseEditor(input,false,savedNumber,ct);
+    }
+
+    private Task<IActionResult> DirectForm(PurchaseInput input,CancellationToken ct)=>PurchaseEditor(input,true,null,ct);
+
+    private async Task<IActionResult> PurchaseEditor(PurchaseInput input,bool direct,string? savedNumber,CancellationToken ct)
     {
         var storeId=input.DirectStoreId??BranchId;
         if(!await access.CanUseBranchAsync(storeId))return Forbid();
@@ -110,11 +124,12 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
         var store=await db.Branches.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==storeId && x.Active,ct);
         if(store==null)return Forbid();
         var supplier=await db.Suppliers.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==input.SupplierId && x.Active,ct);
-        ViewData["DirectPurchase"]=true;
+        ViewData["DirectPurchase"]=direct;
+        ViewData["PurchaseOrderNumberFixed"]=savedNumber!=null;
         ViewData["DirectStoreCode"]=store.Code;
         ViewData["DirectStoreName"]=arabic && !string.IsNullOrEmpty(store.ArabicName)?store.ArabicName:store.Name;
-        ViewData["DirectNextNumber"]=PurchaseNumberPreview(await db.DocumentSeries.AsNoTracking()
-            .SingleOrDefaultAsync(x=>x.BranchId==storeId && x.Kind==DocumentKind.PurchaseInvoice,ct));
+        ViewData["DirectNextNumber"]=savedNumber??PurchaseNumberPreview(await db.DocumentSeries.AsNoTracking()
+            .SingleOrDefaultAsync(x=>x.BranchId==storeId && x.Kind==(direct?DocumentKind.PurchaseInvoice:DocumentKind.PurchaseOrder),ct));
         ViewData["DirectTransactionDate"]=DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3)).ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture);
         ViewData["DirectSupplierCode"]=supplier?.Code;
         ViewData["DirectSupplierName"]=supplier==null?null:arabic && !string.IsNullOrEmpty(supplier.ArabicName)?supplier.ArabicName:supplier.Name;
@@ -222,7 +237,12 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
             : null;
 
     [HttpGet,ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
-    public async Task<IActionResult> DirectLookup(string kind,string? q,int page=1,CancellationToken ct=default)
+    public Task<IActionResult> DirectLookup(string kind,string? q,int page=1,CancellationToken ct=default)=>PurchaseLookup(kind,q,page,true,ct);
+
+    [HttpGet,ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
+    public Task<IActionResult> OrderLookup(string kind,string? q,int page=1,CancellationToken ct=default)=>PurchaseLookup(kind,q,page,false,ct);
+
+    private async Task<IActionResult> PurchaseLookup(string kind,string? q,int page,bool direct,CancellationToken ct)
     {
         q=q?.Trim()??"";
         if(!ModelState.IsValid || kind is not ("store" or "supplier") || q.Length>150 || page is <1 or >100000)return BadRequest();
@@ -232,7 +252,7 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
         {
             var admin=await access.IsAdminAsync();
             var user=access.UserId;
-            var rows=await db.Branches.AsNoTracking().Where(b=>b.Active &&
+            var rows=await db.Branches.AsNoTracking().Where(b=>b.Active && (direct||b.Id==BranchId) &&
                 (admin||db.UserBranches.Any(u=>u.UserId==user && u.BranchId==b.Id)) &&
                 (q==""||b.Code.StartsWith(q)||b.Name.Contains(q)||(b.ArabicName!=null&&b.ArabicName.Contains(q))))
                 .OrderBy(b=>b.Code).ThenBy(b=>b.Id)
@@ -240,7 +260,7 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
                 .Skip((page-1)*size).Take(size+1).ToListAsync(ct);
             var visible=rows.Take(size).ToList();
             var ids=visible.Select(b=>b.Id).ToArray();
-            var series=await db.DocumentSeries.AsNoTracking().Where(x=>ids.Contains(x.BranchId)&&x.Kind==DocumentKind.PurchaseInvoice)
+            var series=await db.DocumentSeries.AsNoTracking().Where(x=>ids.Contains(x.BranchId)&&x.Kind==(direct?DocumentKind.PurchaseInvoice:DocumentKind.PurchaseOrder))
                 .ToDictionaryAsync(x=>x.BranchId,ct);
             return Json(new {items=visible.Select(b=>new {b.Id,b.Code,b.Name,nextInvoice=PurchaseNumberPreview(series.GetValueOrDefault(b.Id))}),hasMore=rows.Count>size});
         }
@@ -263,6 +283,31 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
         var lines=await Lines(id).ToListAsync(ct);
         if(pdf)
         {
+            if(row.Kind==PurchaseKind.Order)
+            {
+                var source=await db.Database.SqlQuery<PurchaseOrderPrintSource>($"""
+                    SELECT s.Code SupplierCode,s.Mobile SupplierMobile,s.Address SupplierAddress,
+                           creator.UserName CreatedBy,approver.UserName ApprovedBy,d.CreatedUtc
+                    FROM dbo.PurchaseDocuments d JOIN dbo.Suppliers s ON s.Id=d.SupplierId
+                    JOIN dbo.Users creator ON creator.UserId=d.CreatedBy
+                    LEFT JOIN dbo.Users approver ON approver.UserId=d.ApprovedBy
+                    WHERE d.Id={id} AND d.BranchId={BranchId} AND d.Kind=2
+                    """).SingleAsync(ct);
+                var printLines=await db.Database.SqlQuery<DirectPurchasePrintLine>($"""
+                    SELECT l.Id OrderLineId,p.Barcode,b.Name Brand,b.ArabicName BrandArabic,
+                           l.ProductName PartNumber,l.ArabicName ArabicPartNumber,COALESCE(u.Name,l.UnitCode) Unit,
+                           l.Quantity,l.Rate CostPrice,p.SellingPrice SalePrice,l.NetAmount NetCost,l.TaxAmount
+                    FROM dbo.PurchaseLines l JOIN dbo.PurchaseDocuments d ON d.Id=l.DocumentId
+                    LEFT JOIN dbo.Products p ON p.Id=l.ProductId
+                    LEFT JOIN dbo.Lookups b ON b.Id=p.BrandId AND b.Kind=7
+                    LEFT JOIN dbo.Lookups u ON u.Id=l.UnitId AND u.Kind=5
+                    WHERE d.Id={id} AND d.BranchId={BranchId} AND d.Kind=2
+                    """).OrderBy(x=>x.OrderLineId).ToListAsync(ct);
+                await read!.CommitAsync(ct);
+                Response.Headers.CacheControl="no-store";
+                return await OperationalDocumentPdf.ExportAsync(db,BranchId,access.UserId,User.Identity?.Name??"","PurchaseDocument",id,
+                    (company,branch,user)=>PurchaseOrderPdf.Render(row,source,printLines,lines.Sum(x=>x.Discount),company,branch,user),ct);
+            }
             await read!.CommitAsync(ct);
             Response.Headers.CacheControl="no-store";
             return await OperationalDocumentPdf.ExportAsync(db,BranchId,access.UserId,User.Identity?.Name??"","PurchaseDocument",id,

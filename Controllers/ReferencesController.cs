@@ -26,6 +26,8 @@ public class ReferencesController(AppDbContext db, AccessControl access) : Contr
         const int size=40;
         var rows=await (from p in db.Products.AsNoTracking()
             join u in db.Lookups.AsNoTracking() on p.UnitId equals u.Id
+            join b in db.Lookups.AsNoTracking().Where(x=>x.Kind==LookupKind.Brand) on p.BrandId equals (int?)b.Id into brands
+            from brand in brands.DefaultIfEmpty()
             where p.Active && u.Active && u.Kind==LookupKind.Unit &&
                 (selectedId.HasValue?p.Id==selectedId:
                 exactBarcode?p.Barcode==q:
@@ -33,14 +35,14 @@ public class ReferencesController(AppDbContext db, AccessControl access) : Contr
                 (p.ArabicName!=null && p.ArabicName.Contains(q)) ||
                 (p.Barcode!=null && p.Barcode.StartsWith(q)) ||
                 (p.OemNumber!=null && p.OemNumber.StartsWith(q)) ||
-                (p.AlternateNumber!=null && p.AlternateNumber.StartsWith(q)))
+                (p.AlternateNumber!=null && p.AlternateNumber.StartsWith(q)) || (purchase && brand!=null && (brand.Name.Contains(q)||(brand.ArabicName!=null&&brand.ArabicName.Contains(q)))))
             orderby p.Code,p.Id
             select new {p.Id,p.Code,p.Barcode,Name=arabic && p.ArabicName!=null && p.ArabicName!=""?p.ArabicName:p.Name,
-                Unit=u.Code,Rate=purchase?p.PurchasePrice:p.SellingPrice,p.SellingPrice})
+                Brand=brand==null?"":arabic&&brand.ArabicName!=null&&brand.ArabicName!=""?brand.ArabicName:brand.Name,Unit=purchase?u.Name:u.Code,Rate=purchase?p.PurchasePrice:p.SellingPrice,p.SellingPrice})
             .Skip((page-1)*size).Take(size+1).ToListAsync(ct);
         var culture=System.Globalization.CultureInfo.InvariantCulture;
         return Json(new {hasMore=rows.Count>size,items=rows.Take(size).Select(x=>new {
-            x.Id,x.Code,x.Barcode,x.Name,x.Unit,rate=x.Rate.ToString("0.000",culture),salePrice=x.SellingPrice.ToString("0.000",culture)})});
+            x.Id,x.Code,x.Barcode,x.Name,x.Brand,x.Unit,rate=x.Rate.ToString("0.000",culture),salePrice=x.SellingPrice.ToString("0.000",culture)})});
     }
 
     [HttpGet]

@@ -9,6 +9,8 @@ x=totals([row("1","0.010","0","0","5")]);assert.equal(x.tax,"0.001");assert.equa
 x=totals([row("1.125","0.004","0.006")]);assert.equal(x.total,"0.005");assert.equal(x.sale,"0.007");
 assert.equal(totals([row("1","2","3","3")]).valid,false);
 assert.equal(totals([row("1","0","3")]).valid,false);
+assert.equal(totals([row("1","0","3")],true).valid,true);
+assert.equal(totals([row("1","0","3")],true).total,"0.000");
 assert.equal(totals([row("1","1","3","0","")]).valid,false);
 assert.equal(totals([row("1","1.0001","3")]).valid,false);
 assert.equal(totals([]).valid,false);

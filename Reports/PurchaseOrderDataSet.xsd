@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema id="PurchaseOrderDataSet" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+<xs:element name="PurchaseOrderDataSet" msdata:IsDataSet="true"><xs:complexType><xs:choice minOccurs="0" maxOccurs="unbounded">
+<xs:element name="PurchaseHeader"><xs:complexType><xs:sequence>
+  <xs:element name="CompanyName" type="xs:string" minOccurs="0" />
+  <xs:element name="CompanyArabic" type="xs:string" minOccurs="0" />
+  <xs:element name="BranchCode" type="xs:string" minOccurs="0" />
+  <xs:element name="BranchName" type="xs:string" minOccurs="0" />
+  <xs:element name="BranchAddress" type="xs:string" minOccurs="0" />
+  <xs:element name="BranchPhone" type="xs:string" minOccurs="0" />
+  <xs:element name="SupplierName" type="xs:string" minOccurs="0" />
+  <xs:element name="SupplierCode" type="xs:string" minOccurs="0" />
+  <xs:element name="SupplierMobile" type="xs:string" minOccurs="0" />
+  <xs:element name="SupplierAddress" type="xs:string" minOccurs="0" />
+  <xs:element name="SupplierReference" type="xs:string" minOccurs="0" />
+  <xs:element name="OrderDate" type="xs:dateTime" minOccurs="0" />
+  <xs:element name="OrderNo" type="xs:string" minOccurs="0" />
+  <xs:element name="CreatedDate" type="xs:dateTime" minOccurs="0" />
+  <xs:element name="PrintedOn" type="xs:dateTime" minOccurs="0" />
+  <xs:element name="OrderStatus" type="xs:string" minOccurs="0" />
+  <xs:element name="PaymentTerms" type="xs:string" minOccurs="0" />
+  <xs:element name="ApprovedBy" type="xs:string" minOccurs="0" />
+  <xs:element name="CreatedBy" type="xs:string" minOccurs="0" />
+  <xs:element name="PrintedBy" type="xs:string" minOccurs="0" />
+  <xs:element name="NetCost" type="xs:decimal" minOccurs="0" />
+  <xs:element name="Vat" type="xs:decimal" minOccurs="0" />
+  <xs:element name="OrderTotal" type="xs:decimal" minOccurs="0" />
+  <xs:element name="NetSale" type="xs:decimal" minOccurs="0" />
+  <xs:element name="Discount" type="xs:decimal" minOccurs="0" />
+  <xs:element name="QuantityTotal" type="xs:decimal" minOccurs="0" />
+  <xs:element name="GrossCost" type="xs:decimal" minOccurs="0" />
+  <xs:element name="WordsEn" type="xs:string" minOccurs="0" />
+  <xs:element name="WordsAr" type="xs:string" minOccurs="0" />
+</xs:sequence></xs:complexType></xs:element>
+<xs:element name="PurchaseLines"><xs:complexType><xs:sequence>
+  <xs:element name="Serial" type="xs:int" minOccurs="0" />
+  <xs:element name="Barcode" type="xs:string" minOccurs="0" />
+  <xs:element name="Brand" type="xs:string" minOccurs="0" />
+  <xs:element name="PartNumber" type="xs:string" minOccurs="0" />
+  <xs:element name="Unit" type="xs:string" minOccurs="0" />
+  <xs:element name="Quantity" type="xs:decimal" minOccurs="0" />
+  <xs:element name="CostPrice" type="xs:decimal" minOccurs="0" />
+  <xs:element name="SalePrice" type="xs:decimal" minOccurs="0" />
+  <xs:element name="NetCost" type="xs:decimal" minOccurs="0" />
+  <xs:element name="TotalSale" type="xs:decimal" minOccurs="0" />
+</xs:sequence></xs:complexType></xs:element>
+</xs:choice></xs:complexType></xs:element></xs:schema>
