@@ -76,7 +76,6 @@ public static class MasterCodes
         db.GeneralPreferences.Add(new GeneralPreferences{BranchId=branch.Id});
         db.DocumentSeries.AddRange(Enum.GetValues<DocumentKind>().Select(kind=>NewSeries(branch.Id,branch.Code,kind)));
         db.PosTerminals.Add(new PosTerminal{BranchId=branch.Id,Code="1",Name="POS 1"});
-        db.PrintProfiles.AddRange(Enum.GetValues<PrintKind>().Select(kind=>new PrintProfile
-        {BranchId=branch.Id,Code=((int)kind+1).ToString(CultureInfo.InvariantCulture),Name=kind.ToString(),Kind=kind}));
+
     }
 }

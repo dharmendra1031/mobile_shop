@@ -1,7 +1,7 @@
 @model OperationalSettingsPage
 @inject Garage_spare_parts.Data.AccessControl Access
 @{
-    ViewData["Title"] = UiText.Pick("Currency, Numbering & Printing Settings","إعدادات العملة والترقيم والطباعة");
+    ViewData["Title"] = UiText.Pick("Currency & Numbering Settings","إعدادات العملة والترقيم");
     string Version(byte[]? value) => value == null ? "" : Convert.ToBase64String(value);
     var missingSeries = Enum.GetValues<DocumentKind>().Where(kind => !Model.Series.Any(row => row.Kind == kind)).ToArray();
 }
@@ -45,11 +45,10 @@
     .operations-page [data-ops-editor] .ops-record {border:0;padding:0;}
 </style>
 <div class="operations-page">
-<h1>@UiText.Pick("Billing & Printing Settings","إعدادات الفواتير والطباعة")</h1>
+<h1>@UiText.Pick("Billing Settings","إعدادات الفواتير")</h1>
 <nav class="ops-nav" aria-label="@UiText.Pick("Settings sections","أقسام الإعدادات")">
     <a class="button secondary" href="#ops-general">@UiText.Pick("General Settings","الإعدادات العامة")</a>
     <a class="button secondary" href="#ops-numbering">@UiText.Pick("Bill Numbering","ترقيم الفواتير")</a>
-    <a class="button secondary" href="#ops-printers">@UiText.Pick("Printers","الطابعات")</a>
     <a class="button secondary" href="#ops-counters">@UiText.Pick("Billing Counters","أجهزة نقاط البيع")</a>
 </nav>
 @if(TempData["MasterDeleteError"] is string deleteError){<p class="validation" role="alert">@deleteError</p>}
@@ -77,8 +76,7 @@
         <div class="field"><label for="message-ar">@UiText.Pick("Invoice message (Arabic)","شروط الفاتورة / الشكر بالعربية")</label><textarea id="message-ar" name="InvoiceMessageAr" maxlength="250" rows="2" dir="rtl">@Model.General.InvoiceMessageAr</textarea></div></div></div>
         <div class="ops-group"><h3>@UiText.Pick("Barcode Labels","ملصقات الباركود")</h3><div class="ops-grid"><div class="field"><label for="format">@UiText.Pick("Barcode format", "تنسيق الباركود")</label>
             <select id="format" name="BarcodeFormat"><option selected="@(Model.General.BarcodeFormat == "Code128")">Code128</option><option selected="@(Model.General.BarcodeFormat == "EAN13")">EAN13</option></select></div>
-        <div class="field"><label for="width">@UiText.Pick("Label width (mm)", "عرض الملصق (مم)")</label><input id="width" name="LabelWidthMm" type="number" min="15" max="120" value="@Model.General.LabelWidthMm" required></div>
-        <div class="field"><label for="height">@UiText.Pick("Label height (mm)", "ارتفاع الملصق (مم)")</label><input id="height" name="LabelHeightMm" type="number" min="10" max="100" value="@Model.General.LabelHeightMm" required></div></div></div>
+        </div></div>
         <div class="ops-actions"><button class="button primary" type="submit">@UiText.Pick("Save settings","حفظ الإعدادات")</button></div>
     </form>
 </section>
@@ -138,61 +136,21 @@
         </div>
     }
 </section>
-<section class="form-panel" id="ops-printers">
-    <div data-ops-list>
-        <div class="ops-list-heading"><h2>@UiText.Pick("Printer Profiles","ملفات الطباعة")</h2><button type="button" class="button primary" data-ops-open="printer-0">@UiText.Pick("+ Add Printer","إضافة طابعة +")</button></div>
-        <div class="ops-list-scroll">
-            <table class="ops-table">
-                <thead><tr><th scope="col">@UiText.Pick("Code","الرمز")</th><th scope="col">@UiText.Pick("Name","الاسم")</th><th scope="col">@UiText.Pick("Format","التنسيق")</th><th scope="col">@UiText.Pick("Printer name","اسم الطابعة")</th><th scope="col">@UiText.Pick("Copies","النسخ")</th><th scope="col">@UiText.Pick("Status","الحالة")</th><th scope="col">@UiText.Pick("Action","الإجراء")</th></tr></thead>
-                <tbody>
-                @foreach(var item in Model.Printers)
-                {
-                    <tr><td>@item.Code</td><td>@item.Name</td><td>@UiText.Get(item.Kind.ToString())</td><td>@(item.DeviceName ?? "—")</td><td>@item.Copies</td><td><span class="ops-state @(item.Active?"active":"")">@(item.Active?UiText.Pick("Active","نشط"):UiText.Pick("Inactive","غير نشط"))</span></td>
-                        <td><div class="ops-row-actions"><button type="button" class="button secondary" data-ops-open="printer-@item.Id">@UiText.Pick("Edit","تعديل")</button>
-                        @if(await Access.IsAdminAsync()){<a class="button secondary ops-delete" data-ops-delete asp-controller="MasterDelete" asp-action="Confirm" asp-route-module="PrintProfiles" asp-route-id="@item.Id">@UiText.Pick("Delete","حذف")</a>}</div></td>
-                    </tr>
-                }
-                @if(!Model.Printers.Any()){<tr><td colspan="7">@UiText.Pick("No records.","لا توجد سجلات.")</td></tr>}
-                </tbody>
-            </table>
-        </div>
-    </div>
-    @foreach(var row in Model.Printers.Append(new PrintProfile()))
-    {
-        <div data-ops-editor="printer-@row.Id" hidden>
-            <div class="ops-list-heading"><h2>@(row.Id==0?UiText.Pick("Add Printer","إضافة طابعة"):UiText.Pick("Edit Printer","تعديل طابعة"))</h2></div>
-            <form asp-action="Printer" method="post" class="ops-record" data-enter-next data-master-keyboard>
-            <input type="hidden" name="Id" value="@row.Id"><input type="hidden" name="RowVersion" value="@Version(row.RowVersion)">
-            <div class="ops-grid"><div class="field"><label>@UiText.Pick("Code", "الرمز")<input name="Code" value="@row.Code" pattern="[A-Z0-9\-]+" maxlength="24" required></label></div>
-            <div class="field"><label>@UiText.Pick("Name", "الاسم")<input name="Name" value="@row.Name" maxlength="80" required></label></div>
-            <div class="field"><label>@UiText.Pick("Format", "التنسيق")<select name="Kind">
-                @foreach (var kind in Enum.GetValues<PrintKind>())
-                {
-                    <option value="@kind" selected="@(row.Kind == kind)">@UiText.Get(kind.ToString())</option>
-                }
-            </select></label></div>
-            <div class="field"><label>@UiText.Pick("Printer name","اسم الطابعة الفعلية")<input name="DeviceName" value="@row.DeviceName" maxlength="100"></label></div>
-            <div class="field"><label>@UiText.Pick("Copies", "النسخ")<input name="Copies" value="@row.Copies" type="number" min="1" max="10" required></label></div></div><div class="ops-checks"><label class="check-field"><input type="checkbox" name="Active" value="true" checked="@row.Active"> @UiText.Pick("Active", "نشط")</label>
-            <input type="hidden" name="Active" value="false"></div><div class="ops-actions"><button type="button" class="button secondary" data-ops-cancel>@UiText.Get("Cancel")</button><button class="button primary" type="submit">@UiText.Pick("Save","حفظ")</button></div>
-        </form>
-        </div>
-    }
-</section>
 <section class="form-panel" id="ops-counters">
     <div data-ops-list>
         <div class="ops-list-heading"><h2>@UiText.Pick("Billing Counters (POS)","أجهزة نقاط البيع")</h2><button type="button" class="button primary" data-ops-open="counter-0">@UiText.Pick("+ Add Counter","إضافة جهاز +")</button></div>
         <div class="ops-list-scroll">
             <table class="ops-table">
-                <thead><tr><th scope="col">@UiText.Pick("Code","الرمز")</th><th scope="col">@UiText.Pick("Name","الاسم")</th><th scope="col">@UiText.Pick("A4 printer","طابعة A4")</th><th scope="col">@UiText.Pick("Receipt printer","طابعة الإيصال")</th><th scope="col">@UiText.Pick("Barcode printer","طابعة الباركود")</th><th scope="col">@UiText.Pick("Status","الحالة")</th><th scope="col">@UiText.Pick("Action","الإجراء")</th></tr></thead>
+                <thead><tr><th scope="col">@UiText.Pick("Code","الرمز")</th><th scope="col">@UiText.Pick("Name","الاسم")</th><th scope="col">@UiText.Pick("Status","الحالة")</th><th scope="col">@UiText.Pick("Action","الإجراء")</th></tr></thead>
                 <tbody>
                 @foreach(var item in Model.Terminals)
                 {
-                    <tr><td>@item.Code</td><td>@item.Name</td><td>@(Model.Printers.FirstOrDefault(p=>p.Id==item.A4ProfileId)?.Name ?? "—")</td><td>@(Model.Printers.FirstOrDefault(p=>p.Id==item.ReceiptProfileId)?.Name ?? "—")</td><td>@(Model.Printers.FirstOrDefault(p=>p.Id==item.BarcodeProfileId)?.Name ?? "—")</td><td><span class="ops-state @(item.Active?"active":"")">@(item.Active?UiText.Pick("Active","نشط"):UiText.Pick("Inactive","غير نشط"))</span></td>
+                    <tr><td>@item.Code</td><td>@item.Name</td><td><span class="ops-state @(item.Active?"active":"")">@(item.Active?UiText.Pick("Active","نشط"):UiText.Pick("Inactive","غير نشط"))</span></td>
                         <td><div class="ops-row-actions"><button type="button" class="button secondary" data-ops-open="counter-@item.Id">@UiText.Pick("Edit","تعديل")</button>
                         @if(await Access.IsAdminAsync()){<a class="button secondary ops-delete" data-ops-delete asp-controller="MasterDelete" asp-action="Confirm" asp-route-module="PosTerminals" asp-route-id="@item.Id">@UiText.Pick("Delete","حذف")</a>}</div></td>
                     </tr>
                 }
-                @if(!Model.Terminals.Any()){<tr><td colspan="7">@UiText.Pick("No records.","لا توجد سجلات.")</td></tr>}
+                @if(!Model.Terminals.Any()){<tr><td colspan="4">@UiText.Pick("No records.","لا توجد سجلات.")</td></tr>}
                 </tbody>
             </table>
         </div>
@@ -205,12 +163,7 @@
             <input type="hidden" name="Id" value="@row.Id"><input type="hidden" name="RowVersion" value="@Version(row.RowVersion)">
             <div class="ops-grid"><div class="field"><label>@UiText.Pick("Code", "الرمز")<input name="Code" value="@row.Code" pattern="[A-Z0-9\-]+" maxlength="24" required></label></div>
             <div class="field"><label>@UiText.Pick("Name", "الاسم")<input name="Name" value="@row.Name" maxlength="80" required></label></div></div><div class="ops-checks"><label class="check-field"><input type="checkbox" name="Active" value="true" checked="@row.Active"> @UiText.Pick("Active", "نشط")</label>
-            <input type="hidden" name="Active" value="false"></div><div class="ops-grid"><div class="field"><label>@UiText.Pick("A4 printer","ملف طابعة A4")<select name="A4ProfileId"><option value="">@UiText.Get("Select")</option>@foreach(var p in Model.Printers.Where(p=>p.Active && (p.Kind==PrintKind.A4))){<option value="@p.Id" selected="@(row.A4ProfileId==p.Id)">@p.Code — @p.Name (@p.Kind)</option>}</select></label></div>
-            <div class="field"><label>@UiText.Pick("Receipt printer","ملف الإيصال الحراري")<select name="ReceiptProfileId"><option value="">@UiText.Get("Select")</option>@foreach(var p in Model.Printers.Where(p=>p.Active && (p.Kind==PrintKind.Thermal58 || p.Kind==PrintKind.Thermal80))){<option value="@p.Id" selected="@(row.ReceiptProfileId==p.Id)">@p.Code — @p.Name (@p.Kind)</option>}</select></label></div>
-            <div class="field"><label>@UiText.Pick("Barcode printer","ملف طابعة الباركود")<select name="BarcodeProfileId"><option value="">@UiText.Get("Select")</option>@foreach(var p in Model.Printers.Where(p=>p.Active && (p.Kind==PrintKind.Barcode))){<option value="@p.Id" selected="@(row.BarcodeProfileId==p.Id)">@p.Code — @p.Name (@p.Kind)</option>}</select></label></div></div><div class="ops-checks"><label class="check-field"><input type="checkbox" name="PreferReceipt" value="true" checked="@row.PreferReceipt"> @UiText.Pick("Default to receipt","تفضيل الإيصال الحراري")</label><input type="hidden" name="PreferReceipt" value="false">
-            <label class="check-field"><input type="checkbox" name="A4Landscape" value="true" checked="@row.A4Landscape"> @UiText.Pick("A4 landscape","عرض A4 أفقي")</label><input type="hidden" name="A4Landscape" value="false">
-            <label class="check-field"><input type="checkbox" name="AutoPrint" value="true" checked="@row.AutoPrint"> @UiText.Pick("Prepare PDF automatically","تجهيز PDF تلقائيا بعد الترحيل")</label><input type="hidden" name="AutoPrint" value="false">
-            <label class="check-field"><input type="checkbox" name="AskBeforePrint" value="true" checked="@row.AskBeforePrint"> @UiText.Pick("Ask before PDF","التأكيد قبل تجهيز PDF")</label><input type="hidden" name="AskBeforePrint" value="false"></div><div class="ops-actions"><button type="button" class="button secondary" data-ops-cancel>@UiText.Get("Cancel")</button><button class="button primary" type="submit">@UiText.Pick("Save","حفظ")</button></div>
+            <input type="hidden" name="Active" value="false"></div><div class="ops-actions"><button type="button" class="button secondary" data-ops-cancel>@UiText.Get("Cancel")</button><button class="button primary" type="submit">@UiText.Pick("Save","حفظ")</button></div>
         </form>
         </div>
     }

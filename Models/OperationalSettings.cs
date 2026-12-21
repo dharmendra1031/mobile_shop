@@ -11,6 +11,7 @@ public class GeneralPreferences
     public int BranchId { get; set; }
     [Required(ErrorMessage = "{0} is required."), RegularExpression("en-KW|ar-KW")] public string Language { get; set; } = "en-KW";
     [Required(ErrorMessage = "{0} is required."), RegularExpression("Code128|EAN13")] public string BarcodeFormat { get; set; } = "Code128";
+    // Legacy persisted dimensions; printing uses its fixed server-side size.
     [Range(15, 120, ErrorMessage = "{0} must be between {1} and {2}.")] public int LabelWidthMm { get; set; } = 50;
     [Range(10, 100, ErrorMessage = "{0} must be between {1} and {2}.")] public int LabelHeightMm { get; set; } = 30;
     [Range(1,365)] public int QuotationValidityDays { get; set; } = 7;
@@ -47,6 +48,7 @@ public class PosTerminal
     [Required(ErrorMessage = "{0} is required."), StringLength(24, ErrorMessage = "{0} must be at most {1} characters."), RegularExpression("[A-Z0-9-]+")] public string Code { get; set; } = "";
     [Required(ErrorMessage = "{0} is required."), StringLength(80, ErrorMessage = "{0} must be at most {1} characters.")] public string Name { get; set; } = "";
     public bool Active { get; set; } = true;
+    // Legacy persisted columns: no operational printer selection or update.
     public int? A4ProfileId { get; set; }
     public int? ReceiptProfileId { get; set; }
     public int? BarcodeProfileId { get; set; }
@@ -55,7 +57,6 @@ public class PosTerminal
     public bool AutoPrint { get; set; }
     public bool AskBeforePrint { get; set; } = true;
     [Timestamp] public byte[]? RowVersion { get; set; }
-    [System.ComponentModel.DataAnnotations.Schema.NotMapped] public int? InvoiceProfileId => PreferReceipt ? ReceiptProfileId : A4ProfileId;
 }
 
 [Index(nameof(BranchId), nameof(Code), IsUnique = true)]
@@ -73,4 +74,4 @@ public class PrintProfile
 }
 
 public record OperationalSettingsPage(int BranchId, GeneralPreferences General, IReadOnlyList<DocumentSeries> Series,
-    IReadOnlyList<PosTerminal> Terminals, IReadOnlyList<PrintProfile> Printers);
+    IReadOnlyList<PosTerminal> Terminals);

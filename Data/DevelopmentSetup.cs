@@ -77,14 +77,6 @@ internal static class DevelopmentSetup
             db.DocumentSeries.Add(MasterCodes.NewSeries(branch.Id,branch.Code.All(char.IsAsciiDigit)&&branch.Code.Length<=10?branch.Code:branch.Id.ToString(System.Globalization.CultureInfo.InvariantCulture),kind));
         if (!await db.PosTerminals.AnyAsync(x => x.BranchId == branch.Id))
             db.PosTerminals.Add(new PosTerminal { BranchId = branch.Id, Code = "1", Name = "Development POS" });
-        var profiles = await db.PrintProfiles.Where(x => x.BranchId == branch.Id).Select(x => new { x.Kind, x.Code }).ToListAsync();
-        foreach (var kind in Enum.GetValues<PrintKind>().Except(profiles.Select(x => x.Kind)))
-        {
-            var code = ((int)kind+1).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            if (profiles.All(x => x.Code != code))
-                db.PrintProfiles.Add(new PrintProfile { BranchId = branch.Id, Code = code, Name = kind.ToString(), Kind = kind });
-        }
-
         var defaults = new (LookupKind Kind, string Code, string Name, string ArabicName)[]
         {
             (LookupKind.Unit, "PCS", "Piece", "قطعة"), (LookupKind.Unit, "SET", "Set", "طقم"),

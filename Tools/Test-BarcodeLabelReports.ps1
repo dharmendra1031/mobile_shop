@@ -30,28 +30,19 @@ Check(BarcodeLabelPdf.Modules("12",BarcodeFormat.Code128)==new string('0',10)+Pa
 // AUTO_LABEL_SIZING_BEGIN
 var example=new Product{Barcode="4006381333931",BarcodeFormat=BarcodeFormat.Ean13,ArabicName="بطارية"};
 var input=new BarcodeLabelInput{WidthMm=120,HeightMm=100,MarginMm=5,ShowCompany=true,ShowArabic=true};
-var settings=new GeneralPreferences{LabelWidthMm=50,LabelHeightMm=30};
-var small=BarcodeLabelPdf.ApplyRollSettings(example,input,settings);
-Check(input.WidthMm==50 && input.HeightMm==30 && input.MarginMm==1,"Server replaces all submitted dimensions");
-Check(small.MinimumWidthMm==38 && small.MinimumHeightMm==43,"EAN-13 exact geometry for the static template");
-Check(!small.Fits,"Reject an undersized roll without stretching the label");
-settings.LabelWidthMm=small.MinimumWidthMm;settings.LabelHeightMm=small.MinimumHeightMm;
-Check(BarcodeLabelPdf.ApplyRollSettings(example,input,settings).Fits,"Exact required size accepted");
-settings.LabelWidthMm--;
-Check(!BarcodeLabelPdf.ApplyRollSettings(example,input,settings).Fits,"One mm too narrow rejected");
-settings.LabelWidthMm++;settings.LabelHeightMm--;
-Check(!BarcodeLabelPdf.ApplyRollSettings(example,input,settings).Fits,"One mm too short rejected");
+var size=BarcodeLabelPdf.ApplyFixedSize(example,input);
+Check(input.WidthMm==60 && input.HeightMm==45 && input.MarginMm==1,"Server replaces all submitted dimensions with fixed label size");
+Check(size.MinimumWidthMm==38 && size.MinimumHeightMm==43,"EAN-13 exact geometry for the static template");
+Check(size.Fits,"Fixed size accommodates the EAN-13 fixture with both optional names");
 var ordinary=new Product{Barcode="BAT-001",BarcodeFormat=BarcodeFormat.Code128};
-settings.LabelWidthMm=50;settings.LabelHeightMm=30;
-Check(BarcodeLabelPdf.ApplyRollSettings(ordinary,input,settings).Fits,"Ordinary Code128 fits supported default roll");
+Check(BarcodeLabelPdf.ApplyFixedSize(ordinary,input).Fits,"Ordinary Code128 fits fixed roll");
 Check(new[]{"WidthMm","HeightMm","MarginMm"}.All(name => typeof(BarcodeLabelInput).GetProperty(name)!
     .IsDefined(typeof(Microsoft.AspNetCore.Mvc.ModelBinding.BindNeverAttribute),false)),"Dimensions cannot bind from browser");
-var withoutProfile=new BarcodeLabelInput{ProductId=4,ProfileId=0};
-var profileContext=new System.ComponentModel.DataAnnotations.ValidationContext(withoutProfile){MemberName=nameof(BarcodeLabelInput.ProfileId)};
-Check(System.ComponentModel.DataAnnotations.Validator.TryValidateProperty(0,profileContext,null),"PDF without a printer profile is allowed");
-Check(!System.ComponentModel.DataAnnotations.Validator.TryValidateProperty(-1,profileContext,null),"Invalid negative profile rejected");
-var sampleWithoutProfile=new Product{Id=4,Code="4",Name="Sample battery",Barcode="02001234567890",BarcodeFormat=BarcodeFormat.Code128};
-Check(BarcodeLabelPdf.ApplyRollSettings(sampleWithoutProfile,withoutProfile,settings).Fits && withoutProfile.Quantity==1,"Sample numeric barcode fits the saved 50 x 30 mm roll without a profile");
+Check(typeof(BarcodeLabelInput).GetProperty("ProfileId")==null,"Printer profile is not a barcode input");
+var sample=new Product{Id=4,Code="4",Name="Sample battery",Barcode="02001234567890",BarcodeFormat=BarcodeFormat.Code128};
+var one=new BarcodeLabelInput{ProductId=4};
+Check(BarcodeLabelPdf.ApplyFixedSize(sample,one).Fits && one.Quantity==1,"Direct numeric barcode fits fixed 60 x 45 mm without a profile");
+Check(!new BarcodeLabelSize(37,45,1,38,43).Fits && !new BarcodeLabelSize(60,42,1,38,43).Fits,"Undersized labels remain rejected");
 // AUTO_LABEL_SIZING_END
 foreach(var (barcode,format,width,height,margin,copies) in new[]{
     ("4006381333931",BarcodeFormat.Ean13,60,45,1,2),

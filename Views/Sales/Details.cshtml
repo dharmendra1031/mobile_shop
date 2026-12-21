@@ -42,35 +42,16 @@ else if(!Model.Invoice.JobCardId.HasValue && (await Access.SettingsAsync())!.Spa
 @if(Model.Invoice.CustomerId!=null && !Model.Invoice.Cancelled && !Model.Invoice.Returned && Model.Invoice.Due>0 && await Access.CanAsync("CustomerAccounts","Post")){<a class="button secondary" asp-action="Receipt" asp-route-id="@Model.Invoice.Id">@UiText.Pick("Receive payment","قبض دفعة")</a>}
 </section>
 
-@if(ViewData["InvoiceProfiles"] is IReadOnlyList<PrintProfile> profiles)
+@if(ViewData["CanPrint"] is true)
 {
-    var defaultId=ViewData["DefaultProfileId"] is int id?id:0;
-    var primary=profiles.FirstOrDefault(p=>p.Id==defaultId);
-    var a4=ViewData["A4PrintProfile"] as PrintProfile;
-    var receipt=ViewData["ReceiptPrintProfile"] as PrintProfile;
-    var choices=new[]{primary,a4,receipt}.OfType<PrintProfile>().DistinctBy(p=>p.Id).ToList();
     <section class="form-panel">
         <div class="form-actions">
-        @foreach(var profile in choices)
-        {
-            var isDefault=profile.Id==defaultId;
             <form data-document-preview target="_blank" rel="noopener" asp-action="Print" method="post" data-invoice-print
-                  data-auto-prepare="@(isDefault && ViewData["AutoPrepare"] is true?"true":"false")">
+                  data-auto-prepare="@(ViewData["AutoPrepare"] is true?"true":"false")">
                 <input type="hidden" name="id" value="@Model.Invoice.Id">
-                <input type="hidden" name="profileId" value="@profile.Id">
-                <input type="hidden" name="landscape" value="@(profile.Kind==PrintKind.A4 && ViewData["DefaultLandscape"] is true?"true":"false")">
-                <button class="button @(isDefault?"primary":"secondary")" type="submit">
-                    @(profile.Kind==PrintKind.A4?UiText.Pick("Print A4 / PDF","طباعة A4 / PDF"):UiText.Pick("Print receipt / PDF","طباعة الإيصال / PDF"))
-                </button>
+                <button class="button primary" type="submit">@UiText.Pick("Print / PDF","طباعة / PDF")</button>
             </form>
-        }
         </div>
-        @if(ViewData["MissingRequestedA4"] is true)
-        {
-            <p class="validation" role="alert">@UiText.Pick("Invoice saved. No active A4 profile; configure it and print this same invoice.",
-                "تم حفظ الفاتورة. لا يوجد ملف A4 نشط؛ اضبطه وأعد طباعة هذه الفاتورة نفسها.")</p>
-        }
-        else if(choices.Count==0){<p class="validation" role="alert">@UiText.Pick("No print profile. Ask the administrator.","لا يوجد ملف طباعة. راجع المدير.")</p>}
         <p id="invoice-print-status" role="status" hidden data-requested="@UiText.Pick("PDF requested. Click Print / PDF again if it did not open.","تم طلب PDF. أعد الضغط على الطباعة إذا لم يفتح.")"></p>
     </section>
 }

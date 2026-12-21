@@ -48,7 +48,7 @@ jobs:
       - name: Quotation report contract
         if: ${{ !cancelled() }}
         run: node Tools/Test-QuotationReport.cjs
-      - name: Invoice PDF rendering (24 synthetic cases)
+      - name: Fixed A4 invoice PDF rendering (8 synthetic cases)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: pwsh
         run: |

@@ -73,14 +73,11 @@ public sealed class MasterDeleteController(AppDbContext db,AccessControl access)
             }
             if(target.Operational)
             {
-                // Preserve at least one terminal and one profile per configured paper kind.
-                var canRemove=target.Module=="PosTerminals"
-                    ? await db.PosTerminals.AnyAsync(x=>x.BranchId==BranchId && x.Id!=id && x.Active,ct)
-                    : await db.PrintProfiles.AnyAsync(x=>x.BranchId==BranchId && x.Id!=id && x.Active &&
-                        db.PrintProfiles.Any(y=>y.Id==id && y.BranchId==BranchId && y.Kind==x.Kind),ct);
+                // Preserve at least one active billing counter.
+                var canRemove=await db.PosTerminals.AnyAsync(x=>x.BranchId==BranchId && x.Id!=id && x.Active,ct);
                 if(!canRemove)
                 {
-                    TempData["MasterDeleteError"]=UiText.Pick("Configure another active terminal or print profile of this type before deleting.","اضبط جهازاً أو ملف طباعة نشطاً آخر من النوع نفسه قبل الحذف.");
+                    TempData["MasterDeleteError"]=UiText.Pick("Configure another active billing counter before deleting.","اضبط جهاز نقطة بيع نشطاً آخر قبل الحذف.");
                     return Back(target);
                 }
             }
@@ -107,7 +104,6 @@ public sealed class MasterDeleteController(AppDbContext db,AccessControl access)
                 "GarageServices"=>"DELETE FROM dbo.GarageServices WHERE Id=@id AND RowVersion=@version",
                 "Lookups"=>"DELETE FROM dbo.Lookups WHERE Id=@id AND RowVersion=@version AND Kind=@kind",
                 "PosTerminals"=>"DELETE FROM dbo.PosTerminals WHERE Id=@id AND RowVersion=@version AND BranchId=@branch",
-                "PrintProfiles"=>"DELETE FROM dbo.PrintProfiles WHERE Id=@id AND RowVersion=@version AND BranchId=@branch",
                 _=>throw new InvalidOperationException("Unsupported master table.")
             };
             var count=await db.Database.ExecuteSqlRawAsync(

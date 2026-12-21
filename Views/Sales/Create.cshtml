@@ -136,7 +136,7 @@
         <div class="pos-panel-heading"><h2>@(simpleCounter?UiText.Pick("Customer Information","معلومات العميل"):ViewData["Title"])</h2>
         @if(canViewSales && ViewData["SavedInvoiceId"] is int lastId)
         {
-            <a class="button secondary" asp-action="Details" asp-route-id="@lastId" asp-route-print="@(ViewData["SavedPrint"] is true)" asp-route-a4="@(ViewData["SavedA4"] is true)" target="_blank" rel="noopener">@UiText.Pick("Last invoice", "فتح الفاتورة المحفوظة")</a>
+            <a class="button secondary" asp-action="Details" asp-route-id="@lastId" asp-route-print="@(ViewData["SavedPrint"] is true)" target="_blank" rel="noopener">@UiText.Pick("Last invoice", "فتح الفاتورة المحفوظة")</a>
         }
         @if(ViewData["SavedInvoiceId"] is int && ViewData["RetailBatterySources"] is List<RetailCoreSource> {Count:>0})
         {

@@ -462,8 +462,8 @@ foreach(var marker in new[]{"CurrencyLabel","GroupDigits","ShowVatDetails","A4Pr
  var auditSql=db.GetService<IMigrator>().GenerateScript("20261209183000_OperationalPrintSettings","20261209193000_FinancialAuditAndPrecision",MigrationsSqlGenerationOptions.Idempotent);
  foreach(var marker in new[]{"ALTER VIEW dbo.AdvanceInvoiceBalances","ALTER FUNCTION dbo.SupplierCreditExposure","ALTER PROCEDURE dbo.PostAdvanceAllocation","ALTER PROCEDURE dbo.PostExpense","Sales invoice posted","Sales return posted","Expense reversed","Cash closing revised","CONVERT(decimal(28,3),COALESCE"})
      if(!auditSql.Contains(marker)) throw new Exception("Financial audit and precision contract missing: "+marker);
-if(new GeneralPreferences().AmountFormat!="N3" || new GeneralPreferences{GroupDigits=false}.AmountFormat!="F3" || new PosTerminal{A4ProfileId=1,ReceiptProfileId=2,PreferReceipt=true}.InvoiceProfileId!=2)
-    throw new Exception("Operational print default contract failed.");
+if(new GeneralPreferences().AmountFormat!="N3" || new GeneralPreferences{GroupDigits=false}.AmountFormat!="F3")
+    throw new Exception("Operational number-format contract failed.");
 foreach(var (constraintScript,variable) in new[]{(revisionSql,"@dropStatusSql"),(settlementSql,"@dropKindSql")})
 {
     if(!constraintScript.Contains("DECLARE "+variable+" nvarchar(max)") || !constraintScript.Contains("EXEC sys.sp_executesql "+variable) ||

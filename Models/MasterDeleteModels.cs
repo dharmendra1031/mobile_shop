@@ -2,10 +2,10 @@ namespace Garage_spare_parts.Models;
 
 public sealed record MasterDeleteTarget(string Module,string Controller,string Table,LookupKind? Kind=null)
 {
-    public bool Operational => Module is "PosTerminals" or "PrintProfiles";
+    public bool Operational => Module is "PosTerminals";
     public static MasterDeleteTarget? Find(string? module)
     {
-        if (module is "PosTerminals" or "PrintProfiles") return new(module,"Operations",module);
+        if (module is "PosTerminals") return new(module,"Operations",module);
         if (module is "Branches" or "Customers" or "Suppliers" or "Products" or "Vehicles" or "Technicians" or "GarageServices")
             return new(module,module,module);
         if (module?.StartsWith("Lookup.",StringComparison.Ordinal)==true &&

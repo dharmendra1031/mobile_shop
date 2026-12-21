@@ -70,7 +70,7 @@ public class PermissionFilter(AccessControl access) : IAsyncActionFilter
             allowed = await access.IsAdminAsync();
         else if (controller == "Account" && action == "LoginHistory")
             allowed = await access.IsAdminAsync();
-        else if (controller == "Operations" && action is ("Index" or "General" or "Series" or "Terminal" or "Printer"))
+        else if (controller == "Operations" && action is ("Index" or "General" or "Series" or "Terminal"))
             allowed = await access.CanAsync("Settings", "Settings");
         else if (controller == "AdminDelete")
             allowed = action is ("Confirm" or "Delete") && await access.IsAdminAsync();

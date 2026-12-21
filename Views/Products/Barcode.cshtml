@@ -1,5 +1,4 @@
 @model BarcodeLabelPage
-@inject Garage_spare_parts.Data.AccessControl Access
 @{ViewData["Title"]=UiText.Pick("Print barcode","طباعة الباركود");}
 <div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index">@UiText.Get("Back to list")</a></div>
 <form data-document-preview target="_blank" rel="noopener" asp-action="Barcode" method="post" class="form-panel" data-enter-next>
@@ -8,18 +7,10 @@
     <h2>@Model.Product.Code — @Model.Product.Name</h2>
     <p dir="ltr">@Model.Product.Barcode · @Model.Product.BarcodeFormat</p>
     <div class="form-grid">
-        @if(Model.Profiles.Count>0)
-        {
-            <div class="field"><label asp-for="Input.ProfileId">@UiText.Pick("Barcode profile (optional)","ملف الباركود (اختياري)")</label><select asp-for="Input.ProfileId"><option value="0">@UiText.Pick("PDF without a profile","PDF بدون ملف طباعة")</option>@foreach(var p in Model.Profiles){<option value="@p.Id">@p.Code — @p.Name @(string.IsNullOrWhiteSpace(p.DeviceName)?"":" · "+p.DeviceName) (@p.Copies)</option>}</select></div>
-        }
-        else
-        {
-            <input type="hidden" asp-for="Input.ProfileId" />
-        }
         <div class="field"><label asp-for="Input.Quantity">@UiText.Pick("Label quantity","عدد الملصقات")</label><input asp-for="Input.Quantity" type="number" min="1" max="100" required></div>
     </div>
     <p class="muted">
-        @UiText.Pick("Configured roll (width × height):", "مقاس البكرة المكوّن (العرض × الارتفاع):")
+        @UiText.Pick("Label size (width × height):", "مقاس الملصق (العرض × الارتفاع):")
         <strong dir="ltr">@Model.Size.WidthMm × @Model.Size.HeightMm mm</strong>
         · @UiText.Pick("Margin per side:", "الهامش لكل جانب:") <span dir="ltr">@Model.Size.MarginMm mm</span>
     </p>
@@ -28,22 +19,9 @@
         <p class="validation" role="alert">
             @UiText.Pick("This barcode needs at least", "يحتاج هذا الباركود إلى مقاس لا يقل عن")
             <strong dir="ltr">@Model.Size.MinimumWidthMm × @Model.Size.MinimumHeightMm mm</strong>.
-            @UiText.Pick("Ask an administrator to set the actual roll size. Do not scale the barcode to fit a smaller label.",
-                "اطلب من المسؤول ضبط المقاس الفعلي للبكرة. لا تصغّر الباركود ليلائم ملصقاً أصغر.")
+            @UiText.Pick("This barcode cannot fit the fixed label safely. Do not shrink it.","لا يلائم هذا الباركود المقاس الثابت بأمان. لا تصغّره.")
         </p>
-        @if(await Access.IsAdminAsync() && await Access.CanAsync("Settings","Settings"))
-        {
-            <a class="button secondary" asp-controller="Operations" asp-action="Index">@UiText.Pick("Operations settings", "إعدادات التشغيل")</a>
-        }
     }
-    <details class="form-panel">
-        <summary>@UiText.Pick("Optional label text", "نص الملصق الاختياري")</summary>
-        <div class="form-grid">
-            <label class="check-field"><input asp-for="Input.ShowCompany">@UiText.Pick("Company name","اسم الشركة")</label>
-            <label class="check-field"><input asp-for="Input.ShowArabic">@UiText.Pick("Arabic name","الاسم العربي")</label>
-            <label class="check-field"><input asp-for="Input.ShowPrice">@UiText.Pick("Selling price","سعر البيع")</label>
-        </div>
-    </details>
     <p class="muted">@UiText.Pick("Select the physical label printer in the PDF print dialog. Match paper size and use actual-size scaling.","اختر طابعة الملصقات من نافذة طباعة PDF. طابق حجم الورق واستخدم الحجم الفعلي.")</p>
     <div class="form-actions"><button type="submit" class="button primary" disabled="@(!Model.Size.Fits)">@UiText.Pick("Open barcode label PDF","فتح ملف ملصقات الباركود")</button></div>
 </form>

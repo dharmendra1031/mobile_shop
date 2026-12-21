@@ -1,4 +1,4 @@
-name: Barcode label Windows check
+name: Fixed invoice and barcode Windows check
 
 on:
   push:
@@ -9,6 +9,13 @@ on:
       - 'Reports/BarcodeLabel.rdlc'
       - 'Reports/BarcodeLabelDataSet.xsd'
       - 'Tools/Test-BarcodeLabelReports.ps1'
+      - 'Data/SalesInvoicePdf.cs'
+      - 'Reports/InvoiceA4.rdlc'
+      - 'Reports/InvoiceDataSet.xsd'
+      - 'Tools/Test-InvoiceReports.ps1'
+      - 'Controllers/SalesController.cs'
+      - 'Controllers/ProductsController.cs'
+      - 'Views/Sales/Details.cshtml'
   workflow_dispatch:
 
 permissions:
@@ -28,3 +35,6 @@ jobs:
       - name: Render static RDLC barcode label
         shell: pwsh
         run: ./Tools/Test-BarcodeLabelReports.ps1
+      - name: Render fixed portrait A4 invoice
+        shell: pwsh
+        run: ./Tools/Test-InvoiceReports.ps1

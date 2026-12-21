@@ -10,7 +10,7 @@ namespace Garage_spare_parts.Data;
 
 public static class BarcodeLabelPdf
 {
-    // The existing RDLC is 60 × 40 mm. Its 1 mm built-in margins are replaced by the selected roll margins.
+    // The existing RDLC is 60 × 40 mm. Its content is rendered on the fixed 60 × 45 mm label.
     private const int TemplateWidth=60, TemplateHeight=40, TemplateMargin=1;
     private const int TemplateContentWidth=TemplateWidth-2*TemplateMargin;
     private const int TemplateContentHeight=TemplateHeight-2*TemplateMargin;
@@ -19,10 +19,10 @@ public static class BarcodeLabelPdf
     public const decimal BarHeightRatio=17m/TemplateContentHeight;
     private const int RollMarginMm=1;
 
-    public static BarcodeLabelSize ApplyRollSettings(Product product,BarcodeLabelInput input,GeneralPreferences preferences)
+    public static BarcodeLabelSize ApplyFixedSize(Product product,BarcodeLabelInput input)
     {
-        input.WidthMm=preferences.LabelWidthMm;
-        input.HeightMm=preferences.LabelHeightMm;
+        input.WidthMm=60;
+        input.HeightMm=45;
         input.MarginMm=RollMarginMm;
         var ean=product.BarcodeFormat==BarcodeFormat.Ean13;
         var minimumModule=ean?0.264m:0.25m;

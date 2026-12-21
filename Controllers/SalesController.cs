@@ -80,14 +80,13 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
     }
 
     [HttpGet]
-    public async Task<IActionResult> Create(CancellationToken ct,int? savedId=null,bool savedPrint=false,string? mode=null,bool savedA4=false,int? draftId=null)
+    public async Task<IActionResult> Create(CancellationToken ct,int? savedId=null,bool savedPrint=false,string? mode=null,int? draftId=null)
     {
         if(!await SetPosMode(mode))return BadRequest();
         if(savedId is >0 && await Invoices().AnyAsync(x=>x.Id==savedId.Value && !x.JobCardId.HasValue,ct))
         {
             ViewData["SavedInvoiceId"]=savedId.Value;
             ViewData["SavedPrint"]=savedPrint && await access.CanAsync("Sales","Print");
-            ViewData["SavedA4"]=savedA4 && ViewData["SavedPrint"] is true;
             if(mode!="barcode" && await access.CanAsync("Sales","View"))
             {
                 var sources=await RetailBatterySources.ForInvoice(db,BranchId,savedId.Value)
@@ -334,10 +333,9 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
             if(contactTx!=null)await contactTx.CommitAsync(ct);
             HttpContext.Session.SetInt32("PosTerminalId",input.TerminalId);
             if(print || !counter) TempData["NewInvoicePrint"]=id;
-            var requestA4=print && mode!="barcode" && !input.CorrectsInvoiceId.HasValue;
-            if(ajax) return Json(new {id,invoiceUrl=Url.Action(nameof(Details),new {id,print,a4=requestA4}),
-                nextUrl=Url.Action(nameof(Create),new {savedId=id,savedPrint=print,mode,savedA4=requestA4})});
-            return RedirectToAction(nameof(Details),new {id,print,a4=requestA4});
+            if(ajax) return Json(new {id,invoiceUrl=Url.Action(nameof(Details),new {id,print}),
+                nextUrl=Url.Action(nameof(Create),new {savedId=id,savedPrint=print,mode})});
+            return RedirectToAction(nameof(Details),new {id,print});
         }
         catch(DbUpdateException) when(creating)
         {
@@ -499,7 +497,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         return batch?Json(result):Json(result[0]);
     }
     [HttpGet]
-    public async Task<IActionResult> Details(int id,bool print=false,CancellationToken ct=default,bool a4=false)
+    public async Task<IActionResult> Details(int id,bool print=false,CancellationToken ct=default)
     {
         var model=await LoadAsync(id,ct);
         if(model==null) return NotFound();
@@ -509,45 +507,18 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         ViewData["Returns"]=await db.Database.SqlQuery<PostedReturn>($"SELECT r.Id,r.Number,i.Number InvoiceNumber,i.CustomerName,r.Note,r.PostedUtc FROM dbo.SalesReturns r JOIN dbo.SalesInvoices i ON i.Id=r.InvoiceId WHERE r.InvoiceId={id} AND r.BranchId={BranchId}").OrderByDescending(x=>x.Id).ToListAsync(ct);
         if(await access.CanAsync("Sales","Print"))
         {
-            var profiles=await Profiles(ct);
-            var terminal=await db.PosTerminals.AsNoTracking().SingleOrDefaultAsync(x=>x.BranchId==BranchId && x.Code==model.Invoice.Terminal && x.Active,ct);
-            var configured=profiles.FirstOrDefault(p=>p.Id==terminal?.InvoiceProfileId);
-            var a4Profile=profiles.FirstOrDefault(p=>p.Id==terminal?.A4ProfileId && p.Kind==PrintKind.A4)
-                ??profiles.FirstOrDefault(p=>p.Kind==PrintKind.A4)
-                ??(!model.Invoice.JobCardId.HasValue?DefaultA4PdfProfile():null);
-            if(a4Profile?.Id==0) profiles.Add(a4Profile);
-            var receipt=profiles.FirstOrDefault(p=>p.Id==terminal?.ReceiptProfileId && (p.Kind==PrintKind.Thermal58 || p.Kind==PrintKind.Thermal80))
-                ??profiles.FirstOrDefault(p=>p.Kind==PrintKind.Thermal58 || p.Kind==PrintKind.Thermal80);
-            var explicitA4=print && a4;
-            var chosen=explicitA4?a4Profile:configured??(terminal?.PreferReceipt==true?receipt??a4Profile:a4Profile??receipt);
-            ViewData["MissingRequestedA4"]=explicitA4 && a4Profile is null;
-            ViewData["InvoiceProfiles"]=profiles;
-            ViewData["DefaultProfileId"]=chosen?.Id??0;
-            ViewData["A4PrintProfile"]=a4Profile;
-            ViewData["ReceiptPrintProfile"]=receipt;
-            ViewData["DefaultLandscape"]=terminal?.A4Landscape==true;
-            // Save & print explicitly requests a preview. Automatic preview on ordinary Save
-            // still obeys workstation AutoPrint / AskBeforePrint settings.
-            ViewData["AutoPrepare"]=fresh && chosen!=null &&
-                (print || (terminal?.AutoPrint==true && terminal.AskBeforePrint==false && configured!=null));
+            ViewData["CanPrint"]=true;
+            ViewData["AutoPrepare"]=fresh && print;
         }
         return View(model);
     }
     [HttpPost]
-    public async Task<IActionResult> Print(int id,int? profileId,bool landscape=false,CancellationToken ct=default)
+    public async Task<IActionResult> Print(int id,CancellationToken ct=default)
     {
         if(!await access.CanAsync("Sales","Print")) return Forbid();
-        if(!ModelState.IsValid || profileId is null or <0) return BadRequest();
+        if(!ModelState.IsValid) return BadRequest();
         var model=await LoadAsync(id,ct);
         if(model==null) return NotFound();
-        var profile=profileId==0 && !model.Invoice.JobCardId.HasValue
-            ?DefaultA4PdfProfile()
-            :await db.PrintProfiles.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==profileId && x.BranchId==BranchId && x.Active && x.Kind!=PrintKind.Barcode,ct);
-        if(profile==null || !Enum.IsDefined(profile.Kind) || (landscape && profile.Kind!=PrintKind.A4))
-        {
-            TempData["SalesError"]=UiText.Pick("Print profile unavailable or incompatible. Select an active profile and retry from this invoice.","ملف الطباعة غير متاح أو غير متوافق. اختر ملفاً نشطاً وأعد المحاولة من الفاتورة نفسها.");
-            return RedirectToAction(nameof(Details),new{id});
-        }
         var branchId = BranchId;
         var header = await db.Branches.AsNoTracking().Where(b => b.Id == branchId)
             .Select(b => new {
@@ -557,7 +528,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         var printedBy=User.Identity?.Name??"";
         byte[] pdf;
         var preferences=await db.GeneralPreferences.AsNoTracking().SingleOrDefaultAsync(x=>x.BranchId==BranchId,ct)??new GeneralPreferences();
-        try { pdf=InvoicePdfCopies.Repeat(SalesInvoicePdf.Render(model,header.Branch,profile.Kind,landscape,printedBy,preferences,header.Address),profile.Copies); }
+        try { pdf=SalesInvoicePdf.Render(model,header.Branch,printedBy,preferences,header.Address); }
         catch(Exception e) when(e is not OperationCanceledException)
         {
             logger.LogError(e,"Invoice PDF preparation failed for invoice {InvoiceId}",id);
@@ -565,18 +536,11 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
             return RedirectToAction(nameof(Details),new {id});
         }
         db.AccessAudits.Add(new AccessAudit { ActorId=access.UserId,TargetId=id,TargetType="SalesInvoice",
-            Action="Invoice PDF prepared",Details=JsonSerializer.Serialize(new {BranchId,profile.Code,profile.Kind,profile.DeviceName,profile.Copies,Landscape=landscape}),ChangedUtc=DateTime.UtcNow });
+            Action="Invoice PDF prepared",Details=JsonSerializer.Serialize(new {BranchId,Layout="InvoiceA4",Copies=1}),ChangedUtc=DateTime.UtcNow });
         await db.SaveChangesAsync(ct);
         Response.Headers.CacheControl="no-store";
         return File(pdf,"application/pdf");
     }
-    // Built-in saved-invoice PDF, not a printer record and never written to settings.
-    private static PrintProfile DefaultA4PdfProfile()=>new(){Code="A4-PDF",Name="A4 PDF",Kind=PrintKind.A4,Copies=1};
-
-    private Task<List<PrintProfile>> Profiles(CancellationToken ct)=>db.PrintProfiles.AsNoTracking()
-        .Where(x=>x.BranchId==BranchId && x.Active && x.Kind!=PrintKind.Barcode)
-        .OrderBy(x=>x.Kind).ThenBy(x=>x.Code).Take(100).ToListAsync(ct);
-
     [HttpGet,ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
     public async Task<IActionResult> PosCustomerAccount(int customerId,CancellationToken ct)
     {

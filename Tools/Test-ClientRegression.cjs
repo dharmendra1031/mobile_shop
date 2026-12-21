@@ -166,25 +166,25 @@ function run(sources){
         const x=selectionFixture();
         for(const f of [x.field("number",{value:""}),x.field("number",{readOnly:true}),x.field("text",{disabled:true}),x.field("text",{native:true}),x.field("text",{formNative:true}),x.field("text",{outside:true}),x.field("date"),x.field("password"),x.field("checkbox"),x.field("hidden")]){x.focus(f);eq(f.selected,0);}
     });
-    function printForms(auto,valid,profileId="1"){
+    function printForms(auto,valid,invoiceId="1"){
         const status={hidden:true,dataset:{requested:"PDF requested"}};
         const make=(enabled,id)=>{const listeners={};return {dataset:{autoPrepare:String(enabled)},requests:0,target:"_blank",
-            querySelector:()=>({value:id}),checkValidity:()=>valid,addEventListener:(k,f)=>listeners[k]=f,
+            querySelector:selector=>selector==="[name=id]"?({value:id}):null,checkValidity:()=>valid,addEventListener:(k,f)=>listeners[k]=f,
             requestSubmit(){this.requests++;this.requestTarget=this.target;listeners.submit();}};};
-        const forms=[make(auto,profileId),make(false,"2")];
+        const forms=[make(auto,invoiceId),make(false,"2")];
         new Function("document",sources["invoice-print"])({getElementById:()=>status,querySelectorAll:()=>forms});
         return {forms,status};
     }
-    test("print","default preview attempts once and does not submit alternate receipt",()=>{
+    test("print","fixed preview attempts once and does not submit another form",()=>{
         const x=printForms(true,true);eq(x.forms[0].requests,1);eq(x.forms[1].requests,0);
         eq(x.forms[0].dataset.autoPrepare,"false");eq(x.status.hidden,false);eq(x.status.textContent,"PDF requested");
     });
-    test("print","built-in A4 uses the reserved tab and leaves manual reprint in a new tab",()=>{
-        const fallback=printForms(true,true,"0");eq(fallback.forms[0].requests,1);
+    test("print","fixed A4 uses the reserved tab and leaves manual reprint in a new tab",()=>{
+        const fallback=printForms(true,true,"5");eq(fallback.forms[0].requests,1);
         eq(fallback.forms[0].requestTarget,"_self");eq(fallback.forms[0].target,"_blank");eq(fallback.forms[1].target,"_blank");
-        const manual=printForms(false,true,"0");eq(manual.forms[0].requests,0);eq(manual.forms[0].target,"_blank");
+        const manual=printForms(false,true,"5");eq(manual.forms[0].requests,0);eq(manual.forms[0].target,"_blank");
     });
-    test("print","manual preview and invalid profile do not auto-submit",()=>{
+    test("print","manual preview and missing invoice ID do not auto-submit",()=>{
         const x=printForms(false,true);eq(x.forms[0].requests,0);eq(x.status.hidden,true);
         eq(printForms(true,false).forms[0].requests,0);eq(printForms(true,true,"").forms[0].requests,0);
         x.forms[1].requestSubmit();eq(x.status.hidden,false);

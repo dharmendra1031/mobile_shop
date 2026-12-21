@@ -33,7 +33,7 @@
             <a class="button secondary" asp-controller="Account" asp-action="ChangePassword">@UiText.Pick("Change password", "تغيير كلمة المرور")</a>
             @if (await Access.CanAsync("Settings", "Settings"))
             {
-                <a class="button secondary" asp-controller="Operations" asp-action="Index">@UiText.Pick("Currency, Numbering & Printing", "العملة والترقيم والطباعة")</a>
+                <a class="button secondary" asp-controller="Operations" asp-action="Index">@UiText.Pick("Currency & Numbering", "العملة والترقيم")</a>
             }
             @if (await Access.IsAdminAsync())
             {
