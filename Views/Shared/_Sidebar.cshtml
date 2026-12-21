@@ -182,9 +182,10 @@
             <p class="nav-label" data-nav-group="expenses">@UiText.Pick("Expense Management","المصروفات")</p>
             <a class="nav-link" asp-controller="Expenses" asp-action="Index">@UiText.Pick("Expense Entry","قيود المصروفات")</a>
         }
-        @if (await Access.CanAsync("Reports","View") && (await Access.CanAsync("Purchase","View") || await Access.CanAsync("Expenses","View") || await Access.CanAsync("Sales","View") || await Access.CanAsync("SupplierAccounts","View") || await Access.CanAsync("Inventory","View") || await Access.CanAsync("CustomerAccounts","View") || await Access.CanAsync("CashBook","View")))
+        @if (await Access.CanAsync("Reports","View") && (await Access.CanAsync("Products","View") || await Access.CanAsync("Purchase","View") || await Access.CanAsync("Expenses","View") || await Access.CanAsync("Sales","View") || await Access.CanAsync("SupplierAccounts","View") || await Access.CanAsync("Inventory","View") || await Access.CanAsync("CustomerAccounts","View") || await Access.CanAsync("CashBook","View")))
         {
             <p class="nav-label" data-nav-group="reports">@UiText.Pick("REPORTS","التقارير")</p>
+            @if(await Access.CanAsync("Products","View")){<a class="nav-link" asp-controller="ItemPrinting" asp-action="Index">@UiText.Pick("Item Printing Report","تقرير طباعة الأصناف")</a>}
             @if(await Access.CanAsync("Inventory","View")){<a class="nav-link" asp-controller="Inventory" asp-action="Index">@UiText.Pick("Stock Report","تقرير المخزون")</a><a class="nav-link" asp-controller="Inventory" asp-action="Index" asp-route-status="low">@UiText.Pick("Low Stock","تقرير المخزون المنخفض")</a><a class="nav-link" asp-controller="CostReports" asp-action="Valuation">@UiText.Pick("Stock Valuation","تقييم المخزون")</a>}
             @if(await Access.CanAsync("CustomerAccounts","View")){<a class="nav-link" asp-controller="Sales" asp-action="Accounts">@UiText.Pick("Customer Outstanding","مستحقات العملاء")</a>}
             @if(await Access.CanAsync("SupplierAccounts","View")){<a class="nav-link" asp-controller="PurchaseBilling" asp-action="Payables">@UiText.Pick("Supplier Outstanding","مستحقات الموردين")</a>}

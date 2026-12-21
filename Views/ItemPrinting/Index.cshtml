@@ -1,0 +1,114 @@
+@model ItemPrintingPage
+@inject Garage_spare_parts.Data.AccessControl Access
+@{
+    ViewData["Title"] = UiText.Pick("Item Printing Report", "تقرير طباعة الأصناف");
+    ViewData["InlineListPager"] = true;
+    var serial = (Model.Page - 1) * Garage_spare_parts.Data.ListPaging.PageSize;
+}
+<div class="page-heading">
+    <h1>@ViewData["Title"]</h1>
+</div>
+<section class="form-panel">
+    <form asp-action="Index" method="get" id="item-printing-filters" data-keyboard-native>
+        <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px">
+            @if (await Access.CanAsync("Lookup.Brand", "View"))
+            {
+                <div style="flex:1 1 190px;min-width:160px;max-width:300px">
+                    <partial name="_ReferenceField" model='new ReferenceField("brandId", "Brand", "Brand", Model.BrandId, false)' />
+                </div>
+            }
+            @if (await Access.CanAsync("Lookup.ProductCategory", "View"))
+            {
+                <div style="flex:1 1 190px;min-width:160px;max-width:300px">
+                    <partial name="_ReferenceField" model='new ReferenceField("categoryId", "Category", "ProductCategory", Model.CategoryId, false)' />
+                </div>
+            }
+            @if (await Access.CanAsync("Purchase", "View"))
+            {
+                <div style="flex:1 1 190px;min-width:160px;max-width:300px">
+                    <partial name="_ReferenceField" model='new ReferenceField("supplierId", "Supplier", "PurchaseSupplier", Model.SupplierId, false)' />
+                </div>
+            }
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+                <button type="submit" class="button primary">@UiText.Get("Search")</button>
+                <a class="button secondary" asp-action="Index">@UiText.Pick("All Items", "جميع الأصناف")</a>
+                @if (await Access.CanAsync("Reports", "Print"))
+                {
+                    <button type="submit" class="button secondary" name="pdf" value="true" formtarget="_blank">@UiText.Pick("Print / PDF", "طباعة / PDF")</button>
+                }
+            </div>
+        </div>
+    </form>
+    <p class="muted">@UiText.Pick("Total items", "إجمالي الأصناف"): @Model.TotalCount</p>
+    <div class="table-scroll">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>@UiText.Pick("S.No.", "م")</th>
+                    <th>@UiText.Pick("Brand Name", "اسم العلامة التجارية")</th>
+                    <th>@UiText.Pick("Part No.", "رقم القطعة")</th>
+                    <th style="text-align:right">@UiText.Pick("Sale Price (KD)", "سعر البيع (د.ك)")</th>
+                    <th style="text-align:right">@UiText.Pick("Cost Price (KD)", "سعر التكلفة (د.ك)")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@(++serial)</td>
+                        <td>@row.BrandName</td>
+                        <td dir="auto">@row.PartNumber</td>
+                        <td style="text-align:right" dir="ltr">@row.SellingPrice.ToString("N3")</td>
+                        <td style="text-align:right" dir="ltr">@row.CostPrice.ToString("N3")</td>
+                    </tr>
+                }
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr><td colspan="5">@UiText.Get("No records found.")</td></tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr style="background:#D9D9D9;color:#1F2937;font-weight:700">
+                    <td colspan="3">@UiText.Pick("FILTERED TOTAL", "إجمالي النتائج")</td>
+                    <td style="text-align:right" dir="ltr">@Model.TotalSalePrice.ToString("N3")</td>
+                    <td style="text-align:right" dir="ltr">@Model.TotalCostPrice.ToString("N3")</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+    <div class="pager">
+        @if (Model.Page > 1)
+        {
+            <a class="button secondary" asp-action="Index" asp-route-brandId="@Model.BrandId" asp-route-categoryId="@Model.CategoryId" asp-route-supplierId="@Model.SupplierId" asp-route-page="@(Model.Page - 1)">@UiText.Get("Previous")</a>
+        }
+        <span>@UiText.Get("Page") @Model.Page</span>
+        @if (Model.HasNext)
+        {
+            <a class="button secondary" asp-action="Index" asp-route-brandId="@Model.BrandId" asp-route-categoryId="@Model.CategoryId" asp-route-supplierId="@Model.SupplierId" asp-route-page="@(Model.Page + 1)">@UiText.Get("Next")</a>
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const form = document.getElementById("item-printing-filters");
+            if (!form) return;
+            let submitted = false;
+            const refresh = () => {
+                if (submitted) return;
+                submitted = true;
+                form.requestSubmit();
+            };
+            for (const filter of form.querySelectorAll("select[data-search-select]")) {
+                filter.addEventListener("change", () => {
+                    if (!filter.classList.contains("select2-hidden-accessible")) refresh();
+                });
+                if (window.jQuery) {
+                    window.jQuery(filter).on("select2:select", refresh);
+                    window.jQuery(filter).on("select2:clear", () => setTimeout(refresh, 0));
+                }
+            }
+        });
+    </script>
+}

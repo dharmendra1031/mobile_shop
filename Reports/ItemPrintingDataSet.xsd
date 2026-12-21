@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="ItemPrintingDataSet">
+  <xs:element name="ItemPrintingDataSet" msdata:IsDataSet="true">
+    <xs:complexType>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="ItemPrintingRows">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="SerialNo" type="xs:int"/>
+              <xs:element name="BrandName" type="xs:string"/>
+              <xs:element name="PartNumber" type="xs:string"/>
+              <xs:element name="SellingPrice" type="xs:decimal"/>
+              <xs:element name="CostPrice" type="xs:decimal"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

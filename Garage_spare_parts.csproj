@@ -19,6 +19,8 @@
     <EmbeddedResource Include="Reports/BarcodeLabelDataSet.xsd" />
     <EmbeddedResource Include="Reports/FinancialSummary.rdlc" />
     <EmbeddedResource Include="Reports/SupplierStatement.rdlc" />
+    <EmbeddedResource Include="Reports/ItemPrinting.rdlc" />
+    <EmbeddedResource Include="Reports/ItemPrintingDataSet.xsd" />
     <EmbeddedResource Include="Reports/PurchaseDocument.rdlc" />
     <EmbeddedResource Include="Reports/StockBalance.rdlc" />
     <EmbeddedResource Include="Reports/JobDocument.rdlc" />

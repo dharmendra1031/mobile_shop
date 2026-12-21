@@ -1,0 +1,42 @@
+name: Item Printing checks
+on:
+  push:
+    branches: [development]
+    paths:
+      - '.github/workflows/item-printing-checks.yml'
+      - 'Controllers/ItemPrintingController.cs'
+      - 'Data/ItemPrintingPdf.cs'
+      - 'Data/PermissionFilter.cs'
+      - 'Models/ItemPrintingModels.cs'
+      - 'Views/ItemPrinting/**'
+      - 'Views/Shared/_Sidebar.cshtml'
+      - 'Reports/ItemPrinting*'
+      - 'Garage_spare_parts.csproj'
+      - 'Tools/Test-ItemPrintingReport.ps1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  item-printing:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Release MVC including Razor
+        run: dotnet build Garage_spare_parts.csproj -c Release
+      - name: Render item list RDLC in English and Arabic
+        shell: pwsh
+        run: |
+          $env:TEMP = $env:RUNNER_TEMP
+          $env:TMP = $env:RUNNER_TEMP
+          ./Tools/Test-ItemPrintingReport.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: item-printing-synthetic-pdf
+          path: ${{ runner.temp }}/ItemPrintingRender_*/*.pdf
+          if-no-files-found: error
