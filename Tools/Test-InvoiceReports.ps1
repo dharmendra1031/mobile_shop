@@ -21,6 +21,14 @@ var templates=typeof(SalesInvoicePdf).Assembly.GetManifestResourceNames()
     .Where(x=>x.EndsWith(".rdlc") && x.Contains(".Reports.Invoice")).ToArray();
 if(templates.Length!=1 || !templates[0].EndsWith(".InvoiceA4.rdlc"))
     throw new Exception("Only the approved A4 invoice RDLC may be embedded.");
+using var layout=typeof(SalesInvoicePdf).Assembly.GetManifestResourceStream(templates[0])!;
+var report=System.Xml.Linq.XDocument.Load(layout);
+var ns=report.Root!.Name.Namespace;
+var items=report.Descendants(ns+"Tablix").Single(x=>x.Attribute("Name")?.Value=="Items");
+if(items.Descendants(ns+"TablixColumn").Count()!=7 ||
+   !items.Descendants(ns+"Value").Any(x=>x.Value.Contains("Part No.")) ||
+   !items.Descendants(ns+"Value").Any(x=>x.Value.Contains("Fields!Description.Value")))
+    throw new Exception("Reference Part No./Description columns missing.");
 CompanyLogoFiles.Configure(output);
 using var logo = new SkiaSharp.SKBitmap(84, 42);
 logo.Erase(SkiaSharp.SKColors.Teal);
@@ -39,7 +47,7 @@ foreach(var language in new[]{"en-KW","ar-KW"})
             CustomerMobile="12345678",Terminal="TEST",Cashier="Test",PostedUtc=new DateTime(2026,12,6,12,0,0,DateTimeKind.Utc),
             Total=9.450m,Paid=paid,ReturnNumber=returnedAmount>0?"RETURN-ONLY":null,Returned=returned,ReturnedAmount=returnedAmount };
         var lines = new List<SaleLineRow>{new(){ProductCode="P001",ProductName=language=="ar-KW"?"قطعة غيار — وصف عربي طويل للاختبار":"Spare part — long test description",
-            EnglishName="55D23L",ArabicName="55D23L بطارية",BrandEnglish="AcDelco",BrandArabic="ايه سي ديلكو",UnitCode="PCS",Quantity=2m,Rate=5m,Discount=1m,TaxRate=5m,NetAmount=9m,TaxAmount=.450m}};
+            EnglishName="55D23L",ArabicName="55D23L بطارية",BrandEnglish="AcDelco",BrandArabic="ايه سي ديلكو",ProductDescription="Battery 12V 55Ah",UnitCode="1",UnitName="PCS",Quantity=2m,Rate=5m,Discount=1m,TaxRate=5m,NetAmount=9m,TaxAmount=.450m}};
         var payments = new List<SalePaymentRow>();
         if(scenario=="paid" || returned || scenario=="partial")
         {
@@ -57,7 +65,7 @@ foreach(var language in new[]{"en-KW","ar-KW"})
             invoice.Due!=(scenario=="credit"?9.450m:0m))
             throw new Exception("Sample data contract inconsistent.");
         branch.LogoPath = scenario == "credit" ? null : pathToLogo;
-        var bytes=SalesInvoicePdf.Render(model,branch,"Test",scenario=="credit"?new GeneralPreferences{CurrencyLabel="KWD",GroupDigits=false,ShowCustomerMobile=false,ShowArabicName=false,ShowVatDetails=false,InvoiceMessageEn="Thank you",InvoiceMessageAr="شكرا"}:null);
+        var bytes=SalesInvoicePdf.Render(model,branch,"Test",scenario=="credit"?new GeneralPreferences{CurrencyLabel="KWD",GroupDigits=false,ShowCustomerMobile=false,ShowArabicName=false,ShowVatDetails=false,InvoiceMessageEn="Thank you",InvoiceMessageAr="شكرا"}:null,"Kuwait","C001");
         if(bytes.Length<100 || System.Text.Encoding.ASCII.GetString(bytes,0,4)!="%PDF")
             throw new Exception("Invalid PDF signature.");
         using var document=PdfSharp.Pdf.IO.PdfReader.Open(new MemoryStream(bytes),PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import);
@@ -68,6 +76,22 @@ foreach(var language in new[]{"en-KW","ar-KW"})
         Console.WriteLine($"PASS fixed portrait PDF: {Path.GetFileName(path)} ({bytes.Length} bytes)");
         count++;
     }
+}
+foreach(var language in new[]{"en-KW","ar-KW"})
+{
+    CultureInfo.CurrentUICulture=CultureInfo.GetCultureInfo(language);
+    var lines=Enumerable.Range(1,32).Select(i=>new SaleLineRow {
+        ProductCode=$"S{i:000}",ProductName=$"PART-{i:000}",EnglishName=$"PART-{i:000}",ArabicName=$"PART-{i:000}",
+        BrandEnglish="Sample brand",BrandArabic="علامة تجريبية",ProductDescription="Battery test description with a long part specification — بطارية تجريبية",
+        UnitCode="1",UnitName="PCS",Quantity=1m,Rate=1m,NetAmount=1m
+    }).ToArray();
+    var sample=new SaleInvoiceRow{Id=2,Number="SAMPLE-MULTIPAGE",PostedUtc=new DateTime(2026,12,21,0,0,0,DateTimeKind.Utc),Total=32m,Paid=32m};
+    var pdf=SalesInvoicePdf.Render(new SaleDetail(sample,lines,Array.Empty<SalePaymentRow>()),branch,"Test");
+    using var multipage=PdfSharp.Pdf.IO.PdfReader.Open(new MemoryStream(pdf),PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import);
+    if(multipage.PageCount<2 || multipage.Pages.Cast<PdfSharp.Pdf.PdfPage>().Any(p=>Math.Abs(p.Width.Millimeter-210)>0.5 || Math.Abs(p.Height.Millimeter-297)>0.5))
+        throw new Exception("Long invoice must paginate on portrait A4.");
+    File.WriteAllBytes(Path.Combine(output,$"{language}-multipage-A4.pdf"),pdf);
+    Console.WriteLine($"PASS {language} multipage fixed A4 ({multipage.PageCount} pages)");
 }
 Console.WriteLine($"PASS {count}/8 fixed A4 PDF geometry, signature and data-contract cases. Visual layout, font and physical printing still require inspection.");
 '@ | Set-Content -Path (Join-Path $temp 'Program.cs') -Encoding UTF8

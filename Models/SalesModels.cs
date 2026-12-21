@@ -104,6 +104,8 @@ public class SaleLineRow
     }
     public string ProductCode { get; set; }="";
     public string ProductName { get; set; }="";
+    public string? ProductDescription { get; set; }
+    public string? UnitName { get; set; }
     public string? EnglishName { get; set; }
     public string? ArabicName { get; set; }
     public string? BrandEnglish { get; set; }

@@ -6,7 +6,7 @@ namespace Garage_spare_parts.Data;
 
 public static class SalesInvoicePdf
 {
-    public static byte[] Render(SaleDetail model,Branch branch,string printedBy,GeneralPreferences? preferences=null,string? customerAddress=null)
+    public static byte[] Render(SaleDetail model,Branch branch,string printedBy,GeneralPreferences? preferences=null,string? customerAddress=null,string? customerCode=null)
     {
         preferences??=new GeneralPreferences();
         var assembly=typeof(SalesInvoicePdf).Assembly;
@@ -22,13 +22,14 @@ public static class SalesInvoicePdf
         {
             var summary=line.BatterySummary();
             var suffix=summary.Length==0?"":"\n"+summary;
-            table.Rows.Add(line.ProductCode,(preferences.ShowArabicName?line.ProductName:line.EnglishName??line.ProductName)+suffix,
-                line.UnitCode,line.Quantity,line.Rate,line.Discount,line.TaxAmount,line.Total,
-                (line.EnglishName ?? line.ProductName)+suffix,line.ArabicName,
+            // Product descriptions are captured on posting; a historical invoice without one stays blank.
+            table.Rows.Add(line.ProductCode,(line.ProductDescription??"")+suffix,
+                line.UnitName??line.UnitCode,line.Quantity,line.Rate,line.Discount,line.TaxAmount,line.Total,
+                line.EnglishName ?? line.ProductName,line.ArabicName,
                 line.NetAmount,line.TaxRate,line.BrandEnglish,line.BrandArabic);
         }
         var header = data.Tables["InvoiceHeader"]!.NewRow();
-        header["Logo"] = (object?)CompanyLogoFiles.ReadPath(branch.LogoPath) ?? DBNull.Value;
+        header["Logo"] = DBNull.Value;
         var invoice=model.Invoice;
         header["BranchName"] = branch.Name;
         header["ArabicName"] = branch.ArabicName ?? "";
@@ -36,6 +37,9 @@ public static class SalesInvoicePdf
         header["Address"] = branch.Address ?? "";
         header["InvoiceNumber"] = invoice.Number;
         header["InvoiceDate"] = invoice.PostedUtc.AddHours(3);
+        header["PrintedOn"] = DateTime.UtcNow.AddHours(3);
+        header["CustomerCode"] = customerCode ?? "";
+        header["BranchCode"] = branch.Code;
         header["Customer"] = invoice.CustomerName ?? "Walk-in / نقدي";
         header["Mobile"] = preferences.ShowCustomerMobile ? invoice.CustomerMobile ?? "" : "";
         header["CustomerAddress"] = customerAddress ?? "";

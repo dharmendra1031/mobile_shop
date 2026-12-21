@@ -501,12 +501,13 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         var header = await db.Branches.AsNoTracking().Where(b => b.Id == branchId)
             .Select(b => new {
                 Branch = b,
-                Address = db.Customers.Where(c => c.Id == model.Invoice.CustomerId).Select(c => c.Address).FirstOrDefault()
+                Address = db.Customers.Where(c => c.Id == model.Invoice.CustomerId).Select(c => c.Address).FirstOrDefault(),
+                CustomerCode = db.Customers.Where(c => c.Id == model.Invoice.CustomerId).Select(c => c.Code).FirstOrDefault()
             }).SingleAsync(ct);
         var printedBy=User.Identity?.Name??"";
         byte[] pdf;
         var preferences=await db.GeneralPreferences.AsNoTracking().SingleOrDefaultAsync(x=>x.BranchId==BranchId,ct)??new GeneralPreferences();
-        try { pdf=SalesInvoicePdf.Render(model,header.Branch,printedBy,preferences,header.Address); }
+        try { pdf=SalesInvoicePdf.Render(model,header.Branch,printedBy,preferences,header.Address,header.CustomerCode); }
         catch(Exception e) when(e is not OperationCanceledException)
         {
             logger.LogError(e,"Invoice PDF preparation failed for invoice {InvoiceId}",id);
@@ -924,10 +925,11 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         if(invoice==null) return null;
         var lines=await db.Database.SqlQuery<SaleLineRow>($"""
             SELECT l.ProductCode,CASE WHEN {UiText.Arabic}=1 THEN COALESCE(NULLIF(l.ArabicName,N''),l.ProductName) ELSE l.ProductName END ProductName,
-            l.ProductName EnglishName,l.ArabicName,l.UnitCode,l.Quantity,l.Rate,l.Discount,l.TaxRate,l.NetAmount,l.TaxAmount,
+            l.ProductName EnglishName,l.ArabicName,l.UnitCode,l.ProductDescription,u.Name UnitName,l.Quantity,l.Rate,l.Discount,l.TaxRate,l.NetAmount,l.TaxAmount,
             b.Name BrandEnglish,b.ArabicName BrandArabic,l.ExtraBatteryUnits,l.BatterySerial,l.InstallationDate,l.WarrantyMonths,l.ExchangeCredit
             FROM dbo.SalesLines l
             LEFT JOIN dbo.Products p ON p.Id=l.ProductId
+            LEFT JOIN dbo.Lookups u ON u.Id=l.UnitId AND u.Kind=5
             LEFT JOIN dbo.Lookups b ON b.Id=p.BrandId
             WHERE l.InvoiceId={id}
             """).OrderBy(x=>x.ProductCode).ToListAsync(ct);
