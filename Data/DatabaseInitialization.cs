@@ -6,20 +6,15 @@ namespace Garage_spare_parts.Data;
 internal static class DatabaseInitialization
 {
     private const string ExistingDatabaseName = "DBGSP_AnwaarBabjee";
-    private const string FreshDatabaseName = "DBGSP_AnwaarBabjee_Fresh";
 
     private static SqlConnectionStringBuilder ConnectionSettings(AppDbContext db)
     {
         var settings = new SqlConnectionStringBuilder(db.Database.GetConnectionString() ?? throw new InvalidOperationException("Configure DefaultConnection."));
-        var databaseName = string.Equals(settings.InitialCatalog, ExistingDatabaseName, StringComparison.OrdinalIgnoreCase)
-            ? ExistingDatabaseName
-            : string.Equals(settings.InitialCatalog, FreshDatabaseName, StringComparison.OrdinalIgnoreCase)
-                ? FreshDatabaseName
-                : null;
-        if (databaseName is null || settings.DataSource.Contains("(localdb)", StringComparison.OrdinalIgnoreCase) ||
+        if (!string.Equals(settings.InitialCatalog, ExistingDatabaseName, StringComparison.OrdinalIgnoreCase) ||
+            settings.DataSource.Contains("(localdb)", StringComparison.OrdinalIgnoreCase) ||
             !string.IsNullOrWhiteSpace(settings.AttachDBFilename))
-            throw new InvalidOperationException($"Select {ExistingDatabaseName} or {FreshDatabaseName} on SQL Server.");
-        settings.InitialCatalog = databaseName;
+            throw new InvalidOperationException($"Select {ExistingDatabaseName} on SQL Server.");
+        settings.InitialCatalog = ExistingDatabaseName;
         return settings;
     }
 
@@ -29,7 +24,6 @@ internal static class DatabaseInitialization
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var settings = ConnectionSettings(db);
-        // This identifier comes only from the two allow-listed constants.
         var databaseName = settings.InitialCatalog;
         // Startup probes must not cache the expected missing-database login failure.
         // This setting is scoped to this DbContext, not ordinary application requests.
@@ -169,155 +163,6 @@ internal static class DatabaseInitialization
                     if (Convert.ToInt32(await command.ExecuteScalarAsync(ct)) != 1)
                         throw new InvalidOperationException("StockFoundation is recorded, but dbo.StockVouchers.OriginalId is not nullable INT. Review the stock schema before upgrading.");
                 }
-                var pendingObjects = new (string Migration, string[] Objects)[]
-                {
-                    ("20261206121500_PurchaseDocuments", ["PurchaseDocuments", "PurchaseLines", "SavePurchaseDocument"]),
-                    ("20261206123000_PurchaseReceipts", ["PurchaseReceipts", "PurchaseReceiptLines", "PostStockVoucherCore", "PostPurchaseReceipt"]),
-                    ("20261206124500_PurchaseBilling", ["PurchaseInvoices", "PurchaseInvoiceLines", "SupplierPayments", "PurchaseInvoiceAmounts", "PostPurchaseInvoice", "PostSupplierPayment"]),
-                    ("20261206130000_PurchaseCorrections", ["PurchaseReturns", "PostPurchaseReturn"]),
-                    ("20261206133000_ExpenseEntries", ["Expenses", "PostExpense"]),
-                    ("20261206163000_SalesInvoices", ["SalesInvoices", "SalesLines", "SalesPayments", "PostSalesInvoice"]),
-                    ("20261206164500_SalesCorrections", ["SalesReturns", "PostCustomerReceipt", "PostSalesReturn"]),
-                    ("20261207123000_JobCardIntake", ["JobCards", "SaveJobCard"]),
-                    ("20261207131000_JobCardEstimate", ["JobEstimateLines", "UpdateJobEstimate"]),
-                    ("20261207135000_JobInspection", ["JobInspections", "JobPhotos", "SaveJobInspection"]),
-                    ("20261208120000_SparePartsQuotations", ["SalesQuotations", "SalesQuotationLines", "SaveSalesQuotation"]),
-                    ("20261208190000_PartialSalesReturns", ["SalesReturnLines", "SalesReturnAllocation"]),
-                    ("20261208193000_JobPartsIssue", ["JobPartsIssues"]),
-                    ("20261209123000_PartialPurchaseReturns", ["PurchaseReturnLines"]),
-                    ("20261209133000_CashDayClosing", ["CashDays","CashClosures","CashDayTotals","PostCashDay"]),
-                    ("20261209143000_SupplierCreditControl", ["SupplierCreditExposure"]),
-                    ("20261209153000_InventoryCosting", ["SetStockCostBaseline"]),
-                    ("20261209163000_PartyAccountEntries", ["PartyAccountEntries","PostPartyAccountEntry"]),
-                    ("20261209173000_AdvanceAllocations", ["AdvanceAllocations","AdvanceInvoiceBalances","PostAdvanceAllocation"]),
-                    ("20261209213000_SalesDeliveries", ["SalesDeliveries","PostSalesDelivery"]),
-                    ("20261209223000_CashMovementReports", ["CustomerCashMovements","SupplierCashMovements"]),
-                    ("20261209233000_JobQualityChecks", ["JobQualityChecks","RecordJobQuality"]),
-                    ("20261209234000_WorkshopServiceRecords", ["MobileDispatches","JobDiagnosticRecords","UpdateMobileDispatch","RecordJobDiagnostic"]),
-                    ("20261210000000_TechnicianWorkSessions", ["TechnicianWorkSessions","RecordTechnicianWork","CloseTechnicianWorkOnJobTransition"]),
-                    ("20261210001000_ServicePackages", ["ServicePackages","ServicePackageLines","AddJobPackage"]),
-                    ("20261210002000_WorkshopWarranty", ["JobWarrantyTerms","JobWarrantyClaims","CaptureJobWarranty","ProtectClaimedWarrantyReturn","RecordWarrantyClaim"]),
-                    ("20261210003000_MultipleJobPartsMovements", ["JobPartReturns","JobPartMovements","PostJobPartMovement"]),
-                    ("20261210004000_WarrantyClaimCancellation", ["CK_JobWarrantyClaims_StatusRange"]),
-                    ("20261210005000_TechnicianAccounts", ["FK_Technicians_User"]),
-                    ("20261210006000_SpecializedServiceChecks", ["JobServiceChecks","RecordJobServiceCheck","DF_JobCards_RequireServiceChecks"]),
-                    ("20261210007000_ServiceBookings", ["ServiceBookings","RecordServiceBooking"]),
-                    ("20261210008000_TechnicianHourlyCost", ["CK_Technicians_HourlyCost","CK_TechnicianWorkSessions_HourlyCost"]),
-                    ("20261210009000_MaintenancePlans", ["MaintenancePlans","RecordMaintenancePlan"]),
-                    ("20261210010000_PartWarrantyCommission", ["CK_Products_WarrantyDays","CK_Technicians_CommissionBasis","PartWarrantyTerms","JobCommissionTerms","CapturePartWarranty","CaptureJobCommission"]),
-                    ("20261210011000_PartWarrantyReplacement", ["PartWarrantyClaims","RecordPartWarrantyClaim","ProtectWarrantyStockReversal","ProtectPartWarrantySalesReturn"]),
-                    ("20261210012000_CommissionPayments", ["CommissionApprovals","CommissionCandidates","RecordCommissionApproval","ProtectCommissionSalesReturn"]),
-                    ("20261210013000_BatteryCoreCustody", ["BatteryCores","RecordBatteryCore","BatteryCoreWarrantyReversal"]),
-                    ("20261210014000_FreeWarrantyService", ["FreeWarrantyJobs","ProtectFreeWarrantyEstimate","ProtectFreeWarrantyInvoice","DeliverFreeWarrantyJob"]),
-                    ("20261210015000_OptionalJobVehicle", ["CK_JobCards_VehicleFields"]),
-                    ("20261210016000_DeliveredPartReturns", ["DeliveredPartReturns","RecordDeliveredPartReturn","ProtectDeliveredPartHandover"]),
-                    ("20261210017000_WorkshopExpenseAttribution", ["WorkshopExpenseAttributions","RecordWorkshopExpenseAttribution"]),
-                    ("20261210018000_StructuredServiceChecks", ["CK_JobServiceChecks_Structured"]),
-                    ("20261210019000_NotificationQueue", ["NotificationChannels","NotificationConsents","NotificationQueue","NotificationEvents","NotificationRecipients","EnqueueNotifications","ClaimNotification","FinishNotification"]),
-                    ("20261210020000_MobileChargeClassification", ["MobileServiceChargeTypes","JobMobileChargeTypes","CaptureMobileChargeType"]),
-                    ("20261210021000_SupplementalWorkshopJobs", ["JobSupplementLinks","ProtectSupplementSourceDelivery"]),
-                    ("20261210022000_JobIntakePlanning", ["JobRequestedServices","DF_ModuleSettings_ComplaintRequired","DF_ModuleSettings_CompletionTimeEnabled"]),
-                    ("20261210023000_NotificationDeliveryReceipts", ["CK_NotificationQueue_DeliveryStatus"]),
-                    ("20261212010000_RetailBatteryCore", ["RecordRetailBatteryCore"]),
-                    ("20261212014000_RolePermissionMatrix", ["PermissionModules","RolePermissionClaims","RolePermissionMatrixMigration","RolePermissions_LegacyMigration"])
-                };
-                command.CommandText = """
-                    SELECT name FROM sys.objects WHERE schema_id=SCHEMA_ID(N'dbo');
-                    """;
-                var installedObjects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                await using (var reader = await command.ExecuteReaderAsync(ct))
-                    while (await reader.ReadAsync(ct)) installedObjects.Add(reader.GetString(0));
-                foreach (var (migration, objects) in pendingObjects.Where(x => pending.Contains(x.Migration)))
-                {
-                    var conflict = objects.FirstOrDefault(installedObjects.Contains);
-                    if (conflict != null)
-                        throw new InvalidOperationException($"Pending {migration} conflicts with existing dbo.{conflict}. Review actual schema; do not edit migration history.");
-                }
-                if(pending.Contains("20261210010000_PartWarrantyCommission",StringComparer.Ordinal))
-                {
-                    command.CommandText="SELECT CASE WHEN COL_LENGTH(N'dbo.Products',N'WarrantyDays') IS NOT NULL OR COL_LENGTH(N'dbo.Technicians',N'CommissionBasis') IS NOT NULL THEN 1 ELSE 0 END;";
-                    if(Convert.ToInt32(await command.ExecuteScalarAsync(ct))!=0)throw new InvalidOperationException("PartWarrantyCommission pending but new columns exist. Review schema.");
-                }
-                if(pending.Contains("20261210008000_TechnicianHourlyCost",StringComparer.Ordinal))
-                {
-                    command.CommandText="SELECT CASE WHEN COL_LENGTH(N'dbo.Technicians',N'HourlyCost') IS NOT NULL OR COL_LENGTH(N'dbo.TechnicianWorkSessions',N'HourlyCost') IS NOT NULL THEN 1 ELSE 0 END;";
-                    if(Convert.ToInt32(await command.ExecuteScalarAsync(ct))!=0)throw new InvalidOperationException("TechnicianHourlyCost pending but cost columns exist. Review schema.");
-                }
-                if(pending.Contains("20261210006000_SpecializedServiceChecks",StringComparer.Ordinal))
-                {
-                    command.CommandText="SELECT COL_LENGTH(N'dbo.JobCards',N'RequireServiceChecks');";
-                    if(await command.ExecuteScalarAsync(ct) is short or int)throw new InvalidOperationException("SpecializedServiceChecks pending but RequireServiceChecks exists. Review schema.");
-                }
-                if(pending.Contains("20261210005000_TechnicianAccounts",StringComparer.Ordinal))
-                {
-                    command.CommandText="SELECT COL_LENGTH(N'dbo.Technicians',N'UserId');";
-                    if(await command.ExecuteScalarAsync(ct) is short or int)
-                        throw new InvalidOperationException("TechnicianAccounts pending but UserId exists. Review schema.");
-                }
-                if (pending.Contains("20261209235000_WorkshopBilling", StringComparer.Ordinal))
-                {
-                    command.CommandText="SELECT CASE WHEN COL_LENGTH(N'dbo.SalesInvoices',N'JobCardId') IS NOT NULL OR COL_LENGTH(N'dbo.SalesLines',N'Id') IS NOT NULL OR COL_LENGTH(N'dbo.SalesReturnLines',N'LineId') IS NOT NULL THEN 1 ELSE 0 END;";
-                    if(Convert.ToInt32(await command.ExecuteScalarAsync(ct))!=0) throw new InvalidOperationException("WorkshopBilling pending but shared invoice columns exist. Review schema.");
-                }
-                if (pending.Contains("20261209203000_OpeningSettlements", StringComparer.Ordinal))
-                {
-                    command.CommandText="SELECT COL_LENGTH(N'dbo.PartyAccountEntries',N'OpeningId');";
-                    if(await command.ExecuteScalarAsync(ct) is short or int) throw new InvalidOperationException("OpeningSettlements pending but OpeningId exists. Review schema.");
-                }
-                if (pending.Contains("20261209183000_OperationalPrintSettings", StringComparer.Ordinal))
-                {
-                    command.CommandText="SELECT CASE WHEN COL_LENGTH(N'dbo.GeneralPreferences',N'CurrencyLabel') IS NOT NULL OR COL_LENGTH(N'dbo.PosTerminals',N'A4ProfileId') IS NOT NULL OR COL_LENGTH(N'dbo.PrintProfiles',N'DeviceName') IS NOT NULL THEN 1 ELSE 0 END;";
-                    if(Convert.ToInt32(await command.ExecuteScalarAsync(ct))!=0) throw new InvalidOperationException("OperationalPrintSettings pending but configuration columns exist. Review schema.");
-                }
-                if (pending.Contains("20261209153000_InventoryCosting", StringComparer.Ordinal))
-                {
-                    command.CommandText="SELECT CASE WHEN COL_LENGTH(N'dbo.StockBalances',N'CostValue') IS NOT NULL OR COL_LENGTH(N'dbo.StockMovements',N'CostAmount') IS NOT NULL THEN 1 ELSE 0 END;";
-                    if(Convert.ToInt32(await command.ExecuteScalarAsync(ct))!=0) throw new InvalidOperationException("InventoryCosting pending, but cost columns already exist. Review schema.");
-                }
-                if (pending.Contains("20261209143000_SupplierCreditControl", StringComparer.Ordinal))
-                {
-                    command.CommandText="SELECT COL_LENGTH(N'dbo.Suppliers',N'CreditDays');";
-                    if(await command.ExecuteScalarAsync(ct) is short or int) throw new InvalidOperationException("SupplierCreditControl pending, but credit days already exists. Review schema.");
-                }
-                if (pending.Contains("20261209113000_QuotationRevisionDiscount", StringComparer.Ordinal))
-                {
-                    command.CommandText = "SELECT COL_LENGTH(N'dbo.SalesQuotations',N'RevisionOfId');";
-                    if(await command.ExecuteScalarAsync(ct) is short or int)
-                        throw new InvalidOperationException("QuotationRevisionDiscount pending, but revision column exists. Review actual schema.");
-                }
-                if (pending.Contains("20261208183000_SalesCustomerRequirements", StringComparer.Ordinal))
-                {
-                    command.CommandText = "SELECT CASE WHEN COL_LENGTH(N'dbo.GeneralPreferences', N'RequireCustomer') IS NOT NULL OR COL_LENGTH(N'dbo.GeneralPreferences', N'RequireCustomerMobile') IS NOT NULL THEN 1 ELSE 0 END;";
-                    if (Convert.ToInt32(await command.ExecuteScalarAsync(ct)) != 0)
-                        throw new InvalidOperationException("SalesCustomerRequirements pending, but its columns already exist. Review actual schema.");
-                }
-                if (pending.Contains("20261208133000_QuotationRemainingFixes", StringComparer.Ordinal))
-                {
-                    command.CommandText = "SELECT CASE WHEN COL_LENGTH(N'dbo.GeneralPreferences', N'QuotationValidityDays') IS NOT NULL OR COL_LENGTH(N'dbo.SalesQuotations', N'CustomerApproved') IS NOT NULL THEN 1 ELSE 0 END;";
-                    if (Convert.ToInt32(await command.ExecuteScalarAsync(ct)) != 0)
-                        throw new InvalidOperationException("QuotationRemainingFixes is pending, but new columns already exist. Review actual schema.");
-                }
-                if (pending.Contains("20261208124500_QuotationConversion", StringComparer.Ordinal))
-                {
-                    command.CommandText = "SELECT COL_LENGTH(N'dbo.SalesQuotations', N'InvoiceId');";
-                    if (await command.ExecuteScalarAsync(ct) is short or int)
-                        throw new InvalidOperationException("QuotationConversion is pending, but dbo.SalesQuotations.InvoiceId already exists. Review actual schema.");
-                }
-                if (pending.Contains("20261206130000_PurchaseCorrections", StringComparer.Ordinal))
-                {
-                    command.CommandText = "SELECT COL_LENGTH(N'dbo.SupplierPayments', N'OriginalId');";
-                    if (await command.ExecuteScalarAsync(ct) is short or int)
-                        throw new InvalidOperationException("PurchaseCorrections is pending, but dbo.SupplierPayments.OriginalId already exists. Review actual schema.");
-                }
-                if (pending.Contains("20261206164500_SalesCorrections", StringComparer.Ordinal))
-                {
-                    command.CommandText = """
-                        SELECT TOP (1) name FROM sys.columns WHERE object_id=OBJECT_ID(N'dbo.SalesPayments',N'U')
-                        AND name IN(N'ReceiptNumber',N'RequestToken',N'Reference',N'OriginalId',N'ReturnId');
-                        """;
-                    if (await command.ExecuteScalarAsync(ct) is string column)
-                        throw new InvalidOperationException("Pending SalesCorrections conflicts with SalesPayments." + column + ". Review actual schema.");
-                }
                 if (applied.Contains("20261206062409_FeatureSettings", StringComparer.Ordinal))
                 {
                     command.CommandText = """
@@ -338,6 +183,86 @@ internal static class DatabaseInitialization
                 {
                     Console.WriteLine($"{databaseName} is already up to date.");
                     return;
+                }
+
+                // Check only pending objects and Table.Column pairs before applying DDL.
+                var conflicts = new (string Migration, string[] Names)[]
+                {
+                    ("20261206121500_PurchaseDocuments", ["PurchaseDocuments", "PurchaseLines", "SavePurchaseDocument"]),
+                    ("20261206123000_PurchaseReceipts", ["PurchaseReceipts", "PurchaseReceiptLines", "PostStockVoucherCore", "PostPurchaseReceipt"]),
+                    ("20261206124500_PurchaseBilling", ["PurchaseInvoices", "PurchaseInvoiceLines", "SupplierPayments", "PurchaseInvoiceAmounts", "PostPurchaseInvoice", "PostSupplierPayment"]),
+                    ("20261206130000_PurchaseCorrections", ["PurchaseReturns", "PostPurchaseReturn", "SupplierPayments.OriginalId"]),
+                    ("20261206133000_ExpenseEntries", ["Expenses", "PostExpense"]),
+                    ("20261206163000_SalesInvoices", ["SalesInvoices", "SalesLines", "SalesPayments", "PostSalesInvoice"]),
+                    ("20261206164500_SalesCorrections", ["SalesReturns", "PostCustomerReceipt", "PostSalesReturn", "SalesPayments.ReceiptNumber", "SalesPayments.RequestToken", "SalesPayments.OriginalId", "SalesPayments.ReturnId", "SalesPayments.Reference"]),
+                    ("20261207123000_JobCardIntake", ["JobCards", "SaveJobCard"]),
+                    ("20261207131000_JobCardEstimate", ["JobEstimateLines", "UpdateJobEstimate"]),
+                    ("20261207135000_JobInspection", ["JobInspections", "JobPhotos", "SaveJobInspection"]),
+                    ("20261208120000_SparePartsQuotations", ["SalesQuotations", "SalesQuotationLines", "SaveSalesQuotation"]),
+                    ("20261208124500_QuotationConversion", ["SalesQuotations.InvoiceId"]),
+                    ("20261208133000_QuotationRemainingFixes", ["GeneralPreferences.QuotationValidityDays", "SalesQuotations.CustomerApproved"]),
+                    ("20261208183000_SalesCustomerRequirements", ["GeneralPreferences.RequireCustomer", "GeneralPreferences.RequireCustomerMobile"]),
+                    ("20261208190000_PartialSalesReturns", ["SalesReturnLines", "SalesReturnAllocation"]),
+                    ("20261208193000_JobPartsIssue", ["JobPartsIssues"]),
+                    ("20261209113000_QuotationRevisionDiscount", ["SalesQuotations.RevisionOfId"]),
+                    ("20261209123000_PartialPurchaseReturns", ["PurchaseReturnLines"]),
+                    ("20261209133000_CashDayClosing", ["CashDays", "CashClosures", "CashDayTotals", "PostCashDay"]),
+                    ("20261209143000_SupplierCreditControl", ["SupplierCreditExposure", "Suppliers.CreditDays"]),
+                    ("20261209153000_InventoryCosting", ["SetStockCostBaseline", "StockBalances.CostValue", "StockMovements.CostAmount"]),
+                    ("20261209163000_PartyAccountEntries", ["PartyAccountEntries", "PostPartyAccountEntry"]),
+                    ("20261209173000_AdvanceAllocations", ["AdvanceAllocations", "AdvanceInvoiceBalances", "PostAdvanceAllocation"]),
+                    ("20261209183000_OperationalPrintSettings", ["GeneralPreferences.CurrencyLabel", "PosTerminals.A4ProfileId", "PrintProfiles.DeviceName"]),
+                    ("20261209203000_OpeningSettlements", ["PartyAccountEntries.OpeningId"]),
+                    ("20261209213000_SalesDeliveries", ["SalesDeliveries", "PostSalesDelivery"]),
+                    ("20261209223000_CashMovementReports", ["CustomerCashMovements", "SupplierCashMovements"]),
+                    ("20261209233000_JobQualityChecks", ["JobQualityChecks", "RecordJobQuality"]),
+                    ("20261209234000_WorkshopServiceRecords", ["MobileDispatches", "JobDiagnosticRecords", "UpdateMobileDispatch", "RecordJobDiagnostic"]),
+                    ("20261209235000_WorkshopBilling", ["SalesInvoices.JobCardId", "SalesLines.Id", "SalesReturnLines.LineId"]),
+                    ("20261210000000_TechnicianWorkSessions", ["TechnicianWorkSessions", "RecordTechnicianWork", "CloseTechnicianWorkOnJobTransition"]),
+                    ("20261210001000_ServicePackages", ["ServicePackages", "ServicePackageLines", "AddJobPackage"]),
+                    ("20261210002000_WorkshopWarranty", ["JobWarrantyTerms", "JobWarrantyClaims", "CaptureJobWarranty", "ProtectClaimedWarrantyReturn", "RecordWarrantyClaim"]),
+                    ("20261210003000_MultipleJobPartsMovements", ["JobPartReturns", "JobPartMovements", "PostJobPartMovement"]),
+                    ("20261210004000_WarrantyClaimCancellation", ["CK_JobWarrantyClaims_StatusRange"]),
+                    ("20261210005000_TechnicianAccounts", ["FK_Technicians_User", "Technicians.UserId"]),
+                    ("20261210006000_SpecializedServiceChecks", ["JobServiceChecks", "RecordJobServiceCheck", "DF_JobCards_RequireServiceChecks", "JobCards.RequireServiceChecks"]),
+                    ("20261210007000_ServiceBookings", ["ServiceBookings", "RecordServiceBooking"]),
+                    ("20261210008000_TechnicianHourlyCost", ["CK_Technicians_HourlyCost", "CK_TechnicianWorkSessions_HourlyCost", "Technicians.HourlyCost", "TechnicianWorkSessions.HourlyCost"]),
+                    ("20261210009000_MaintenancePlans", ["MaintenancePlans", "RecordMaintenancePlan"]),
+                    ("20261210010000_PartWarrantyCommission", ["CK_Products_WarrantyDays", "CK_Technicians_CommissionBasis", "PartWarrantyTerms", "JobCommissionTerms", "CapturePartWarranty", "CaptureJobCommission", "Products.WarrantyDays", "Technicians.CommissionBasis"]),
+                    ("20261210011000_PartWarrantyReplacement", ["PartWarrantyClaims", "RecordPartWarrantyClaim", "ProtectWarrantyStockReversal", "ProtectPartWarrantySalesReturn"]),
+                    ("20261210012000_CommissionPayments", ["CommissionApprovals", "CommissionCandidates", "RecordCommissionApproval", "ProtectCommissionSalesReturn"]),
+                    ("20261210013000_BatteryCoreCustody", ["BatteryCores", "RecordBatteryCore", "BatteryCoreWarrantyReversal"]),
+                    ("20261210014000_FreeWarrantyService", ["FreeWarrantyJobs", "ProtectFreeWarrantyEstimate", "ProtectFreeWarrantyInvoice", "DeliverFreeWarrantyJob"]),
+                    ("20261210015000_OptionalJobVehicle", ["CK_JobCards_VehicleFields"]),
+                    ("20261210016000_DeliveredPartReturns", ["DeliveredPartReturns", "RecordDeliveredPartReturn", "ProtectDeliveredPartHandover"]),
+                    ("20261210017000_WorkshopExpenseAttribution", ["WorkshopExpenseAttributions", "RecordWorkshopExpenseAttribution"]),
+                    ("20261210018000_StructuredServiceChecks", ["CK_JobServiceChecks_Structured"]),
+                    ("20261210019000_NotificationQueue", ["NotificationChannels", "NotificationConsents", "NotificationQueue", "NotificationEvents", "NotificationRecipients", "EnqueueNotifications", "ClaimNotification", "FinishNotification"]),
+                    ("20261210020000_MobileChargeClassification", ["MobileServiceChargeTypes", "JobMobileChargeTypes", "CaptureMobileChargeType"]),
+                    ("20261210021000_SupplementalWorkshopJobs", ["JobSupplementLinks", "ProtectSupplementSourceDelivery"]),
+                    ("20261210022000_JobIntakePlanning", ["JobRequestedServices", "DF_ModuleSettings_ComplaintRequired", "DF_ModuleSettings_CompletionTimeEnabled"]),
+                    ("20261210023000_NotificationDeliveryReceipts", ["CK_NotificationQueue_DeliveryStatus"]),
+                    ("20261212010000_RetailBatteryCore", ["RecordRetailBatteryCore"]),
+                    ("20261212014000_RolePermissionMatrix", ["PermissionModules", "RolePermissionClaims", "RolePermissionMatrixMigration", "RolePermissions_LegacyMigration"])
+                };
+                var checks = conflicts.Where(x => pending.Contains(x.Migration))
+                    .SelectMany(x => x.Names.Select(name => new { x.Migration, Name = name }))
+                    .ToArray();
+                if (checks.Length > 0)
+                {
+                    command.CommandText = """
+                        SELECT TOP (1) Migration + N' conflicts with dbo.' + Name
+                        FROM OPENJSON(@checks) WITH (Migration nvarchar(150), Name nvarchar(257))
+                        WHERE (CHARINDEX('.', Name) = 0 AND OBJECT_ID(N'dbo.' + Name) IS NOT NULL)
+                           OR COL_LENGTH(N'dbo.' + PARSENAME(Name, 2), PARSENAME(Name, 1)) IS NOT NULL;
+                        """;
+                    var parameter = command.CreateParameter();
+                    parameter.ParameterName = "@checks";
+                    parameter.Value = System.Text.Json.JsonSerializer.Serialize(checks);
+                    command.Parameters.Add(parameter);
+                    if (await command.ExecuteScalarAsync(ct) is string conflict)
+                        throw new InvalidOperationException(conflict + ". Review schema before upgrading.");
+                    command.Parameters.Clear();
                 }
 
                 // Protect the existing database before changing it;
