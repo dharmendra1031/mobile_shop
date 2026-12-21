@@ -203,3 +203,18 @@ body:has(#sales-form.pos-simple-counter) .workspace{
  #sales-form.pos-simple-counter .pos-summary-details>div:not([hidden]){padding:.12rem .1rem;font-size:.74rem}
  #sales-form.pos-simple-counter .transaction-actions{padding:.3rem clamp(.45rem,1.5vw,1.5rem)}
 }
+
+/* Short laptop: let the summary use the full right side rather than losing
+   the height occupied by search. Customer and search sit together above cart. */
+@media(max-height:43rem) and (min-width:48rem){
+ #sales-form.pos-simple-counter .pos-with-catalog{
+    grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(17.75rem,1.35fr);
+    grid-template-areas:"meta meta meta" "customer scan checkout" "items items checkout";
+    grid-template-rows:auto auto minmax(0,1fr)
+ }
+ #sales-form.pos-simple-counter .pos-checkout{grid-area:checkout;align-self:start}
+ #sales-form.pos-simple-counter .pos-catalog-toolbar{flex-wrap:wrap}
+ #sales-form.pos-simple-counter .pos-catalog-toolbar input{flex:1 1 65%;min-inline-size:0}
+ #sales-form.pos-simple-counter #pos-open-product-search{flex:1 1 100%;min-block-size:26px}
+ #sales-form.pos-simple-counter .pos-customer-readout{grid-template-columns:minmax(0,1fr)}
+}
