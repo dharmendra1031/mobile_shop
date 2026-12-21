@@ -5,6 +5,12 @@ on:
     paths:
       - '.github/workflows/counter-pos-checks.yml'
       - 'Controllers/SalesController.cs'
+      - 'Controllers/OperationsController.cs'
+      - 'Data/MasterCodes.cs'
+      - 'Data/MasterDuplicateRules.cs'
+      - 'Data/DevelopmentSetup.cs'
+      - 'Views/Operations/Index.cshtml'
+      - 'Tools/Test-PosTerminalCodes.ps1'
       - 'Views/Sales/Create.cshtml'
       - 'Views/Sales/_SaleLine.cshtml'
       - 'wwwroot/js/sales.js'
@@ -34,6 +40,9 @@ jobs:
           node-version: '22'
       - name: Release including Razor
         run: dotnet build Garage_spare_parts.csproj -c Release
+      - name: Branch-wise POS code generation
+        shell: pwsh
+        run: ./Tools/Test-PosTerminalCodes.ps1
       - name: Barcode, payments and default warranty
         run: node Tools/Test-SalesBarcode.cjs
       - name: Payment regression

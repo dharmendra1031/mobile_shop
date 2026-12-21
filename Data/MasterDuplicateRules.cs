@@ -11,7 +11,7 @@ public static class MasterDuplicateRules
 
     public static async Task<bool> LockAsync(AppDbContext db,string scope,CancellationToken ct)
     {
-        if(scope is not ("Customers" or "Suppliers" or "Technicians" or "Branches" or "Lookups" or "GarageServices" or "ServicePackages"))throw new ArgumentException("Unknown master scope.");
+        if(scope is not ("Customers" or "Suppliers" or "Technicians" or "Branches" or "PosTerminals" or "Lookups" or "GarageServices" or "ServicePackages"))throw new ArgumentException("Unknown master scope.");
         if(db.Database.CurrentTransaction==null)throw new InvalidOperationException("Master validation requires a transaction.");
         var resource="GarageERP:Master:"+scope;
         var result=await db.Database.SqlQuery<int>($"""

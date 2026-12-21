@@ -71,11 +71,24 @@ public static class MasterCodes
     {
         BranchId=branchId,Kind=kind,Prefix=code+"-"+((int)kind+1).ToString("D2",CultureInfo.InvariantCulture)+"-",NextNumber=1,Digits=6
     };
+    public static string? NextPosCode(string branchCode,IEnumerable<string> existingCodes)
+    {
+        // Preserve existing terminal identities and reserve old numeric counter suffixes.
+        int last=0;
+        foreach(var code in existingCodes)
+        {
+            var suffix=code.Length==branchCode.Length+2 && code.StartsWith(branchCode,StringComparison.OrdinalIgnoreCase)
+                ? code[branchCode.Length..] : code.Length<=2 ? code : "";
+            if(int.TryParse(suffix,NumberStyles.None,CultureInfo.InvariantCulture,out var number) && number is >=1 and <=99)
+                last=Math.Max(last,number);
+        }
+        return last>=99 || branchCode.Length>22 ? null : branchCode+(last+1).ToString("D2",CultureInfo.InvariantCulture);
+    }
     public static void AddBranchDefaults(AppDbContext db,Branch branch)
     {
         db.GeneralPreferences.Add(new GeneralPreferences{BranchId=branch.Id});
         db.DocumentSeries.AddRange(Enum.GetValues<DocumentKind>().Select(kind=>NewSeries(branch.Id,branch.Code,kind)));
-        db.PosTerminals.Add(new PosTerminal{BranchId=branch.Id,Code="1",Name="POS 1"});
+        db.PosTerminals.Add(new PosTerminal{BranchId=branch.Id,Code=branch.Code+"01",Name="POS "+branch.Code+"01"});
 
     }
 }

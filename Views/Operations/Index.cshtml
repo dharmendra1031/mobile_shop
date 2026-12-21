@@ -161,7 +161,7 @@
             <div class="ops-list-heading"><h2>@(row.Id==0?UiText.Pick("Add Counter","إضافة جهاز"):UiText.Pick("Edit Counter","تعديل جهاز"))</h2></div>
             <form asp-action="Terminal" method="post" class="ops-record" data-enter-next data-master-keyboard>
             <input type="hidden" name="Id" value="@row.Id"><input type="hidden" name="RowVersion" value="@Version(row.RowVersion)">
-            <div class="ops-grid"><div class="field"><label>@UiText.Pick("Code", "الرمز")<input name="Code" value="@row.Code" pattern="[A-Z0-9\-]+" maxlength="24" required></label></div>
+            <div class="ops-grid"><div class="field"><label>@UiText.Pick("Code", "الرمز")<input name="Code" value="@row.Code" placeholder="@UiText.Pick("Automatic on save","تلقائي عند الحفظ")" readonly></label></div>
             <div class="field"><label>@UiText.Pick("Name", "الاسم")<input name="Name" value="@row.Name" maxlength="80" required></label></div></div><div class="ops-checks"><label class="check-field"><input type="checkbox" name="Active" value="true" checked="@row.Active"> @UiText.Pick("Active", "نشط")</label>
             <input type="hidden" name="Active" value="false"></div><div class="ops-actions"><button type="button" class="button secondary" data-ops-cancel>@UiText.Get("Cancel")</button><button class="button primary" type="submit">@UiText.Pick("Save","حفظ")</button></div>
         </form>

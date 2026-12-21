@@ -69,8 +69,11 @@ public class OperationsController(AppDbContext db, AccessControl access) : Contr
     [HttpPost]
     public async Task<IActionResult> Terminal(PosTerminal input, CancellationToken ct)
     {
+        ModelState.Remove(nameof(input.Code)); // The server owns terminal codes.
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);
+        if(!await MasterDuplicateRules.LockAsync(db,"PosTerminals",ct))
+            return Conflict(UiText.Pick("Counters are busy. Please retry.","أجهزة نقاط البيع مشغولة. حاول مرة أخرى."));
         var row = await db.PosTerminals.SingleOrDefaultAsync(x => x.BranchId == BranchId && x.Id == input.Id, ct);
         if (input.Id != 0)
         {
@@ -79,10 +82,13 @@ public class OperationsController(AppDbContext db, AccessControl access) : Contr
         }
         else
         {
-            row = new PosTerminal { BranchId = BranchId };
+            var branchCode=await db.Branches.AsNoTracking().Where(b=>b.Id==BranchId).Select(b=>b.Code).SingleAsync(ct);
+            var existingCodes=await db.PosTerminals.AsNoTracking().Where(t=>t.BranchId==BranchId).Select(t=>t.Code).ToListAsync(ct);
+            var code=MasterCodes.NextPosCode(branchCode,existingCodes);
+            if(code==null) return BadRequest(UiText.Pick("No further POS counter code is available for this branch.","لا يوجد رمز جديد متاح لنقطة البيع لهذا الفرع."));
+            row = new PosTerminal { BranchId = BranchId, Code=code };
             db.PosTerminals.Add(row);
         }
-        row!.Code = input.Code;
         row.Name = input.Name.Trim();
         var old=new {row.Active};
         row.Active = input.Active;

@@ -76,7 +76,7 @@ internal static class DevelopmentSetup
         foreach (var kind in Enum.GetValues<DocumentKind>().Except(kinds))
             db.DocumentSeries.Add(MasterCodes.NewSeries(branch.Id,branch.Code.All(char.IsAsciiDigit)&&branch.Code.Length<=10?branch.Code:branch.Id.ToString(System.Globalization.CultureInfo.InvariantCulture),kind));
         if (!await db.PosTerminals.AnyAsync(x => x.BranchId == branch.Id))
-            db.PosTerminals.Add(new PosTerminal { BranchId = branch.Id, Code = "1", Name = "Development POS" });
+            db.PosTerminals.Add(new PosTerminal { BranchId = branch.Id, Code = branch.Code+"01", Name = "Development POS" });
         var defaults = new (LookupKind Kind, string Code, string Name, string ArabicName)[]
         {
             (LookupKind.Unit, "PCS", "Piece", "قطعة"), (LookupKind.Unit, "SET", "Set", "طقم"),
