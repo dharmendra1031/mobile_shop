@@ -35,7 +35,7 @@
     data-price-error="@UiText.Pick("Selling price is not configured. Set it before selling this item.","سعر البيع غير محدد. حدده قبل بيع الصنف.")"
     data-price-not-set="@UiText.Pick("Price not set","السعر غير محدد")"
     data-price-floor="@UiText.Pick("Rate cannot be below the current selling price.","لا يمكن أن يقل السعر عن سعر البيع الحالي.")"
-    data-exchange-error="@UiText.Pick("Check the battery, old brand and exchange price.","تحقق من البطارية والعلامة القديمة وقيمة الاستبدال.")"
+    data-exchange-error="@UiText.Pick("Check the battery and exchange price.","تحقق من البطارية وقيمة الاستبدال.")"
     data-stock-error="@UiText.Pick("Insufficient stock balance.","رصيد المخزون غير كاف.")"
     data-available="@UiText.Pick("Available","المتاح")"
     data-out-of-stock="@UiText.Pick("Out of stock","نفد المخزون")"
@@ -211,9 +211,9 @@
             <fieldset class="form-grid" id="pos-exchange-fields" disabled="@(!input.OldBatteryReceived)" hidden="@(!input.OldBatteryReceived)">
                 <div class="field" id="pos-exchange-choice"><label for="pos-exchange-product">@UiText.Pick("New battery on this bill","البطارية الجديدة في هذه الفاتورة")</label><select id="pos-exchange-product" name="OldBatteryProductId" data-selected="@input.OldBatteryProductId"><option value="">@UiText.Get("Select")</option></select></div>
                 <div class="field">
-                    <label for="pos-exchange-brand">@UiText.Pick("Old battery brand","علامة البطارية القديمة")</label>
+                    <label for="pos-exchange-brand">@UiText.Pick("Old battery brand (optional)","علامة البطارية القديمة (اختياري)")</label>
                     <input id="pos-exchange-brand" name="OldBatteryBrandName" value="@input.OldBatteryBrandName" maxlength="80" autocomplete="off" dir="auto"
-                           placeholder="@UiText.Pick("Enter the old battery brand","أدخل العلامة التجارية للبطارية القديمة")">
+                           placeholder="@UiText.Pick("Old brand (optional)","العلامة التجارية القديمة (اختيارية)")">
 
                 </div>
                 <div class="field"><label for="pos-exchange-model">@UiText.Pick("Old battery name / model (optional)","اسم أو طراز البطارية القديمة (اختياري)")</label><input id="pos-exchange-model" name="OldBatteryModel" value="@input.OldBatteryModel" maxlength="80"></div>
@@ -275,24 +275,12 @@
         @if(Model.Settings.SplitPayment && Model.PaymentTypes.Count>=2){
             <button type="button" class="button secondary pos-split-choice" id="sale-split-choice" aria-pressed="false">@UiText.Pick("Split Payment","الدفع المجزأ")</button>
         }
-        @if(simpleCounter && (!Model.Settings.SplitPayment || Model.PaymentTypes.Count<2)){
-            <small class="muted pos-split-hint" role="note">
-                @if(!Model.Settings.SplitPayment){
-                    @UiText.Pick("Split payment is off.","الدفع المجزأ غير مفعل.")
-                    @if(await Access.CanAsync("Settings","Settings")){<a asp-controller="Settings" asp-action="Modules">@UiText.Pick("Module settings","إعدادات الوحدات")</a>}
-                }else{
-                    @UiText.Pick("Split payment needs two active payment methods.","يتطلب الدفع المجزأ طريقتي دفع نشطتين.")
-                    @if(await Access.CanAsync(PermissionCatalog.Lookup(LookupKind.PaymentType),"View")){<a asp-controller="Lookups" asp-action="Index" asp-route-kind="PaymentType">@UiText.Pick("Payment types","طرق الدفع")</a>}
-                }
-            </small>
-        }
         @if(Model.Settings.CreditSales && Model.Settings.Customer && Model.PaymentTypes.Count>0){
             <button type="button" class="button secondary pos-split-choice" id="sale-partial-choice" aria-pressed="false">@UiText.Pick("Partial payment","دفع جزئي")</button>
         }
     </div>
     @if(simpleCounter && Model.PaymentTypes.Any(x=>x.Code.Equals("CASH",StringComparison.OrdinalIgnoreCase)))
     {
-        <label class="check-field"><input type="checkbox" id="counter-default-cash" data-terminal="@input.TerminalId"> @UiText.Pick("Default to cash on this counter","النقد افتراضياً على هذا الجهاز")</label>
         <div class="field" id="counter-cash-field" hidden>
             <label for="counter-received">@UiText.Pick("Received (KD)","المستلم (د.ك)")</label>
             <input id="counter-received" type="number" min="0.001" step="0.001" dir="ltr" inputmode="decimal">

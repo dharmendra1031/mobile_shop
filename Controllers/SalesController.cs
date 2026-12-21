@@ -189,7 +189,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         {
             line.BatterySerial=line.BatterySerial?.Trim();
             foreach(var unit in line.ExtraUnits)unit.BatterySerial=unit.BatterySerial?.Trim();
-            if(line.ExtraUnits.All(u=>string.IsNullOrEmpty(u.BatterySerial) && (u.InstallationDate==null || u.InstallationDate==line.InstallationDate) && u.WarrantyMonths==null))
+            if(line.ExtraUnits.All(u=>string.IsNullOrEmpty(u.BatterySerial) && (u.InstallationDate==null || u.InstallationDate==line.InstallationDate) && (u.WarrantyMonths==null || u.WarrantyMonths==line.WarrantyMonths)))
                 line.ExtraUnits.Clear();
             if(line.ExtraUnits.Count>0 || !string.IsNullOrEmpty(line.BatterySerial))
             {
@@ -202,7 +202,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
                 }
             }
         }
-        input.OldBatteryBrandName=input.OldBatteryBrandName?.Trim();
+        input.OldBatteryBrandName=string.IsNullOrWhiteSpace(input.OldBatteryBrandName)?null:input.OldBatteryBrandName.Trim();
         var exchangeModel=input.OldBatteryModel?.Trim();
         if(input.OldBatteryReceived && input.OldBatteryCapacityAh is int ah)
         {
@@ -210,8 +210,8 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
             if(exchangeModel.Length>80)
                 ModelState.AddModelError("",UiText.Pick("Shorten the old battery model to fit the capacity.","اختصر طراز البطارية القديمة لإضافة السعة."));
         }
-        if(input.OldBatteryReceived && (input.OldBatteryProductId is not >0 || string.IsNullOrEmpty(input.OldBatteryBrandName) || input.OldBatteryBrandName.Length>80 || !input.Lines.Any(l=>l.ProductId==input.OldBatteryProductId && l.Quantity>=1)))
-            ModelState.AddModelError("",UiText.Pick("Select a battery line, enter the old battery brand (up to 80 characters), and check the exchange price.","حدد سطر البطارية، واكتب العلامة التجارية للبطارية القديمة (حتى ٨٠ حرفًا)، وتحقق من قيمة الاستبدال."));
+        if(input.OldBatteryReceived && (input.OldBatteryProductId is not >0 || input.OldBatteryBrandName?.Length>80 || !input.Lines.Any(l=>l.ProductId==input.OldBatteryProductId && l.Quantity>=1)))
+            ModelState.AddModelError("",UiText.Pick("Select a battery line and check the exchange price. Old battery brand is optional (up to 80 characters).","حدد سطر البطارية وتحقق من قيمة الاستبدال. العلامة التجارية للبطارية القديمة اختيارية (حتى ٨٠ حرفًا)."));
         if(input.CorrectsInvoiceId.HasValue)
         {
             if(!await access.CanAsync("Sales","Approve") || !await access.CanAsync("Sales","Reverse") || !await access.CanAsync("Sales","View")) return Forbid();

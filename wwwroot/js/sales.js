@@ -21,24 +21,9 @@
     let fullTender=null;
     const cashFields=tenders.map((_,i)=>document.getElementById("cash-received-"+i));
     const inlineCash=document.getElementById("counter-received");
-    const cashDefault=document.getElementById("counter-default-cash");
     const counterCash=cashFields.findIndex(Boolean);
     let editedCash=false;
-    if(inlineCash && cashDefault && counterCash>=0){
-        const key="pos.cash."+cashDefault.dataset.terminal;
-        cashDefault.checked=true;
-        try{cashDefault.checked=localStorage.getItem(key)!=="no";}catch{}
-        if(cashDefault.checked && tenders.every(t=>Number(t.value)===0))fullTender=counterCash;
-        cashDefault.addEventListener("change",()=>{
-            try{localStorage.setItem(key,cashDefault.checked?"yes":"no");}catch{}
-            if(cashDefault.checked && tenders.every(t=>Number(t.value)===0))fullTender=counterCash;
-            else if(!cashDefault.checked && fullTender===counterCash && !editedCash){
-                fullTender=null;clearCash();tenders[counterCash].value="0.000";
-            }
-            sync();
-        });
-        inlineCash.addEventListener("input",()=>{editedCash=true;});
-    }
+    if(inlineCash && counterCash>=0)inlineCash.addEventListener("input",()=>{editedCash=true;});
     function clearCash(){setCreditIntent();editedCash=false;cashFields.forEach(field=>{if(field)field.value="";});}
     function cashSummary(received,change){
         for(const [key,value] of [["received",received],["change",change]]){
@@ -116,7 +101,8 @@
                 if(field.tagName==="INPUT"){
                     const key=field.name.split(".").pop();
                     field.name=field.name.replace("].","].ExtraUnits["+(n-1)+"].");
-                    field.value=saved[n-1]?.[key]??(key==="InstallationDate" && !saved[n-1]?panel.dataset.today:"");
+                    field.value=saved[n-1]?.[key]??(!saved[n-1]?(key==="InstallationDate"?panel.dataset.today:key==="WarrantyMonths"?(first.querySelector('input[type="number"]').value||""):""):"");
+                    if(key==="WarrantyMonths" && !saved[n-1])field.dataset.inheritedWarranty="true";
                     label.textContent+=" #"+(n+1);
                 }
             }
@@ -211,7 +197,7 @@
         const brand=exchangeBrand?.value.trim()??"";
         let amount;
         try{amount=milli(exchangeRate.value);}catch{return {id,valid:false,amount:0n};}
-        return {id,valid:amount<=999999999999n&&brand.length>0&&brand.length<=80&&eligible.some(row=>product(row).value===id),amount};
+        return {id,valid:amount<=999999999999n&&brand.length<=80&&eligible.some(row=>product(row).value===id),amount};
     }
     function sync(){
         if(form.dataset.historyBound==="true")return;
@@ -506,13 +492,27 @@
             if(exchangeBrand)exchangeBrand.value="";
         }
         row.remove();
-        if(!lines.children.length){fullTender=cashDefault?.checked?counterCash:null;clearCash();tenders.forEach(t=>t.value="0.000");}
+        if(!lines.children.length){fullTender=null;clearCash();tenders.forEach(t=>t.value="0.000");}
         sync();
     });
     window.jQuery(form).on("change","select",sync);
     form.addEventListener("input",event=>{
         const panel=event?.target?.closest?.("[data-unit]");
-        if(panel)updateExpiry(panel);
+        if(panel){
+            if(event.target?.matches?.('input[name$=".WarrantyMonths"]')){
+                const battery=panel.closest?.("[data-battery-line]");
+                if(battery){
+                    const units=[...battery.querySelectorAll("[data-unit]")];
+                    if(units[0]===panel){
+                        for(const unit of units.slice(1)){
+                            const months=unit.querySelector('input[type="number"]');
+                            if(months?.dataset.inheritedWarranty==="true"){months.value=event.target.value;updateExpiry(unit);}
+                        }
+                    }else if(event.target.dataset)delete event.target.dataset.inheritedWarranty;
+                }
+            }
+            updateExpiry(panel);
+        }
         if(event?.target?.matches?.("[data-tender]")){fullTender=null;clearCash();}
         sync();
     });
@@ -563,7 +563,10 @@
             select.value=String(found.id);
             applyItem(row,found);
             const panel=row.querySelector("[data-battery-line]");
-            if(panel && !panel.hidden)panel.querySelector('input[type="date"]').value=panel.dataset.today;
+            if(panel && !panel.hidden){
+                panel.querySelector('input[type="date"]').value=panel.dataset.today;
+                panel.querySelector('input[type="number"]').value="12";
+            }
         }
         const cart=lines.closest?.(".pos-cart-scroll");
         if(cart && row===lines.lastElementChild)cart.scrollTop=cart.scrollHeight;

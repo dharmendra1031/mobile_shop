@@ -1,0 +1,63 @@
+name: Counter POS checks
+on:
+  push:
+    branches: [development]
+    paths:
+      - '.github/workflows/counter-pos-checks.yml'
+      - 'Controllers/SalesController.cs'
+      - 'Views/Sales/Create.cshtml'
+      - 'Views/Sales/_SaleLine.cshtml'
+      - 'wwwroot/js/sales.js'
+      - 'wwwroot/css/battery-counter.css'
+      - 'Migrations/20261221120000_OptionalExchangeBrand.cs'
+      - 'Tools/Test-SalesBarcode.cjs'
+      - 'Tools/Test-SalesPayments.cjs'
+      - 'Tools/Test-OptionalExchangeBrand.ps1'
+      - 'Tools/Test-CounterLayout.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  counter:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Release including Razor
+        run: dotnet build Garage_spare_parts.csproj -c Release
+      - name: Barcode, payments and default warranty
+        run: node Tools/Test-SalesBarcode.cjs
+      - name: Payment regression
+        run: node Tools/Test-SalesPayments.cjs
+      - name: Optional old brand migration contract
+        shell: pwsh
+        run: ./Tools/Test-OptionalExchangeBrand.ps1
+
+  responsive-layout:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser test driver (use installed Edge)
+        run: python -m pip install playwright
+      - name: Responsive Counter POS CSS fixture
+        run: python Tools/Test-CounterLayout.py
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: counter-responsive-fixture
+          path: ${{ runner.temp }}/counter-layout/*.png
+          if-no-files-found: error

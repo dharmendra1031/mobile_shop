@@ -5,8 +5,10 @@
 #sales-form.pos-simple-counter .pos-battery-line summary{font-weight:700;color:#302956;cursor:pointer}
 #sales-form.pos-simple-counter :is(.pos-exchange,.pos-battery-line) .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.55rem;min-inline-size:0;margin-block-start:.5rem}
 #sales-form.pos-simple-counter .pos-exchange fieldset[hidden]{display:none}
-#sales-form.pos-simple-counter .pos-exchange{padding:.75rem;border-color:#edc68b}
-#sales-form.pos-simple-counter .pos-exchange .check-field{display:flex;align-items:center;gap:.65rem;min-block-size:2.75rem;font-weight:700;cursor:pointer}
+#sales-form.pos-simple-counter .pos-exchange{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.3rem .7rem;padding:.35rem .65rem;border-color:#edc68b}
+#sales-form.pos-simple-counter .pos-exchange h2{margin:0;overflow-wrap:anywhere}
+#sales-form.pos-simple-counter .pos-exchange fieldset{grid-column:1/-1;min-inline-size:0;margin:0}
+#sales-form.pos-simple-counter .pos-exchange .check-field{display:flex;align-items:center;gap:.65rem;min-block-size:2.35rem;margin:0;font-weight:700;cursor:pointer}
 #pos-exchange-enabled{inline-size:1.4rem;block-size:1.4rem;accent-color:#135dac}
 #sales-form.pos-simple-counter :is(.pos-exchange,.pos-battery-line) output{display:block;font-weight:700;padding-block:.55rem;color:#103d69}
 @media(min-width:64.01rem) and (min-height:36rem){
@@ -37,4 +39,36 @@
 @media(min-width:64.01rem) and (min-height:36rem){
  #sales-form.pos-simple-counter .pos-checkout{position:static;max-block-size:none;overflow:visible}
  #sales-form.pos-simple-counter .pos-cart-scroll{max-block-size:clamp(8rem,30dvh,24rem)}
+}
+
+/* Compact search and explicit tender selection across viewport sizes. */
+#sales-form.pos-simple-counter .pos-catalog .pos-panel-heading{margin-block-end:.25rem;padding:.35rem .55rem}
+#sales-form.pos-simple-counter .pos-search-filters{margin-block-start:.3rem}
+#sales-form.pos-simple-counter .pos-payment-options{
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.4rem
+}
+#sales-form.pos-simple-counter .pos-payment-options .button{
+    min-inline-size:0;min-block-size:2.75rem;padding:.35rem .5rem;font-size:.94rem;
+    white-space:normal;overflow-wrap:anywhere;font-weight:700
+}
+@media(min-width:64.01rem) and (min-height:36rem){
+ #sales-form.pos-simple-counter .pos-with-catalog{
+    grid-template-areas:"meta meta" "customer scan" "items scan" "items checkout";
+    grid-template-rows:auto min-content min-content auto;align-items:start;gap:.45rem
+ }
+ #sales-form.pos-simple-counter .pos-items{align-self:start}
+}
+@media(max-width:64rem), (max-height:35.99rem){
+ #sales-form.pos-simple-counter .pos-with-catalog{overflow:visible}
+ #sales-form.pos-simple-counter .pos-checkout{max-block-size:none;position:static;overflow:visible}
+ #sales-form.pos-simple-counter .transaction-actions{position:static;flex-wrap:wrap;gap:.45rem}
+ #sales-form.pos-simple-counter .transaction-actions .button{flex:1 1 9rem;min-block-size:2.75rem}
+}
+@media(max-width:32rem){
+ #sales-form.pos-simple-counter :is(.pos-customer-readout,.pos-search-filters){grid-template-columns:minmax(0,1fr)}
+ #sales-form.pos-simple-counter .pos-exchange{grid-template-columns:minmax(0,1fr)}
+ #sales-form.pos-simple-counter .pos-catalog-toolbar{flex-wrap:wrap}
+ #sales-form.pos-simple-counter .pos-catalog-toolbar input{flex:1 1 65%;min-inline-size:0}
+ #sales-form.pos-simple-counter #pos-open-product-search{flex:1 1 100%}
+ #sales-form.pos-simple-counter .pos-payment-options{grid-template-columns:repeat(2,minmax(0,1fr))}
 }

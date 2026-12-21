@@ -6,9 +6,9 @@ async function run(source) {
         const error={hidden:true};
         const select={value:"",append(option){this.value=String(option.value);}};
         const masterRate={value:""}; const qty={value:"1"},rate={value:"0.000"},lineTotal={},discount={value:"0"},tax={selectedOptions:[{dataset:{rate:"0"}}]};
-        const batteryInput={},expiry={},warrantyLabel={hidden:true,querySelector:()=>({})};
-        const expiryField=key=>({"[data-expiry]":expiry,'input[type="date"]':{valueAsDate:null},
-            'input[type="number"]':{valueAsNumber:NaN}})[key];
+        const batteryInput={},expiry={},warrantyMonths={value:"",valueAsNumber:NaN,dataset:{}},installationDate={value:"",valueAsDate:null},warrantyLabel={hidden:true,querySelector:()=>({})};
+        const expiryField=key=>({"[data-expiry]":expiry,'input[type="date"]':installationDate,
+            'input[type="number"]':warrantyMonths})[key];
         const makeBatteryUnit=()=>({querySelector:expiryField,querySelectorAll:key=>key==="input"?[batteryInput]:[],cloneNode:makeBatteryUnit,remove(){}});
         const batteryUnit=makeBatteryUnit(),batteryUnits=[batteryUnit];
         const battery=counterSetup?{hidden:true,dataset:{},append(unit){batteryUnits.push(unit);},
@@ -49,7 +49,7 @@ async function run(source) {
             customer.value="";
             Object.assign(els,{"CustomerId":customer,"counter-contact":{dataset:{url:"/References/Search",add:"true",mobile:"true"}},
                 "pos-customer-mobile":input(),"pos-customer-name":input(),"counter-contact-status":{},"counter-customer-clear":input(),"counter-matches":{items:[],append(b){this.items.push(b);},replaceChildren(){this.items=[];}},
-                "counter-credit-choice":input(),"counter-received":input(),"counter-default-cash":input(),"counter-cash-field":{},
+                "counter-credit-choice":input(),"counter-received":input(),"counter-cash-field":{},
                 "sale-payment-options":{querySelectorAll:()=>[]}});
         }
         const fetch=url=>url.path==="/Sales/Catalog"
@@ -71,7 +71,7 @@ async function run(source) {
         const RequestUrl=function(path){this.path=path;this.searchParams=new Map();Object.defineProperty(this,"href",{get:()=>path+"?"+[...this.searchParams].map(([k,v])=>k+"="+v).join("&")});};
         new Function("document","window","fetch","location","URL","Option","AbortController","clearTimeout","setTimeout",source)(doc,window,fetch,{origin:"http://localhost"},RequestUrl,Option,class{constructor(){this.signal={}}abort(){}},()=>{},inline?fn=>fn():()=>{});
         const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve();};
-        return {cash:()=>handlers.click({target:{closest:k=>k==="[data-pay-method]"?{dataset:{payMethod:"0",cashMethod:"true"}}:null}}),scan,button,error,select,qty,battery,rate,discount,tax,els,focus,moves,form,customer,tender,requests,submit,flush,get catalogRequests(){return catalogRequests;},accountRequests,catalogQueries,accountLink, adjust:n=>lineHandlers.click({target:{closest:k=>k==="[data-qty-change]"?{dataset:{qtyChange:String(n)},closest:()=>row}:null}}), sync:()=>handlers.input(),credit:()=>handlers.click({target:{closest:key=>key==="[data-credit-choice]"?{}:null}}),
+        return {warrantyMonths,installationDate,cash:()=>handlers.click({target:{closest:k=>k==="[data-pay-method]"?{dataset:{payMethod:"0",cashMethod:"true"}}:null}}),scan,button,error,select,qty,battery,rate,discount,tax,els,focus,moves,form,customer,tender,requests,submit,flush,get catalogRequests(){return catalogRequests;},accountRequests,catalogQueries,accountLink, adjust:n=>lineHandlers.click({target:{closest:k=>k==="[data-qty-change]"?{dataset:{qtyChange:String(n)},closest:()=>row}:null}}), sync:()=>handlers.input(),credit:()=>handlers.click({target:{closest:key=>key==="[data-credit-choice]"?{}:null}}),
             key:(key,props={})=>{const e={key,prevented:false,preventDefault(){this.prevented=true;},stopPropagation(){},...props};handlers.keydown(e);return e.prevented;},
             enter:()=>scan.keydown({key:"Enter",preventDefault(){},repeat:false}),
             complete:(i,ok=true,available="99.000",rate="5.000",unit="PCS",wholePiece=false)=>requests[i].resolve({ok,status:ok?200:mode==="barcode"?404:500,json:async()=>({id:1,text:"Part",unit,wholePiece,rate,available})})};
@@ -87,22 +87,31 @@ async function run(source) {
             eq(s.requests.length,1);eq(s.els["sale-total"].value,"28.000");
             eq(s.els["counter-received"].value,"28.000");eq(s.submit.disabled,false);
         },
+        "Old battery exchange accepts blank brand and new battery defaults to editable 12 months":async()=>{
+            const s=setup(false,true,"",false,false,true,true);
+            s.scan.value="VARTA";s.enter();s.complete(0,true,"5.000","33.000");await s.flush();
+            eq(s.warrantyMonths.value,"12");
+            s.warrantyMonths.value="18";s.sync();eq(s.warrantyMonths.value,"18");
+            s.els["pos-exchange-enabled"].checked=true;
+            s.els["pos-exchange-brand"].value="";
+            s.els["pos-exchange-rate"].value="5.000";s.sync();s.cash();
+            eq(s.els["sale-total"].value,"28.000");eq(s.submit.disabled,false);
+        },
         "A second identical queued scan cannot hide the first failure":async()=>{
             const s=setup();s.scan.value="A";s.enter();s.scan.value="A";s.enter();
             s.complete(0,false);await s.flush();s.complete(1);await s.flush();
             eq(s.qty.value,"1");eq(s.submit.disabled,true);
         },
-        "A fresh counter defaults to full cash for a walk-in sale":async()=>{
+        "A fresh counter needs explicit cash selection for a walk-in sale":async()=>{
             const s=setup(false,true,"",false,false,true,true);
             s.customer.value="";s.scan.value="111";s.enter();s.complete(0);await s.flush();
-            eq(s.els["counter-default-cash"].checked,true);
-            eq(s.tender.value,"5.000");eq(s.submit.disabled,false);
+            eq(s.submit.disabled,true);
+            eq(Number(s.tender.value),0);
+            s.cash();eq(s.tender.value,"5.000");eq(s.submit.disabled,false);
             eq(s.els["counter-credit-choice"].value,"");
         },
         "Customer selection cannot silently create credit and a changed total cancels credit approval":async()=>{
             const s=setup(false,true,"",false,false,true,true);
-            const defaultCash=s.els["counter-default-cash"];
-            defaultCash.checked=false;defaultCash.change();
             s.customer.value="7";s.scan.value="111";s.enter();s.complete(0);await s.flush();
             eq(s.submit.disabled,true);
             s.credit();eq(s.els["counter-credit-choice"].value,"credit");eq(s.submit.disabled,false);
@@ -111,8 +120,7 @@ async function run(source) {
         "Short cash after adding an item cannot silently become partial credit":async()=>{
             const s=setup(false,true,"",false,false,true,true);
             s.customer.value="7";
-            const d=s.els["counter-default-cash"];d.checked=true;d.change();
-            s.scan.value="111";s.enter();s.complete(0);await s.flush();
+            s.scan.value="111";s.enter();s.complete(0);await s.flush();s.cash();
             const received=s.els["counter-received"];received.value="6";received.input();s.sync();
             eq(s.submit.disabled,false);eq(s.els["sale-change-value"].textContent,"1.000");
             s.qty.value="2";s.sync();eq(s.submit.disabled,true);eq(s.els["sale-due"].textContent,"4.000");
@@ -181,9 +189,9 @@ async function run(source) {
             name.value="Ahmed";name.input();s.requests[1].resolve({ok:true,json:async()=>[]});await s.flush();
             eq(s.els["counter-contact"].dataset.ready,"true");eq(s.customer.value,"");
         },
-        "Inline cash defaults to total and calculates change without allowing anonymous credit":async()=>{
-            const s=setup(false,true,"",false,false,true,true),defaultCash=s.els["counter-default-cash"];
-            defaultCash.checked=true;defaultCash.change();s.scan.value="111";s.enter();s.complete(0);await s.flush();
+        "Explicit cash fills total and calculates change without anonymous credit":async()=>{
+            const s=setup(false,true,"",false,false,true,true);
+            s.scan.value="111";s.enter();s.complete(0);await s.flush();s.cash();
             const received=s.els["counter-received"];
             eq(received.value,s.els["sale-total"].value);eq(s.submit.disabled,false);
             received.value="10";received.input();s.sync();eq(s.els["cash-received-0"].value,"10.000");
@@ -262,9 +270,8 @@ async function run(source) {
             s.tender.value="39.900";s.sync();
             eq(s.els["sale-subtotal"].textContent,"43.000");eq(s.els["sale-discount-total"].textContent,"0.000");
             eq(s.els["sale-exchange-total"].textContent,"5.000");eq(s.els["sale-vat"].textContent,"1.900");eq(s.els["sale-total"].value,"39.900");eq(s.submit.disabled,false);
-            for(const invalidName of ["   ","x".repeat(81)]){
-                s.els["pos-exchange-brand"].value=invalidName;s.sync();eq(s.submit.disabled,true);
-            }
+            s.els["pos-exchange-brand"].value="   ";s.sync();eq(s.submit.disabled,false);
+            s.els["pos-exchange-brand"].value="x".repeat(81);s.sync();eq(s.submit.disabled,true);
             s.els["pos-exchange-brand"].value=" شركة بطاريات جديدة ";s.sync();eq(s.submit.disabled,false);
 
 
