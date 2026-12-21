@@ -51,7 +51,7 @@ with sync_playwright() as p:
      assert hit,(state,i,item.evaluate("el=>{const r=el.getBoundingClientRect();const n=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {element:el.outerHTML,rect:r.toJSON(),cover:n?.outerHTML?.slice(0,250)}}"))
     if width>=768:
      after=page.evaluate("()=>['.pos-customer','.pos-catalog','.pos-checkout','.pos-exchange','.transaction-actions'].map(s=>document.querySelector(s).getBoundingClientRect().top)")
-     assert all(abs(x-y)<=1 for x,y in zip(initial,after)),(state,initial,after)
+     assert all(abs(x-y)<=1 for x,y in zip(initial,after)),(state,initial,after,page.evaluate("()=>({win:scrollY,scrolls:[...document.querySelectorAll('html,body,.app,.workspace,#main-content,#sales-form,.pos-with-catalog,.pos-items,.pos-cart-scroll')].map(x=>({node:x.className||x.id||x.tagName,top:x.scrollTop,height:x.clientHeight,full:x.scrollHeight,overflow:getComputedStyle(x).overflowY}))})"))
     if not rtl and exchange and count==1 and width==1366 and height==600:
      page.evaluate("document.querySelector('.pos-cart-scroll').scrollTop=0")
      page.screenshot(path=str(out/'counter_short_laptop.png'))

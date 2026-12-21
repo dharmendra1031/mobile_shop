@@ -176,3 +176,9 @@ body:has(#sales-form.pos-simple-counter) .workspace{
  #sales-form.pos-simple-counter,
  #sales-form.pos-simple-counter :is(.pos-with-catalog,.pos-items){overflow:clip}
 }
+
+@media(min-width:48rem){
+ html:has(#sales-form.pos-simple-counter){height:100%;overflow:hidden}
+ body:has(#sales-form.pos-simple-counter){height:100%;margin:0}
+ body:has(#sales-form.pos-simple-counter) .app{position:fixed;inset:0;height:100%;width:100%}
+}
