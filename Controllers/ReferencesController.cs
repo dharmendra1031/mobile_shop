@@ -36,11 +36,11 @@ public class ReferencesController(AppDbContext db, AccessControl access) : Contr
                 (p.AlternateNumber!=null && p.AlternateNumber.StartsWith(q)))
             orderby p.Code,p.Id
             select new {p.Id,p.Code,p.Barcode,Name=arabic && p.ArabicName!=null && p.ArabicName!=""?p.ArabicName:p.Name,
-                Unit=u.Code,Rate=purchase?p.PurchasePrice:p.SellingPrice})
+                Unit=u.Code,Rate=purchase?p.PurchasePrice:p.SellingPrice,p.SellingPrice})
             .Skip((page-1)*size).Take(size+1).ToListAsync(ct);
         var culture=System.Globalization.CultureInfo.InvariantCulture;
         return Json(new {hasMore=rows.Count>size,items=rows.Take(size).Select(x=>new {
-            x.Id,x.Code,x.Barcode,x.Name,x.Unit,rate=x.Rate.ToString("0.000",culture)})});
+            x.Id,x.Code,x.Barcode,x.Name,x.Unit,rate=x.Rate.ToString("0.000",culture),salePrice=x.SellingPrice.ToString("0.000",culture)})});
     }
 
     [HttpGet]

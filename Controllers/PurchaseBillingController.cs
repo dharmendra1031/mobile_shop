@@ -119,6 +119,11 @@ public class PurchaseBillingController(AppDbContext db,AccessControl access,Purc
         ViewData["InvoiceStore"]=await db.Branches.AsNoTracking().Where(b=>b.Id==selectedStore).Select(b=>b.Code+" — "+b.Name).SingleAsync(ct);
         var row=await Invoices(selectedStore).SingleOrDefaultAsync(x=>x.Id==id,ct);
         if(row==null) return NotFound();
+        ViewData["InvoicePaymentTerms"]=await db.Database.SqlQuery<string?>($"""
+            SELECT d.PaymentTerms AS [Value] FROM dbo.PurchaseInvoices i
+            JOIN dbo.PurchaseReceipts r ON r.Id=i.ReceiptId JOIN dbo.PurchaseDocuments d ON d.Id=r.OrderId
+            WHERE i.Id={id} AND i.BranchId={selectedStore}
+            """).SingleOrDefaultAsync(ct);
         var lines=await db.Database.SqlQuery<PurchaseInvoiceLine>($"""
             SELECT l.ProductCode,CASE WHEN {UiText.Arabic}=1 THEN COALESCE(NULLIF(l.ArabicName,N''),l.ProductName) ELSE l.ProductName END ProductName,
             l.UnitCode,r.Quantity,b.NetAmount,b.TaxAmount

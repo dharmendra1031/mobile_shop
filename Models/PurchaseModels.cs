@@ -80,7 +80,7 @@ public class PurchaseLineRow
 public record PurchaseList(PurchaseKind Kind, string Search, int? SupplierId, int? ProductId, int Page, bool HasNext, IReadOnlyList<PurchaseRow> Rows);
 public record PurchaseDetail(PurchaseRow Document, IReadOnlyList<PurchaseLineRow> Lines, bool CanEdit, bool CanApprove, bool CanConvert);
 
-public record PurchaseLineEditor(string Index, PurchaseLineInput Line, bool Vat);
+public record PurchaseLineEditor(string Index, PurchaseLineInput Line, bool Vat, bool Direct=false, IReadOnlyList<LookupItem>? Taxes=null);
 
 public class ReceiptInput
 {

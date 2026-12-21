@@ -119,13 +119,16 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
         ViewData["DirectSupplierCode"]=supplier?.Code;
         ViewData["DirectSupplierName"]=supplier==null?null:arabic && !string.IsNullOrEmpty(supplier.ArabicName)?supplier.ArabicName:supplier.Name;
         ViewData["DirectSupplierMobile"]=supplier?.Mobile;
+        if((await access.SettingsAsync())?.Vat==true)
+            ViewData["DirectPurchaseTaxes"]=await db.Lookups.AsNoTracking().Where(t=>t.Kind==LookupKind.Tax&&t.Active&&t.Rate!=null)
+                .OrderBy(t=>t.Code).ToListAsync(ct);
         if(supplier==null)input.SupplierId=0;
         return View("Edit",input);
     }
 
     [HttpGet]
     public Task<IActionResult> Direct(CancellationToken ct)=>DirectForm(new PurchaseInput {
-        Kind=PurchaseKind.Order,Token=Guid.NewGuid(),DocumentDate=DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3)),DirectStoreId=BranchId
+        Kind=PurchaseKind.Order,Token=Guid.NewGuid(),DocumentDate=DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3)),DirectStoreId=BranchId,PaymentTerms="Credit"
     },ct);
 
     [HttpPost,ValidateAntiForgeryToken]
@@ -136,6 +139,10 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
         var storeId=input.DirectStoreId??BranchId;
         if(!await access.CanUseBranchAsync(storeId))return Forbid();
         input.DirectStoreId=storeId; // explicit target; never change workspace/POS session
+        // Invoice type records the supplier's terms; it does not post or imply a payment.
+        input.PaymentTerms=string.IsNullOrWhiteSpace(input.PaymentTerms)?"Credit":input.PaymentTerms.Trim();
+        if(input.PaymentTerms is not ("Cash" or "Credit"))
+            ModelState.AddModelError(nameof(input.PaymentTerms),UiText.Pick("Select Cash or Credit.","اختر نقدي أو آجل."));
         ValidatePurchase(input,null);
         var today=DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3));
         var reference=input.SupplierReference?.Trim()??"";

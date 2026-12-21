@@ -1124,3 +1124,9 @@ main[data-list-paging="server"]:has(.list-pager) .pager:not(.list-pager){display
 #direct-lookup-dialog .stock-dialog-results table{min-inline-size:28rem}
 @media(max-width:1000px){.direct-purchase-header{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.direct-purchase-header{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Direct purchase totals use the same columns for the header and every editable row. */
+.direct-purchase-grid .transaction-item-row{grid-template-columns:2rem minmax(9rem,1.4fr) minmax(3rem,.5fr) minmax(9rem,1.6fr) minmax(3rem,.5fr) minmax(4rem,.7fr) minmax(5rem,.85fr) minmax(5rem,.8fr) minmax(5rem,.8fr) minmax(5rem,.85fr) minmax(5rem,.85fr) auto;min-inline-size:73rem}
+.direct-purchase-grid.has-item-tax .transaction-item-row{grid-template-columns:2rem minmax(9rem,1.4fr) minmax(3rem,.5fr) minmax(9rem,1.6fr) minmax(3rem,.5fr) minmax(4rem,.7fr) minmax(5rem,.85fr) minmax(5rem,.8fr) minmax(5rem,.8fr) minmax(6rem,.8fr) minmax(5rem,.85fr) minmax(5rem,.85fr) auto;min-inline-size:79rem}
+.direct-totals-footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.7rem 1.25rem;padding:.8rem;background:#eef3f8;border:1px solid var(--line);margin-block:.5rem}
+.direct-totals-footer strong{font-variant-numeric:tabular-nums}

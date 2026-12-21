@@ -1,0 +1,18 @@
+const assert=require("node:assert/strict"),totals=require("../wwwroot/js/direct-purchase-totals.js");
+const row=(qty,rate,sale,discount="0",tax="0")=>({id:1,qty,rate,sale,discount,tax});
+let x=totals([row("1","16.650","30"),row("1","16.650","30"),row("1","16.200","28"),row("1","22.500","45"),row("1","10.125","20")]);
+assert.equal(x.valid,true);assert.equal(x.total,"82.125");assert.equal(x.cost,"82.125");assert.equal(x.sale,"153.000");
+x=totals([row("50","0.335","0.400"),row("100","0.350","0.450")]);
+assert.equal(x.total,"51.750");assert.equal(x.sale,"65.000");
+x=totals([row("2","17.500","20","2","5")]);assert.equal(x.cost,"33.000");assert.equal(x.tax,"1.650");assert.equal(x.total,"34.650");assert.equal(x.sale,"40.000");
+x=totals([row("1","0.010","0","0","5")]);assert.equal(x.tax,"0.001");assert.equal(x.total,"0.011");assert.equal(x.sale,"0.000");
+x=totals([row("1.125","0.004","0.006")]);assert.equal(x.total,"0.005");assert.equal(x.sale,"0.007");
+assert.equal(totals([row("1","2","3","3")]).valid,false);
+assert.equal(totals([row("1","0","3")]).valid,false);
+assert.equal(totals([row("1","1","3","0","")]).valid,false);
+assert.equal(totals([row("1","1.0001","3")]).valid,false);
+assert.equal(totals([]).valid,false);
+assert.equal(totals([row("1","2","—")]).total,"2.000");
+assert.equal(totals([row("1","2","—")]).sale,"");
+assert.equal(totals([row("999999999","999999999","0")]).valid,false);
+console.log("PASS direct purchase totals: actual screenshot 82.125 KD, reference 51.750/65.000, discounts, VAT, rounding, missing sale price, overflow and invalid input");

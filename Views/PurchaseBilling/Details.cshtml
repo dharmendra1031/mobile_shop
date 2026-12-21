@@ -8,6 +8,7 @@
 @if(ViewData["InvoiceStore"] is string invoiceStore){<div><strong>@UiText.Pick("Store","المخزن")</strong><p>@invoiceStore</p></div>}
 <div><strong>@UiText.Get("Supplier")</strong><p>@r.SupplierName</p></div>
 <div><strong>@UiText.Pick("Supplier invoice number","رقم فاتورة المورد")</strong><p>@r.SupplierReference</p></div>
+@if(ViewData["InvoicePaymentTerms"] is string terms && terms is ("Credit" or "Cash")){<div><strong>@UiText.Pick("Invoice Type","نوع الفاتورة")</strong><p>@(terms=="Cash"?UiText.Pick("Cash","نقدي"):UiText.Pick("Credit","آجل"))</p></div>}
 <div><strong>@UiText.Get("Date")</strong><p>@r.InvoiceDate.ToString("dd-MM-yyyy")</p></div>
 @if(r.DueDate.HasValue){<div><strong>@UiText.Pick("Due date","تاريخ الاستحقاق")</strong><p>@r.DueDate.Value.ToString("dd-MM-yyyy")</p></div>}
 <div><strong>@UiText.Pick("Goods receipt","سند الاستلام")</strong><p>@if(crossStore){@r.ReceiptNumber}else{<a class="table-link record-number" asp-controller="Purchase" asp-action="ReceiptDetails" asp-route-id="@r.ReceiptId">@r.ReceiptNumber</a>}</p></div>

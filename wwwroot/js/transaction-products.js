@@ -31,6 +31,8 @@
    s.barcode=f.barcode.value;s.selected=String(item.id);s.dirty=false;
    f.barcode.setCustomValidity("");
    for(const [key,value] of [["code",item.code],["name",item.name],["unit",item.unit]])row.querySelector("[data-item-"+key+"]").textContent=value||"";
+   const salePrice=row.querySelector("[data-item-sale-price]");
+   if(salePrice)salePrice.textContent=item.salePrice??"—";
    if(!hydrate){f.rate.value=item.rate;if(!f.qty.value||Number(f.qty.value)<=0)f.qty.value="1";}
    f.id.dispatchEvent(new Event("change",{bubbles:true}));
    return true;

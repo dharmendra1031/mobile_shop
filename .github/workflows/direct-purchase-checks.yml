@@ -11,6 +11,9 @@ on:
       - 'Views/Purchase/**'
       - 'Views/PurchaseBilling/**'
       - 'wwwroot/js/direct-purchase-lookup.js'
+      - 'wwwroot/js/direct-purchase-totals.js'
+      - 'Controllers/ReferencesController.cs'
+      - 'Tools/Test-DirectPurchaseTotals.cjs'
       - 'wwwroot/js/transaction-products.js'
       - 'wwwroot/js/purchase.js'
       - 'Tools/Test-DirectPurchaseLookup.cjs'
@@ -36,5 +39,7 @@ jobs:
         run: dotnet build Garage_spare_parts.csproj -c Release
       - name: Store and supplier lookup contract
         run: node Tools/Test-DirectPurchaseLookup.cjs
+      - name: Exact automatic purchase totals
+        run: node Tools/Test-DirectPurchaseTotals.cjs
       - name: Purchase barcode regression
         run: node Tools/Test-PurchaseScan.cjs
