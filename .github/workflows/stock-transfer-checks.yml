@@ -1,0 +1,49 @@
+name: Stock transfer form and RDLC checks
+on:
+  push:
+    branches: [development]
+    paths:
+      - '.github/workflows/stock-transfer-checks.yml'
+      - 'Controllers/InventoryController*.cs'
+      - 'Models/StockTransferModels.cs'
+      - 'Views/Inventory/Transfer.cshtml'
+      - 'Views/Inventory/Create.cshtml'
+      - 'Data/StockTransferPdf.cs'
+      - 'Data/PermissionFilter.cs'
+      - 'Reports/StockTransfer*'
+      - 'wwwroot/js/stock-transfer.js'
+      - 'Tools/Test-StockTransfer*'
+      - 'Garage_spare_parts.csproj'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  transfer:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check preview cost arithmetic
+        run: node Tools/Test-StockTransferTotals.cjs
+      - name: Build and render actual transfer voucher report
+        shell: pwsh
+        run: |
+          $env:TEMP = Join-Path $env:RUNNER_TEMP 'stock-transfer-test'
+          $env:TMP = $env:TEMP
+          New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
+          & ./Tools/Test-StockTransferReports.ps1
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: synthetic-stock-transfer-vouchers
+          path: ${{ runner.temp }}/stock-transfer-test/**/*.pdf
+          if-no-files-found: error
+          retention-days: 7

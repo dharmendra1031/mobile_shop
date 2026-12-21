@@ -28,8 +28,9 @@
     }
     <div class="form-grid">
         <div class="field"><label asp-for="Kind">@UiText.Get("Type")</label><select asp-for="Kind">
-            @foreach(var kind in Enum.GetValues<StockKind>().Where(k=>k!=StockKind.Reversal)){<option value="@((int)kind)">@StockText.Name(kind)</option>}
+            @foreach(var kind in Enum.GetValues<StockKind>().Where(k=>k!=StockKind.Reversal && k!=StockKind.Transfer)){<option value="@((int)kind)">@StockText.Name(kind)</option>}
         </select></div>
+        <div class="field"><a class="button secondary" asp-action="Create" asp-route-kind="Transfer">@UiText.Pick("Stock transfer","تحويل مخزون")</a></div>
         <div id="stock-destination" hidden="@(Model.Kind!=StockKind.Transfer)"><partial name="_ReferenceField" model='new ReferenceField("DestinationId", "Branch", "StockBranch", Model.DestinationId, Model.Kind==StockKind.Transfer)' /></div>
         <div class="field wide stock-note"><label asp-for="Note">@UiText.Pick("Reason / notes","السبب / الملاحظات")</label><input asp-for="Note" required maxlength="250"></div>
     </div>
@@ -95,3 +96,4 @@
     <div class="pager"><button type="button" id="stock-search-prev" class="button secondary" disabled>@UiText.Pick("Previous","السابق")</button><span id="stock-search-page">1</span><button type="button" id="stock-search-next" class="button secondary" disabled>@UiText.Pick("Next","التالي")</button></div>
 </dialog>
 @section Scripts { <script src="~/js/stock.js" asp-append-version="true" defer></script> }
+

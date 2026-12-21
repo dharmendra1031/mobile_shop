@@ -1,0 +1,14 @@
+const assert=require("node:assert/strict");
+const {estimate,fmt}=require("../wwwroot/js/stock-transfer.js");
+let x=estimate("3","10","25.000");assert.equal(fmt(x.cost),"7.500");assert.equal(fmt(x.rate),"2.500");
+x=estimate("1","3","10.000");assert.equal(fmt(x.cost),"3.333");
+x=estimate("3","3","10.000");assert.equal(fmt(x.cost),"10.000");
+x=estimate("1","2","0.001");assert.equal(fmt(x.cost),"0.001");
+x=estimate("1","1","0.000");assert.equal(fmt(x.cost),"0.000");
+assert.equal(estimate("1","1",null).cost,null);
+assert.equal(estimate("2","1","4").cost,null);
+assert.equal(estimate("1","0","0").cost,null);
+assert.equal(estimate("1","-2","0").cost,null);
+assert.equal(estimate("0","1","1").cost,null);
+assert.equal(estimate("0.0001","1","1").cost,null);
+console.log("PASS transfer carrying-cost estimate (11 cases); missing value is not zero.");

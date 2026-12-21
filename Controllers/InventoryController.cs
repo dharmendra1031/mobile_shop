@@ -59,6 +59,7 @@ public partial class InventoryController(AppDbContext db, AccessControl access, 
 
     private async Task<IActionResult> StockEditor(StockInput input,CancellationToken ct)
     {
+        if(input.Kind==StockKind.Transfer)return await TransferEditor(input,ct);
         ViewData["BarcodeEnabled"]=(await access.SettingsAsync())!.BarcodeScanning;
         ViewData["CanEditSellingPrice"]=await access.CanAsync("Products","Edit");
         var ids=input.Lines.Select(x=>x.ProductId).Distinct().ToArray();
@@ -228,6 +229,8 @@ public partial class InventoryController(AppDbContext db, AccessControl access, 
             Details=reportBranch.ToString(System.Globalization.CultureInfo.InvariantCulture), ChangedUtc=DateTime.UtcNow });
         await db.SaveChangesAsync(ct);
         var identity=await ReportIdentity(reportBranch,ct);
+        if(row.Kind==StockKind.Transfer)
+            return File(await TransferPdf(row,identity.Company,User.Identity?.Name??"",ct),"application/pdf");
         return File(InventoryReportPdf.Voucher(row,movements,identity.Company,identity.Branch,User.Identity?.Name??""),"application/pdf");
     }
 
@@ -369,3 +372,4 @@ public partial class InventoryController(AppDbContext db, AccessControl access, 
         _=>UiText.Pick("Stock posting rejected. Check history and retry if necessary.","تعذر الترحيل. راجع السجل وحاول مجدداً عند الحاجة.")
     };
 }
+

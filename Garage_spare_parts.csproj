@@ -28,6 +28,8 @@
     <EmbeddedResource Include="Reports/FinancialSummaryDataSet.xsd" />
     <EmbeddedResource Include="Reports/PurchaseOrderA4.rdlc" />
     <EmbeddedResource Include="Reports/PurchaseOrderDataSet.xsd" />
+    <EmbeddedResource Include="Reports/StockTransferA4.rdlc" />
+    <EmbeddedResource Include="Reports/StockTransferDataSet.xsd" />
     <EmbeddedResource Include="Reports/DirectPurchaseInvoiceA4.rdlc" />
     <EmbeddedResource Include="Reports/DirectPurchaseInvoiceDataSet.xsd" />
     <EmbeddedResource Include="Reports/InvoiceA4.rdlc" />
@@ -38,3 +40,4 @@
     <EmbeddedResource Include="Reports/QuotationDataSet.xsd" />
   </ItemGroup>
 </Project>
+

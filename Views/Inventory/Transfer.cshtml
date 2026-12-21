@@ -1,0 +1,83 @@
+@model TransferEditorPage
+@using System.Text.Json
+@using System.Globalization
+@{
+    ViewData["Title"]=UiText.Pick("Transfer Voucher","سند تحويل المخزون");
+    var input=Model.Input;
+    var c=CultureInfo.InvariantCulture;
+    var selected=Model.Destinations.FirstOrDefault(x=>x.Id==input.DestinationId);
+    var rows=input.Lines.Select(line=>{
+        var item=Model.Items.FirstOrDefault(x=>x.Id==line.ProductId);
+        return new {id=line.ProductId,code=item?.Code??("#"+line.ProductId),
+            brand=item?.Brand??"",partNumber=item?.PartNumber??"",unit=item?.Unit??"",
+            balance=item?.Balance.ToString("0.000",c),costValue=item?.CostValue?.ToString("0.000",c),
+            sellingPrice=item?.SellingPrice.ToString("0.000",c),quantity=line.Quantity.ToString(c)};
+    });
+}
+<style>
+.transfer-voucher .transfer-header{grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem}
+.transfer-voucher .transfer-grid-scroll{max-height:45vh;min-height:8rem;overflow:auto}
+.transfer-voucher .transfer-grid{min-width:980px}
+.transfer-voucher .transfer-grid input{width:100%;min-width:72px}
+.transfer-voucher .transfer-grid td,.transfer-voucher .transfer-grid th{padding:.35rem;vertical-align:middle}
+.transfer-voucher .transfer-grid thead{position:sticky;top:0;z-index:1}
+.transfer-voucher .transfer-footer{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;margin:.6rem 0}
+.transfer-voucher .transfer-grid [data-number]{text-align:end;white-space:nowrap;direction:ltr}
+.transfer-voucher .transfer-action-row{display:flex;gap:.5rem;flex-wrap:wrap}
+.transfer-lookup{max-width:min(900px,95vw);width:100%;max-height:85vh;overflow:auto}
+.transfer-lookup .table-scroll{max-height:50vh;overflow:auto}
+@@media(max-width:800px){.transfer-voucher .transfer-header{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@@media(max-width:480px){.transfer-voucher .transfer-header{grid-template-columns:1fr}}
+</style>
+<div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="History" asp-route-kind="Transfer">@UiText.Pick("Voucher history","سجل السندات")</a></div>
+<form asp-action="Create" method="post" class="form-panel transfer-voucher" id="transfer-voucher"
+      data-products-url="@Url.Action("TransferProducts","Inventory")" data-barcode="@Model.BarcodeEnabled.ToString().ToLowerInvariant()"
+      data-empty="@UiText.Pick("Add at least one item.","أضف صنفاً واحداً على الأقل.")"
+      data-limit="@UiText.Pick("Maximum 100 items.","الحد الأقصى 100 صنف.")"
+      data-error="@UiText.Pick("Unable to load items. Try again.","تعذر تحميل الأصناف. حاول مرة أخرى.")"
+      data-none="@UiText.Pick("No matching items.","لا توجد أصناف مطابقة.")"
+      data-remove="@UiText.Pick("Remove","إزالة")" data-unknown="@UiText.Pick("Unknown","غير معروف")">
+    <div asp-validation-summary="All" class="validation"></div>
+    <input name="Kind" value="7" type="hidden"><input name="Token" value="@input.Token" type="hidden">
+    <input name="DestinationId" id="transfer-destination" value="@input.DestinationId" type="hidden">
+    <div class="form-grid direct-purchase-header transfer-header">
+        <div class="field"><label>@UiText.Pick("Year","السنة")</label><input readonly value="@Model.PostingDate.Year"></div>
+        <div class="field"><label>@UiText.Pick("From Store Code","رمز المخزن المصدر")</label><input readonly value="@Model.From.Code" dir="ltr"></div>
+        <div class="field"><label>@UiText.Pick("From Store Name","اسم المخزن المصدر")</label><input readonly value="@Model.From.Name"></div>
+        <div class="field"><label for="transfer-to-code">@UiText.Pick("To Store Code","رمز المخزن الوجهة")</label>
+            <div class="item-picker direct-lookup-field"><input id="transfer-to-code" readonly value="@selected?.Code" required dir="ltr"><button type="button" class="button secondary" id="transfer-store-open" aria-label="@UiText.Pick("Search stores","بحث المخازن")">⌕</button></div></div>
+        <div class="field"><label>@UiText.Pick("To Store Name","اسم المخزن الوجهة")</label><input id="transfer-to-name" readonly value="@selected?.Name"></div>
+        <div class="field"><label>@UiText.Pick("Transaction No. (preview)","رقم المعاملة المتوقع")</label><input value="@Model.ExpectedNumber" readonly dir="ltr"></div>
+        <div class="field"><label>@UiText.Pick("Transaction Date","تاريخ المعاملة")</label><input value="@Model.PostingDate.ToString("yyyy-MM-dd",c)" readonly type="date"></div>
+        <div class="field"><label>@UiText.Pick("Status","الحالة")</label><input readonly value="@UiText.Pick("New","جديد")"></div>
+        <div class="field"><label>@UiText.Pick("Total Cost Price (KD)","إجمالي تكلفة المخزون")</label><input data-transfer-total readonly value="0.000" dir="ltr"></div>
+    </div>
+    <p class="validation" id="transfer-error" role="alert" hidden></p>
+    <div class="transfer-action-row my-2">
+        <div class="item-picker"><input id="transfer-scan" maxlength="150" autocomplete="off" data-enter-native placeholder="@UiText.Pick("Barcode / Brand / Part Number","الباركود / العلامة / رقم القطعة")"><button type="button" class="button secondary" id="transfer-product-open">⌕ @UiText.Get("Search")</button></div>
+    </div>
+    <div class="table-scroll transfer-grid-scroll"><table class="data-table transfer-grid">
+        <thead><tr><th>LN</th><th>@UiText.Pick("Item Code","رمز الصنف")</th><th>@UiText.Pick("Brand","العلامة")</th><th>@UiText.Pick("Part Number","رقم القطعة")</th><th>UOM</th><th>@UiText.Pick("Qty","الكمية")</th><th>@UiText.Pick("Pack","العبوة")</th><th>@UiText.Pick("Unit Cost","تكلفة الوحدة")</th><th>@UiText.Pick("Unit Price*","سعر الوحدة")</th><th>@UiText.Pick("Total Price (Cost)","إجمالي التكلفة")</th><th></th></tr></thead>
+        <tbody id="transfer-lines"></tbody>
+    </table></div>
+    <div class="transfer-footer"><span>@UiText.Pick("Cost preview uses source store carrying value. Actual cost is confirmed on posting; unknown values remain unknown. Pack = 1 base unit. *Current master selling price.","التكلفة تقديرية حسب قيمة مخزون المصدر وتؤكد عند الترحيل؛ القيم المجهولة تبقى مجهولة. العبوة = وحدة أساسية واحدة. *سعر البيع الحالي.")</span><strong>@UiText.Pick("TOTAL COST PRICE","إجمالي التكلفة"): <span data-transfer-total dir="ltr">0.000</span> KD</strong></div>
+    <div class="field"><label for="transfer-note">@UiText.Get("Notes")</label><textarea id="transfer-note" name="Note" required maxlength="250">@input.Note</textarea></div>
+    <div class="form-actions"><button id="transfer-save" type="submit" class="button primary">@UiText.Pick("Save / Post","حفظ / ترحيل")</button><a class="button secondary" asp-action="Create" asp-route-kind="Transfer">@UiText.Pick("New","جديد")</a><a class="button secondary" asp-action="History" asp-route-kind="Transfer">@UiText.Pick("History / Print","السجل / الطباعة")</a></div>
+</form>
+<dialog class="stock-product-dialog transfer-lookup" id="transfer-store-dialog">
+    <div class="stock-dialog-heading"><h2>@UiText.Pick("Select destination store","اختر المخزن الوجهة")</h2><button type="button" class="button secondary" data-transfer-close>×</button></div>
+    <input id="transfer-store-query" type="search" placeholder="@UiText.Get("Search")" autocomplete="off">
+    <div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Get("Code")</th><th>@UiText.Get("Name")</th></tr></thead><tbody>
+        @foreach(var store in Model.Destinations){<tr data-store-id="@store.Id" data-store-code="@store.Code" data-store-name="@store.Name"><td><button class="button secondary" type="button">@store.Code</button></td><td>@store.Name</td></tr>}
+    </tbody></table></div>
+    @if(Model.Destinations.Count==0){<p>@UiText.Pick("No authorized destination store. Ask an administrator.","لا يوجد مخزن وجهة مصرح به. راجع المسؤول.")</p>}
+</dialog>
+<dialog class="stock-product-dialog transfer-lookup" id="transfer-product-dialog">
+    <div class="stock-dialog-heading"><h2>@UiText.Pick("Select item","اختر صنفاً")</h2><button type="button" class="button secondary" data-transfer-close>×</button></div>
+    <input id="transfer-product-query" type="search" maxlength="150" autocomplete="off" placeholder="@UiText.Pick("Item code, Brand, Part Number, Barcode","رمز الصنف، العلامة، رقم القطعة، الباركود")">
+    <p role="status" id="transfer-search-status"></p>
+    <div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Pick("Item Code","رمز الصنف")</th><th>@UiText.Pick("Brand","العلامة")</th><th>@UiText.Pick("Part Number","رقم القطعة")</th><th>UOM</th><th>@UiText.Pick("Available","المتاح")</th></tr></thead><tbody id="transfer-results"></tbody></table></div>
+    <div class="pager"><button type="button" id="transfer-prev" class="button secondary">@UiText.Pick("Previous","السابق")</button><span id="transfer-page">1</span><button type="button" id="transfer-next" class="button secondary">@UiText.Pick("Next","التالي")</button></div>
+</dialog>
+<script type="application/json" id="transfer-initial">@Html.Raw(JsonSerializer.Serialize(rows))</script>
+@section Scripts {<script src="~/js/stock-transfer.js" asp-append-version="true" defer></script>}
