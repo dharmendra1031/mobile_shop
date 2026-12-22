@@ -853,7 +853,8 @@
     const catalog=document.getElementById("sale-catalog");
     if(catalog){
         const search=document.getElementById("pos-product-query")||scan;
-        const filters=[document.getElementById("pos-filter-brand"),document.getElementById("pos-filter-category")].filter(Boolean);
+        const filters=[document.getElementById("pos-filter-type"),document.getElementById("pos-filter-brand"),document.getElementById("pos-filter-category")].filter(Boolean);
+        const dialogFilters=[...(searchDialog?.querySelectorAll?.("[data-dialog-filter]")??[])];
         const grid=document.getElementById("sale-catalog-grid");
         const notice=document.getElementById("sale-catalog-status");
         const prev=document.getElementById("sale-catalog-prev"),next=document.getElementById("sale-catalog-next");
@@ -955,16 +956,22 @@
         function openProducts(seed){
             if(!searchDialog)return;
             if(typeof seed==="string")search.value=seed;
+            for(const filter of dialogFilters){const source=filters.find(x=>x.dataset.filter===filter.dataset.dialogFilter);if(source)filter.value=source.value;}
             if(!searchDialog.open)searchDialog.showModal();
             search.focus();search.select?.();load(1);
         }
         if(searchDialog){
             searchButton?.addEventListener("click",()=>openProducts(scan.value.trim()||search.value));
             for(const filter of filters){
-                const refresh=()=>{if(searchDialog.open)load(1);};
+                const refresh=()=>{const mirror=dialogFilters.find(x=>x.dataset.dialogFilter===filter.dataset.filter);if(mirror)mirror.value=filter.value;if(searchDialog.open)load(1);};
                 if(window.jQuery)window.jQuery(filter).on("change",refresh);
                 else filter.addEventListener("change",refresh);
             }
+            for(const filter of dialogFilters)filter.addEventListener("change",()=>{
+                const source=filters.find(x=>x.dataset.filter===filter.dataset.dialogFilter);
+                if(source){source.value=filter.value;if(window.jQuery)window.jQuery(source).trigger("change.select2");}
+                load(1);
+            });
             document.getElementById("pos-close-product-search")?.addEventListener("click",()=>searchDialog.close());
             searchDialog.addEventListener("close",()=>{
                 clearTimeout(timer);request?.abort();++sequence;scan.focus();

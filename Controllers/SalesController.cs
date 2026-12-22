@@ -411,14 +411,14 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         }
     }
     [HttpGet,ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
-    public async Task<IActionResult> Catalog(string? q,int page,[FromServices] Microsoft.AspNetCore.Hosting.IWebHostEnvironment env,CancellationToken ct,int? brandId=null,int? categoryId=null)
+    public async Task<IActionResult> Catalog(string? q,int page,[FromServices] Microsoft.AspNetCore.Hosting.IWebHostEnvironment env,CancellationToken ct,int? brandId=null,int? categoryId=null,int? productType=null)
     {
         q=q?.Trim()??"";
-        if(!ModelState.IsValid || q.Length>150 || page<1 || page>10000 || brandId is <=0 || categoryId is <=0) return BadRequest();
+        if(!ModelState.IsValid || q.Length>150 || page<1 || page>10000 || brandId is <=0 || categoryId is <=0 || productType is <0 or >1) return BadRequest();
         const int size=30;
         var terms=PosProductSearch.Terms(q);
         if(terms.Length>PosProductSearch.MaxTerms) return BadRequest();
-        var query=PosProductSearch.Items(db,q,terms,UiText.Arabic,brandId,categoryId);
+        var query=PosProductSearch.Items(db,q,terms,UiText.Arabic,brandId,categoryId,(RetailProductType?)productType);
         var count=await query.CountAsync(ct);
         var last=Math.Max(1,(int)(((long)count+size-1)/size));
         page=Math.Min(page,last);

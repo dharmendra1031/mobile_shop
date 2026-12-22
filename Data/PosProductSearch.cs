@@ -14,7 +14,7 @@ internal static class PosProductSearch
         .Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries)
         .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
-    public static IQueryable<PosCatalogItem> Items(AppDbContext db,string query,string[] terms,bool arabic,int? brandId=null,int? categoryId=null)
+    public static IQueryable<PosCatalogItem> Items(AppDbContext db,string query,string[] terms,bool arabic,int? brandId=null,int? categoryId=null,RetailProductType? productType=null)
     {
         var items=from product in db.Products.AsNoTracking()
                   join unit in db.Lookups.AsNoTracking() on product.UnitId equals unit.Id
@@ -23,6 +23,7 @@ internal static class PosProductSearch
                   where product.Active && unit.Active && unit.Kind==LookupKind.Unit
                      && (!brandId.HasValue || product.BrandId==brandId)
                      && (!categoryId.HasValue || product.CategoryId==categoryId)
+                     && (!productType.HasValue || product.ProductType==productType)
                   select new PosCatalogItem
                   {
                       Id=product.Id,Code=product.Code,Barcode=product.Barcode,ImageUrl=product.ImageUrl,
