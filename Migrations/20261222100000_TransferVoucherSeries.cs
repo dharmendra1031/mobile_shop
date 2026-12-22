@@ -51,8 +51,9 @@ INSERT @series(BranchId,Prefix,NextNumber)
 SELECT b.Id,p.Prefix,COALESCE(n.MaxUsed,0)+1
 FROM dbo.Branches b
 CROSS APPLY(SELECT CONCAT(N'TRF-',CASE WHEN LEN(b.Code) BETWEEN 1 AND 10 AND b.Code NOT LIKE N'%[^0-9]%' THEN b.Code ELSE CONVERT(nvarchar(10),b.Id) END,N'-') Prefix) p
-OUTER APPLY(SELECT MAX(TRY_CONVERT(bigint,SUBSTRING(v.Number,LEN(p.Prefix)+1,32))) MaxUsed
- FROM dbo.StockVouchers v WHERE v.BranchId=b.Id AND LEFT(v.Number,LEN(p.Prefix))=p.Prefix) n
+OUTER APPLY(SELECT TOP(1) TRY_CONVERT(bigint,SUBSTRING(v.Number,LEN(p.Prefix)+1,32)) MaxUsed
+ FROM dbo.StockVouchers v WHERE v.BranchId=b.Id AND LEFT(v.Number,LEN(p.Prefix))=p.Prefix
+ ORDER BY MaxUsed DESC) n
 WHERE NOT EXISTS(SELECT 1 FROM dbo.DocumentSeries d WHERE d.BranchId=b.Id AND d.Kind=12);
 IF EXISTS(SELECT 1 FROM @series s JOIN dbo.DocumentSeries d ON d.BranchId=s.BranchId AND d.Kind=0 AND d.Prefix=s.Prefix)
     THROW 51906,'Transfer prefix conflicts with an existing stock series. Review numbering.',1;
