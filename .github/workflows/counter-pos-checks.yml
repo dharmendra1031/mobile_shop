@@ -15,6 +15,8 @@ on:
       - 'Views/Sales/_SaleLine.cshtml'
       - 'wwwroot/js/sales.js'
       - 'wwwroot/js/pos-clock.js'
+      - 'wwwroot/js/pos-save.js'
+      - 'Tools/Test-PosSavePrint.cjs'
       - 'wwwroot/css/battery-counter.css'
       - 'Migrations/20261221120000_OptionalExchangeBrand.cs'
       - 'Migrations/20261221130000_RetailExchangeIdentityIndex.cs'
@@ -48,6 +50,8 @@ jobs:
         run: node Tools/Test-SalesBarcode.cjs
       - name: Payment regression
         run: node Tools/Test-SalesPayments.cjs
+      - name: Save and print direct PDF regression
+        run: node Tools/Test-PosSavePrint.cjs
       - name: Optional old brand migration contract
         shell: pwsh
         run: ./Tools/Test-OptionalExchangeBrand.ps1

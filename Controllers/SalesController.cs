@@ -308,6 +308,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
             HttpContext.Session.SetInt32("PosTerminalId",input.TerminalId);
             if(print || !counter) TempData["NewInvoicePrint"]=id;
             if(ajax) return Json(new {id,invoiceUrl=Url.Action(nameof(Details),new {id,print}),
+                printUrl=print?Url.Action(nameof(Print),new {id}):null,
                 nextUrl=Url.Action(nameof(Create),new {savedId=id,savedPrint=print,mode})});
             return RedirectToAction(nameof(Details),new {id,print});
         }

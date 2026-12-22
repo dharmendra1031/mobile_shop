@@ -14,7 +14,8 @@
         if(submitter?.name)payload.set(submitter.name,submitter.value);
         const buttons=[...form.querySelectorAll("[data-sale-submit]")], prior=buttons.map(b=>b.disabled);
         let popup=null;
-        if(submitter?.name==="print" && submitter.value==="true"){
+        const printRequested=submitter?.name==="print" && submitter.value==="true";
+        if(printRequested){
             try{popup=window.open("about:blank","_blank");if(popup)popup.opener=null;}catch{}
         }
         form.dataset.submitting="true";form.inert=true;
@@ -29,7 +30,27 @@
             const invoice=new URL(result.invoiceUrl,location.href),next=new URL(result.nextUrl,location.href);
             if(invoice.origin!==location.origin||next.origin!==location.origin)throw Error("invalid destination");
             saved=true;
-            if(popup&&!popup.closed){try{popup.location.replace(invoice.href);}catch{}}
+            if(printRequested && popup && !popup.closed){
+                try{
+                    // Submit the existing protected print POST directly in the reserved tab.
+                    // Never navigate through invoice Details on the successful Save & Print path.
+                    const url=new URL(result.printUrl,location.href);
+                    const token=payload.get("__RequestVerificationToken");
+                    if(!result.printUrl || url.origin!==location.origin || typeof token!=="string" || !token)
+                        throw Error("print destination unavailable");
+                    const printForm=popup.document.createElement("form");
+                    printForm.method="POST";printForm.action=url.href;printForm.target="_self";
+                    for(const [name,value] of [["id",String(result.id)],["__RequestVerificationToken",token]]){
+                        const field=popup.document.createElement("input");
+                        field.type="hidden";field.name=name;field.value=value;printForm.appendChild(field);
+                    }
+                    popup.document.body.appendChild(printForm);
+                    printForm.submit();
+                }catch{
+                    // Invoice is already committed; the original saved-bill link remains available on the next POS page.
+                    try{popup.close();}catch{}
+                }
+            }
             location.replace(next.href);
         }catch{show(form.dataset.saveError);}
         finally{
