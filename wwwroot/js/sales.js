@@ -144,7 +144,7 @@
             rate.min=found.rate;
         }
         if(!keepRate)rate.value=found.rate;
-        row.dataset.batteryEligible=String(wholeQty(row));
+        row.dataset.batteryEligible=String(form.dataset.mobileShop!=="true" && wholeQty(row));
         const battery=row.querySelector("[data-battery-line]");
         if(battery){
             delete battery.dataset.count;

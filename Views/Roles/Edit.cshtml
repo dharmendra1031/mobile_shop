@@ -13,9 +13,9 @@
     <div class="table-scroll" role="region" aria-label="@UiText.Get("Role permissions")"><table class="data-table">
         <thead><tr><th>@UiText.Get("Module")</th>@foreach (var action in new[] { "View", "Add", "Edit", "Delete", "Settings", "Post", "Reverse", "Print", "Approve", "Receive", "Export", "Consolidated" }) { <th>@(action == "Delete" ? UiText.Pick("Delete / restore", "حذف / استعادة") : action == "Post" ? UiText.Pick("Post", "ترحيل") : action == "Reverse" ? UiText.Pick("Reverse", "عكس") : action == "Approve" ? UiText.Pick("Approve", "اعتماد") : action == "Receive" ? UiText.Pick("Receive", "استلام") : action == "Export" ? UiText.Pick("Export","تصدير") : action == "Consolidated" ? UiText.Pick("Consolidated","مجمع") : UiText.Get(action))</th> }</tr></thead>
         <tbody>
-        @foreach (var row in PermissionCatalog.Rows)
+        @foreach (var row in PermissionCatalog.Rows.Where(row=>!Garage_spare_parts.Data.MobileShopMode.AutomotiveModule(row.Module)))
         {
-            <tr><td>@(row.Module switch { "Expenses"=>UiText.Pick("Expenses","المصروفات"), "CashBook"=>UiText.Pick("Daily cash book","دفتر النقد اليومي"), "Reports"=>UiText.Pick("Reports","التقارير"), "SupplierAccounts"=>UiText.Pick("Supplier accounts","حسابات الموردين"), "Sales"=>UiText.Pick("Sales / POS","المبيعات / نقطة البيع"), "CustomerAccounts"=>UiText.Pick("Customer accounts","حسابات العملاء"), _=>UiText.Get(row.Label) })
+            <tr><td>@(row.Module switch { "Expenses"=>UiText.Pick("Expenses","المصروفات"), "CashBook"=>UiText.Pick("Daily cash book","دفتر النقد اليومي"), "Reports"=>UiText.Pick("Reports","التقارير"), "SupplierAccounts"=>UiText.Pick("Supplier accounts","حسابات الموردين"), "Sales"=>UiText.Pick("Sales / POS","المبيعات / نقطة البيع"), "CustomerAccounts"=>UiText.Pick("Customer accounts","حسابات العملاء"), "SalesQuotations"=>UiText.Pick("Sales quotations","عروض الأسعار"), _=>UiText.Get(row.Label) })
             @if(settings!=null && !PermissionCatalog.Enabled(row.Module,settings)){<small class="muted"> — @UiText.Pick("Module OFF","الوحدة معطلة")</small>}</td>
             @foreach (var action in new[] { "View", "Add", "Edit", "Delete", "Settings", "Post", "Reverse", "Print", "Approve", "Receive", "Export", "Consolidated" })
             {

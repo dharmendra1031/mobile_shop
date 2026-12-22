@@ -11,7 +11,6 @@ else if(!Model.Invoice.JobCardId.HasValue && (await Access.SettingsAsync())!.Spa
 {
 <div class="form-actions"><a class="button secondary" asp-controller="Delivery" asp-action="Details" asp-route-id="@Model.Invoice.Id">@UiText.Pick("Delivery confirmation / history","تأكيد / سجل التسليم")</a></div>
 }
-@if(!Model.Invoice.JobCardId.HasValue && (await Access.SettingsAsync()) is {SpareParts:true,Sales:true}){<div class="form-actions"><a class="button secondary" asp-controller="BatteryCores" asp-action="Retail" asp-route-invoiceId="@Model.Invoice.Id">@UiText.Pick("Old battery receipt / custody","استلام وحيازة البطارية القديمة")</a></div>}
 @if((await Access.SettingsAsync()) is {SpareParts:true,Warranty:true}){<div class="form-actions"><a class="button secondary" asp-controller="PartWarranty" asp-action="Index" asp-route-invoiceId="@Model.Invoice.Id">@UiText.Pick("Part warranty","ضمان القطع")</a></div>}
 <section class="form-panel">
 <div class="responsive-grid"><div><strong>@UiText.Get("Date")</strong><p>@Model.Invoice.PostedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")</p></div><div><strong>@UiText.Get("Customer")</strong><p>@Model.Invoice.CustomerName @Model.Invoice.CustomerMobile</p></div><div><strong>@UiText.Pick("Cashier / terminal","أمين الصندوق / الجهاز")</strong><p>@Model.Invoice.Cashier / @Model.Invoice.Terminal</p></div></div>

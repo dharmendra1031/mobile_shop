@@ -1,0 +1,43 @@
+name: Mobile Shop retail mode checks
+on:
+  push:
+    branches: [development]
+    paths:
+      - '.github/workflows/mobile-shop-mode-check.yml'
+      - 'Data/MobileShopMode.cs'
+      - 'Controllers/SettingsController.cs'
+      - 'Views/Settings/Modules.cshtml'
+      - 'Migrations/20261222110000_MobileShopMode.cs'
+      - 'Tools/Test-MobileShopMode.ps1'
+      - 'Views/Sales/Create.cshtml'
+      - 'Views/Sales/_SaleLine.cshtml'
+      - 'wwwroot/js/sales.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  retail:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Release including Razor
+        run: dotnet build Garage_spare_parts.csproj -c Release
+      - name: Retail settings and automotive route/input policy
+        shell: pwsh
+        run: ./Tools/Test-MobileShopMode.ps1
+      - name: POS barcode, retail mode and payment checks
+        run: |
+          node Tools/Test-SalesBarcode.cjs
+          node Tools/Test-SalesPayments.cjs
+          node Tools/Test-PosSavePrint.cjs
+      - name: Purchase and transfer checks
+        run: node Tools/Test-StockTransferTotals.cjs

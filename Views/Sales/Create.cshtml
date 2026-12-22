@@ -1,23 +1,6 @@
 @model SaleEditor
 @inject Garage_spare_parts.Data.AccessControl Access
 @{var mode=ViewData["PosMode"] as string;var customerMode=mode=="customer";var barcodeMode=mode=="barcode";ViewData["Title"]=customerMode?UiText.Pick("Customer Sale","بيع للعميل"):barcodeMode?UiText.Pick("Barcode Scan","مسح الباركود"):UiText.Pick("Counter POS","مبيعات نقطة البيع");var input=Model.Input;var culture=System.Globalization.CultureInfo.InvariantCulture;var canViewSales=await Access.CanAsync("Sales","View");var canPrint=await Access.CanAsync("Sales","Print");var canQuickCustomer=!barcodeMode && Model.Settings.Customer && canViewSales && await Access.CanAsync("Customers","Add");var counterA4=!barcodeMode && !input.CorrectsInvoiceId.HasValue;var simpleCounter=counterA4&&!customerMode;var counterReady=!simpleCounter||Model.Terminals.Any(x=>x.Id==input.TerminalId);ViewData["PosPreviousInvoices"]=simpleCounter&&canViewSales;var canViewCustomerAccounts=!barcodeMode && Model.Settings.Customer && await Access.CanAsync("CustomerAccounts","View");}
-@if(ViewData["SavedInvoiceId"] is int savedId)
-{
-    @if(TempData["CoreError"] is string coreError){<p class="validation" role="alert">@coreError</p>}
-    @if(TempData["PosCoreSaved"] is true){<p class="notice" role="status">@UiText.Pick("Old battery receipt recorded.", "تم تسجيل استلام البطارية القديمة.")</p>}
-    @if(ViewData["RetailBatterySources"] is List<RetailCoreSource> {Count:>0} sources)
-    {
-        <dialog id="saved-battery-dialog" aria-labelledby="saved-battery-title">
-            <div class="pos-dialog-heading">
-                <h2 id="saved-battery-title">@UiText.Pick("Old battery for previous invoice","بطارية قديمة للفاتورة السابقة")</h2>
-                <button type="button" class="button secondary" id="saved-battery-close">@UiText.Get("Close")</button>
-            </div>
-            <p>@UiText.Pick("Record one old battery only if received. This does not change the invoice or sellable stock.",
-                "سجل بطارية قديمة واحدة فقط عند استلامها. هذا لا يغير الفاتورة أو المخزون القابل للبيع.")</p>
-            <partial name="_RetailBatteryReceipt" model="new RetailBatteryReceiptForm(savedId,sources,true)" />
-        </dialog>
-    }
-}
 @if(!counterReady)
 {
     <p class="notice" role="status">
@@ -25,7 +8,7 @@
         <a asp-action="CounterSetup" asp-route-draftId="@input.DraftId">@UiText.Pick("Counter setup","إعداد نقطة البيع")</a>
     </p>
 }
-<form asp-action="Create" asp-route-mode="@mode" method="post" class="form-panel transaction-workspace @(simpleCounter ? "pos-simple-counter" : "")" data-enter-next id="sales-form" data-counter-ready="@counterReady.ToString().ToLowerInvariant()" data-default-cash="@(simpleCounter && !input.DraftId.HasValue && Context.Request.Method == "GET" ? "true" : "false")" data-item-url="@Url.Action("Item")"
+<form asp-action="Create" asp-route-mode="@mode" method="post" class="form-panel transaction-workspace @(simpleCounter ? "pos-simple-counter" : "")" data-enter-next id="sales-form" data-mobile-shop="true" data-counter-ready="@counterReady.ToString().ToLowerInvariant()" data-default-cash="@(simpleCounter && !input.DraftId.HasValue && Context.Request.Method == "GET" ? "true" : "false")" data-item-url="@Url.Action("Item")"
     data-save-error="@(input.CorrectsInvoiceId.HasValue?UiText.Pick("Unable to confirm correction. Check sales history and reconcile actual funds before retrying. Do not refund twice.","تعذر تأكيد التصحيح. تحقق من سجل المبيعات وطابق المبالغ الفعلية قبل المحاولة. لا ترد المبلغ مرتين."):UiText.Pick("Unable to confirm invoice posting. Check sales history before retrying; your cart is retained.","تعذر تأكيد ترحيل الفاتورة. راجع سجل المبيعات قبل إعادة المحاولة؛ تم الاحتفاظ بالسلة."))"
     data-error="@UiText.Pick("Item unavailable or invalid amounts. Check the invoice.","الصنف غير متاح أو المبالغ غير صالحة. تحقق من الفاتورة.")"
     data-pos-mode="@mode" data-barcode-not-found="@UiText.Pick("Barcode not found. Check the barcode and try again.","الباركود غير موجود. تحقق منه وحاول مرة أخرى.")"
@@ -35,11 +18,10 @@
     data-price-error="@UiText.Pick("Selling price is not configured. Set it before selling this item.","سعر البيع غير محدد. حدده قبل بيع الصنف.")"
     data-price-not-set="@UiText.Pick("Price not set","السعر غير محدد")"
     data-price-floor="@UiText.Pick("Rate cannot be below the current selling price.","لا يمكن أن يقل السعر عن سعر البيع الحالي.")"
-    data-exchange-error="@UiText.Pick("Check the battery and exchange price.","تحقق من البطارية وقيمة الاستبدال.")"
     data-stock-error="@UiText.Pick("Insufficient stock balance.","رصيد المخزون غير كاف.")"
     data-available="@UiText.Pick("Available","المتاح")"
     data-out-of-stock="@UiText.Pick("Out of stock","نفد المخزون")"
-    data-zero-total="@UiText.Pick("Amount due must be above zero. Check discount and exchange.","يجب أن يكون الإجمالي أكبر من صفر. راجع الخصم والاستبدال.")"
+    data-zero-total="@UiText.Pick("Amount due must be above zero. Check discount.","يجب أن يكون الإجمالي أكبر من صفر. راجع الخصم.")"
     data-draft-error="@UiText.Pick("Could not load all items. Reopen the draft or check the missing items.","تعذر تحميل كل الأصناف. أعد فتح المسودة أو تحقق من الأصناف الناقصة.")"
     data-scan-busy="@UiText.Pick("Wait for items to finish loading.","انتظر اكتمال تحميل الأصناف.")"
     data-invalid="@UiText.Pick("Check duplicate items, quantities, discount, payment totals and credit/split settings.","تحقق من تكرار الأصناف والكميات والخصم ومبالغ الدفع وإعدادات الآجل والتجزئة.")"
@@ -97,13 +79,13 @@
         data-error="@UiText.Pick("Unable to load products. Try again.","تعذر تحميل الأصناف. حاول مرة أخرى.")"
         data-barcode-label="@UiText.Pick("Barcode","الباركود")"
         data-add-label="@UiText.Pick("Add","إضافة")"
-        data-oem-label="@UiText.Pick("OEM No.","رقم القطعة الأصلي")"
+        data-oem-label="@UiText.Pick("OEM No.","اسم الصنف الأصلي")"
         data-currency="KD">
         @if(simpleCounter){<div class="pos-panel-heading"><h2>@UiText.Pick("Item Search","البحث عن الأصناف")</h2></div>}
         <div class="pos-catalog-toolbar">
             <input id="sale-catalog-search" data-direct-search="@(simpleCounter?"yes":"no")" type="search" data-enter-native maxlength="150" autocomplete="off" autofocus="@(!customerMode)"
                 aria-label="@((barcodeMode || simpleCounter)?UiText.Pick("Scan barcode","مسح الباركود"):UiText.Pick("Search products","بحث الأصناف"))"
-                placeholder="@(simpleCounter?UiText.Pick("Scan barcode or enter Part No.","امسح الباركود أو أدخل رقم القطعة"):barcodeMode?UiText.Pick("Scan barcode and press Enter","امسح الباركود واضغط إدخال"):UiText.Pick("Search Part Number, brand, model, Ah, barcode or OEM","بحث برقم القطعة أو العلامة أو الطراز أو السعة أو الباركود أو رقم المصنع"))">
+                placeholder="@(simpleCounter?UiText.Pick("Scan barcode or enter item name","امسح الباركود أو أدخل اسم الصنف"):barcodeMode?UiText.Pick("Scan barcode and press Enter","امسح الباركود واضغط إدخال"):UiText.Pick("Search Part Number, brand, model, Ah, barcode or OEM","بحث باسم الصنف أو العلامة أو الطراز أو السعة أو الباركود أو رقم المصنع"))">
             <button type="button" class="button secondary pos-icon-btn" id="sale-catalog-retry" aria-label="@UiText.Pick("Search","بحث")" title="@UiText.Pick("Search","بحث")">⌕</button>
             @if(simpleCounter)
             {
@@ -125,8 +107,8 @@
             </div>
             <dialog id="pos-product-search-dialog" class="pos-product-search-dialog" aria-labelledby="pos-product-search-title">
                 <div class="pos-dialog-heading"><h2 id="pos-product-search-title">@UiText.Pick("Product Search","بحث الأصناف")</h2><button type="button" class="button secondary" id="pos-close-product-search">@UiText.Get("Close")</button></div>
-                <label for="pos-product-query">@UiText.Pick("Part No. or Brand","رقم القطعة أو العلامة التجارية")</label>
-                <input id="pos-product-query" type="search" maxlength="150" data-enter-native autocomplete="off" placeholder="@UiText.Pick("Part No. or Brand","رقم القطعة أو العلامة التجارية")">
+                <label for="pos-product-query">@UiText.Pick("Item name or brand","اسم الصنف أو العلامة التجارية")</label>
+                <input id="pos-product-query" type="search" maxlength="150" data-enter-native autocomplete="off" placeholder="@UiText.Pick("Item name or brand","اسم الصنف أو العلامة التجارية")">
                 <partial name="_PosSearchResults" />
             </dialog>
         }
@@ -141,10 +123,6 @@
         @if(canViewSales && ViewData["SavedInvoiceId"] is int lastId)
         {
             <a class="button secondary" asp-action="Details" asp-route-id="@lastId" asp-route-print="@(ViewData["SavedPrint"] is true)" target="_blank" rel="noopener">@UiText.Pick("Last invoice", "فتح الفاتورة المحفوظة")</a>
-        }
-        @if(ViewData["SavedInvoiceId"] is int && ViewData["RetailBatterySources"] is List<RetailCoreSource> {Count:>0})
-        {
-            <button type="button" class="button secondary" id="saved-battery-open">@UiText.Pick("Old battery · last invoice","بطارية قديمة · الفاتورة السابقة")</button>
         }
         @if(canViewSales && !simpleCounter){<div class="pos-previous"><a class="button secondary" asp-action="Index" target="_blank" rel="noopener">@UiText.Pick("Sales history","سجل المبيعات")</a></div>}
         @if(simpleCounter && ViewData["CounterDrafts"] is IReadOnlyList<PosDraftRow> drafts && drafts.Count>0)
@@ -207,40 +185,9 @@
     </section>
     <section class="pos-items" aria-labelledby="pos-items-title">
     <div class="pos-panel-heading"><h2 id="pos-items-title">@UiText.Pick("Invoice Items","أصناف الفاتورة") <span id="sale-count" class="pos-count">0</span></h2>@if(!simpleCounter){<div class="pos-invoice-number"><span>@UiText.Pick("Expected invoice:","الفاتورة المتوقعة:")</span> <strong id="pos-current-invoice-number" dir="ltr">@(ViewData["NextInvoiceNumber"]??UiText.Pick("Not configured","غير مهيأ"))</strong></div>}</div>
-    @if(simpleCounter)
-    {
-        <section hidden id="pos-exchange-panel" class="pos-exchange" aria-labelledby="pos-exchange-title">
-            <h2 id="pos-exchange-title">@UiText.Pick("Old Battery Exchange · 1 per invoice","استبدال بطارية قديمة واحدة لكل فاتورة")</h2>
-            <label class="check-field"><input type="checkbox" name="OldBatteryReceived" id="pos-exchange-enabled" value="true" checked="@input.OldBatteryReceived"> @UiText.Pick("Old battery received","تم استلام البطارية القديمة")</label>
-            <fieldset class="form-grid" id="pos-exchange-fields" disabled="@(!input.OldBatteryReceived)" hidden="@(!input.OldBatteryReceived)">
-                <div class="field" id="pos-exchange-choice"><label for="pos-exchange-product">@UiText.Pick("New battery on this bill","البطارية الجديدة في هذه الفاتورة")</label><select id="pos-exchange-product" name="OldBatteryProductId" data-selected="@input.OldBatteryProductId"><option value="">@UiText.Get("Select")</option></select></div>
-                <div class="field">
-                    <label for="pos-exchange-brand">@UiText.Pick("Old battery brand (optional)","علامة البطارية القديمة (اختياري)")</label>
-                    <input id="pos-exchange-brand" name="OldBatteryBrandName" value="@input.OldBatteryBrandName" maxlength="80" autocomplete="off" dir="auto"
-                           placeholder="@UiText.Pick("Old brand (optional)","العلامة التجارية القديمة (اختيارية)")">
-
-                </div>
-                <div class="field"><label for="pos-exchange-model">@UiText.Pick("Old battery name / model (optional)","اسم أو طراز البطارية القديمة (اختياري)")</label><input id="pos-exchange-model" name="OldBatteryModel" value="@input.OldBatteryModel" maxlength="80"></div>
-                @* Keep the capacity recorded in older drafts. *@
-                @if(input.OldBatteryCapacityAh.HasValue)
-                {
-                    <input id="pos-capacity" type="hidden" name="OldBatteryCapacityAh" value="@input.OldBatteryCapacityAh">
-                }
-                <div class="field">
-                    <label for="pos-exchange-rate">@UiText.Pick("Exchange price (KD)","قيمة الاستبدال (د.ك)")</label>
-                    <input id="pos-exchange-rate" name="OldBatteryUnitRate" type="number" min="0" max="999999999.999" step="0.001" required
-                           value="@(input.OldBatteryUnitRate?.ToString("0.000",culture))">
-                    @if(input.OldBatteryReceived && !input.OldBatteryUnitRate.HasValue && input.OldBatteryCredit>0)
-                    {
-                        <small>@UiText.Pick("Previous draft total (KD). Enter a new price for one old battery.","إجمالي الاستبدال السابق في المسودة (د.ك). أدخل سعر البطارية الواحدة.") <bdi>@input.OldBatteryCredit.ToString("0.000",culture)</bdi></small>
-                    }
-                </div>
-            </fieldset>
-        </section>
-    }
     <div class="pos-cart-scroll @(Model.CanDiscount?"with-discount":"") @(Model.Taxes.Count>0?"with-tax":"")">
     <div class="pos-cart-head" aria-hidden="true">
-        <span>@UiText.Pick("Part No.","رقم القطعة")</span><span>@UiText.Pick("Qty","الكمية")</span><span>@UiText.Pick("Rate","السعر")</span>
+        <span>@UiText.Pick("Item name","اسم الصنف")</span><span>@UiText.Pick("Qty","الكمية")</span><span>@UiText.Pick("Rate","السعر")</span>
         @if(Model.CanDiscount){<span>@UiText.Pick("Discount","الخصم")</span>}
         @if(Model.Taxes.Count>0){<span>@UiText.Pick("VAT","الضريبة")</span>}
         <span>@UiText.Pick("Total","الإجمالي")</span><span></span>
@@ -303,7 +250,6 @@
     <div class="form-grid pos-summary pos-summary-details">
         <div><strong>@UiText.Pick("Subtotal (KD)","المجموع الفرعي (د.ك)")</strong><p id="sale-subtotal">0.000</p></div>
         <div><strong>@UiText.Pick("Discount (KD)","الخصم (د.ك)")</strong><p id="sale-discount-total">0.000</p></div>
-        @if(simpleCounter){<div id="pos-exchange-summary" hidden><strong>@UiText.Pick("Exchange discount (KD)","خصم الاستبدال (د.ك)")</strong><p id="sale-exchange-total">0.000</p></div>}
         <div><strong>@UiText.Pick("Taxable amount (KD)","المبلغ قبل الضريبة (د.ك)")</strong><p id="sale-taxable">0.000</p></div>
         <div><strong>@UiText.Pick("VAT (KD)","الضريبة (د.ك)")</strong><p id="sale-vat">0.000</p></div>
         <div id="sale-received-summary" hidden><strong>@UiText.Pick("Cash received (KD)","النقد المستلم (د.ك)")</strong><p id="sale-received-value"></p></div>

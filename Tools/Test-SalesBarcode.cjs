@@ -259,6 +259,12 @@ async function run(source) {
             eq(s.els["pos-exchange-choice"].hidden,true);
             eq(s.els["pos-exchange-product"].value,"1");
         },
+        "Mobile Shop PCS keeps normal stock and price but no legacy battery panel":async()=>{
+            const s=setup(false,false,"",false,false,true);
+            s.form.dataset.mobileShop="true";
+            s.scan.value="111";s.enter();s.complete(0,true,"8.000","35.000","PCS");await s.flush();
+            eq(s.battery.hidden,true);eq(s.els["pos-exchange-panel"].hidden,true);eq(s.qty.step,"1");
+        },
         "Counter non-PCS does not expose the battery fields or exchange":async()=>{
             const s=setup(false,false,"",false,false,true);
             s.scan.value="111";s.enter();s.complete(0,true,"8.000","35.000","KG");await s.flush();

@@ -138,6 +138,7 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
         if (input.Id == 0)
         {
             target=input;
+            input.OemNumber=input.AlternateNumber=input.VehicleCompatibility=null;
             input.Code = await MasterCodes.NextAsync(db,"Products",ct);
             input.RowVersion = null;
             db.Products.Add(input);
@@ -153,8 +154,6 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
             item.Name = input.Name;
             item.ArabicName = input.ArabicName;
             item.Barcode = input.Barcode;
-            item.OemNumber = input.OemNumber;
-            item.AlternateNumber = input.AlternateNumber;
             item.OriginCountry = input.OriginCountry;
             item.Description = input.Description;
             item.CategoryId = input.CategoryId;
@@ -172,7 +171,6 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
             item.SellingPrice = input.SellingPrice;
             item.MinimumStock = input.MinimumStock;
             item.MaximumStock = input.MaximumStock;
-            item.VehicleCompatibility = input.VehicleCompatibility;
             var statusModule = "Products";
             if (item.Active != input.Active && PermissionCatalog.Valid(statusModule + ".Delete"))
             {

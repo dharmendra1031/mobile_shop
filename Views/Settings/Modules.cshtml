@@ -1,93 +1,30 @@
 @model BusinessSettings
 @inject Garage_spare_parts.Data.AccessControl Access
 @{ ViewData["Title"] = UiText.Get("Business modules"); }
-<div class="page-heading"><div><h1>@UiText.Get("Business modules")</h1></div></div>
+<div class="page-heading"><div><h1>@ViewData["Title"]</h1></div><span class="status">@UiText.Pick("Mobile Shop","متجر الهواتف المحمولة")</span></div>
 <form asp-action="Modules" method="post" class="form-panel module-config" id="module-config" data-enter-next data-master-keyboard>
     <div asp-validation-summary="All" class="validation"></div>
     <input type="hidden" name="RowVersion" value="@(Model.RowVersion == null ? "" : Convert.ToBase64String(Model.RowVersion))">
-
-    <div class="module-mode">
-        <strong>@UiText.Pick("Business mode","نوع النشاط")</strong>
-        <div class="module-mode-buttons" role="group" aria-label="@UiText.Pick("Business mode","نوع النشاط")">
-            <button class="button secondary" type="button" data-business-mode="both" aria-pressed="false">@UiText.Pick("Spare Parts + Garage","قطع الغيار والورشة")</button>
-            <button class="button secondary" type="button" data-business-mode="parts" aria-pressed="false">@UiText.Pick("Spare Parts only","قطع الغيار فقط")</button>
-            <button class="button secondary" type="button" data-business-mode="garage" aria-pressed="false">@UiText.Pick("Garage / Workshop only","الورشة فقط")</button>
-            <button class="button secondary" type="button" data-business-mode="none" aria-pressed="false">@UiText.Pick("Common ERP only","النظام المشترك فقط")</button>
+    <section class="module-panel">
+        <header class="module-panel-heading"><h2>@UiText.Pick("Retail modules","وحدات البيع بالتجزئة")</h2></header>
+        <div class="module-panel-body module-options">
+            <label class="setting-row"><span>@UiText.Get("Inventory")</span><input asp-for="Inventory" type="checkbox"></label>
+            <label class="setting-row"><span>@UiText.Pick("Allow negative stock","السماح بالمخزون السالب")</span><input asp-for="NegativeStock" type="checkbox"></label>
+            <label class="setting-row"><span>@UiText.Get("Purchase")</span><input asp-for="Purchase" type="checkbox"></label>
+            <label class="setting-row"><span>@UiText.Get("Sales / POS")</span><input asp-for="Sales" type="checkbox"></label>
+            <label class="setting-row"><span>@UiText.Pick("Sales quotations","عروض الأسعار")</span><input asp-for="EstimateQuotation" type="checkbox"></label>
+            <label class="setting-row"><span>@UiText.Pick("Credit sales","البيع الآجل")</span><input asp-for="CreditSales" type="checkbox"></label>
+            <label class="setting-row"><span>@UiText.Pick("Split payment","الدفع المجزأ")</span><input asp-for="SplitPayment" type="checkbox"></label>
+            <label class="setting-row"><span>@UiText.Get("VAT")</span><input asp-for="Vat" type="checkbox"></label>
+            <label class="setting-row"><span>@UiText.Get("Warranty")</span><input asp-for="Warranty" type="checkbox"></label>
+            <label class="setting-row"><span>@UiText.Get("Customer")</span><input asp-for="Customer" type="checkbox"></label>
+            <label class="setting-row"><span>@UiText.Get("Accounting")</span><input asp-for="Accounting" type="checkbox"></label>
+            <label class="setting-row"><span>@UiText.Get("Reports")</span><input asp-for="Reports" type="checkbox"></label>
+            <label class="setting-row"><span>@UiText.Get("WhatsApp / SMS")</span><input asp-for="Notifications" type="checkbox"></label>
+            <label class="setting-row"><span>@UiText.Pick("Auto create product subcategory","إنشاء فئة فرعية للأصناف تلقائياً")</span><input asp-for="AutoCreateProductSubcategory" type="checkbox"></label>
+            <label class="setting-row"><span>@UiText.Pick("Barcode scanning","مسح الباركود")</span><input asp-for="BarcodeScanning" type="checkbox"></label>
         </div>
-    </div>
-    <div class="module-panels">
-        <section class="module-panel module-common" data-module-group="common">
-            <header class="module-panel-heading"><h2>@UiText.Pick("Common ERP modules","وحدات النظام المشتركة")</h2></header>
-            <div class="module-panel-body module-options">
-                <label class="setting-row"><span>@UiText.Get("Inventory")</span><input asp-for="Inventory" type="checkbox"></label>
-                <label class="setting-row" data-disabled-reason="@UiText.Pick("Spare Parts and Inventory required","قطع الغيار والمخزون مطلوبان")"><span>@UiText.Pick("Allow negative stock", "السماح بالمخزون السالب")</span><input asp-for="NegativeStock" type="checkbox"></label>
-                <label class="setting-row"><span>@UiText.Get("Purchase")</span><input asp-for="Purchase" type="checkbox"></label>
-                <label class="setting-row"><span>@UiText.Get("Sales / POS")</span><input asp-for="Sales" type="checkbox"></label>
-                <label class="setting-row" data-disabled-reason="@UiText.Pick("Sales, Customer and Spare Parts or Garage required","المبيعات والعميل وقطع الغيار أو الورشة مطلوبة")"><span>@UiText.Pick("Credit sales", "البيع الآجل")</span><input asp-for="CreditSales" type="checkbox"></label>
-                <label class="setting-row" data-disabled-reason="@UiText.Pick("Sales and Spare Parts or Garage required","المبيعات وقطع الغيار أو الورشة مطلوبة")"><span>@UiText.Pick("Split payment", "الدفع المجزأ")</span><input asp-for="SplitPayment" type="checkbox"></label>
-                <label class="setting-row"><span>@UiText.Pick("VAT", "ضريبة القيمة المضافة")</span><input asp-for="Vat" type="checkbox"></label>
-                <label class="setting-row" data-disabled-reason="@UiText.Pick("Sales and Spare Parts or Garage required","المبيعات وقطع الغيار أو الورشة مطلوبة")"><span>@UiText.Pick("Warranty", "الضمان")</span><input asp-for="Warranty" type="checkbox"></label>
-                <label class="setting-row"><span>@UiText.Get("Customer")</span><input asp-for="Customer" type="checkbox"></label>
-                <label class="setting-row"><span>@UiText.Get("Accounting")</span><input asp-for="Accounting" type="checkbox"></label>
-                <label class="setting-row"><span>@UiText.Get("Reports")</span><input asp-for="Reports" type="checkbox"></label>
-                <label class="setting-row"><span>@UiText.Get("WhatsApp / SMS")</span><input asp-for="Notifications" type="checkbox"></label>
-            </div>
-        </section>
-        <section class="module-panel module-parts" data-module-group="parts">
-            <header class="module-panel-heading"><h2>@UiText.Pick("Auto Spare Parts","قطع غيار السيارات")</h2></header>
-            <div class="module-panel-body module-options">
-                <label class="setting-row"><span>@UiText.Get("Auto Spare Parts")</span><input asp-for="SpareParts" type="checkbox"></label>
-                <label class="setting-row" data-disabled-reason="@UiText.Pick("Spare Parts required","قطع الغيار مطلوبة")"><span>@UiText.Pick("Auto create product subcategory","إنشاء فئة فرعية للأصناف تلقائياً")</span><input asp-for="AutoCreateProductSubcategory" type="checkbox"></label>
-                <label class="setting-row" data-disabled-reason="@UiText.Pick("Spare Parts and Sales required","قطع الغيار والمبيعات مطلوبان")"><span>@UiText.Pick("Barcode scanning", "مسح الباركود")</span><input asp-for="BarcodeScanning" type="checkbox"></label>
-            </div>
-        </section>
-        <section class="module-panel module-garage" data-module-group="garage">
-            <header class="module-panel-heading"><h2>@UiText.Pick("Garage / Workshop","الورشة")</h2></header>
-            <div class="module-panel-body">
-                <div class="module-options">
-                    <label class="setting-row"><span>@UiText.Get("Garage / Workshop")</span><input asp-for="Garage" type="checkbox"></label>
-                <label class="setting-row"><span>@UiText.Get("Vehicle")</span><input asp-for="Vehicle" type="checkbox"></label>
-                </div>
-                <div class="module-garage-groups">
-                    <details class="module-tree" open>
-                        <summary>@UiText.Pick("Job card workflow","سير عمل بطاقة العمل")</summary>
-                        <div class="module-options module-suboptions">
-                            <label class="setting-row"><span>@UiText.Pick("Job Card", "بطاقة العمل")</span><input asp-for="JobCard" type="checkbox"></label>
-                <label class="setting-row"><span>@UiText.Pick("Customer complaint required","شكوى العميل إلزامية")</span><input asp-for="ComplaintRequired" type="checkbox"></label>
-                <label class="setting-row"><span>@UiText.Pick("Estimated completion time","وقت الإنجاز المتوقع")</span><input asp-for="CompletionTimeEnabled" type="checkbox"></label>
-                <label class="setting-row" data-disabled-reason="@UiText.Pick("Garage, Job Card, Customer and Vehicle required","الورشة وبطاقة العمل والعميل والمركبة مطلوبة")"><span>@UiText.Pick("Vehicle inspection", "فحص المركبة")</span><input asp-for="VehicleInspection" type="checkbox"></label>
-                <label class="setting-row"><span>@UiText.Pick("Estimate / quotation", "التقدير / عرض السعر")</span><input asp-for="EstimateQuotation" type="checkbox"></label>
-                <label class="setting-row"><span>@UiText.Pick("Customer approval", "موافقة العميل")</span><input asp-for="CustomerApproval" type="checkbox"></label>
-                <label class="setting-row" data-disabled-reason="@UiText.Pick("Garage, Job Card and Customer required","الورشة وبطاقة العمل والعميل مطلوبة")"><span>@UiText.Pick("Technician assignment", "تعيين الفني")</span><input asp-for="TechnicianAssignment" type="checkbox"></label>
-                <label class="setting-row" data-disabled-reason="@UiText.Pick("Garage, Job Card, Customer and Vehicle required","الورشة وبطاقة العمل والعميل والمركبة مطلوبة")"><span>@UiText.Pick("Service history", "سجل الخدمة")</span><input asp-for="ServiceHistory" type="checkbox"></label>
-                <label class="setting-row" data-disabled-reason="@UiText.Pick("Garage, Job Card and Customer required","الورشة وبطاقة العمل والعميل مطلوبة")"><span>@UiText.Pick("Photo upload", "رفع الصور")</span><input asp-for="PhotoUpload" type="checkbox"></label>
-                <label class="setting-row" data-disabled-reason="@UiText.Pick("Garage, Job Card, Customer, Spare Parts and Inventory required","الورشة وبطاقة العمل والعميل وقطع الغيار والمخزون مطلوبة")"><span>@UiText.Pick("Auto deduct parts", "الخصم الآلي للقطع")</span><input asp-for="AutoDeductParts" type="checkbox"></label>
-                        </div>
-                    </details>
-                    <details class="module-tree" open>
-                        <summary>@UiText.Get("Garage service modules")</summary>
-                        <div class="module-options module-suboptions" id="garage-service-settings">
-                            <label class="setting-row" data-disabled-reason="@UiText.Pick("Garage / Workshop required","الورشة مطلوبة")"><span>@UiText.Get("General Car Service")</span><input asp-for="GeneralService" type="checkbox"></label>
-                <label class="setting-row" data-disabled-reason="@UiText.Pick("Garage / Workshop required","الورشة مطلوبة")"><span>@UiText.Get("Mechanical")</span><input asp-for="Mechanical" type="checkbox"></label>
-                <label class="setting-row" data-disabled-reason="@UiText.Pick("Garage / Workshop required","الورشة مطلوبة")"><span>@UiText.Get("Electrical")</span><input asp-for="Electrical" type="checkbox"></label>
-                <label class="setting-row" data-disabled-reason="@UiText.Pick("Garage / Workshop required","الورشة مطلوبة")"><span>@UiText.Get("Computer Diagnosis")</span><input asp-for="ComputerDiagnosis" type="checkbox"></label>
-                <label class="setting-row" data-disabled-reason="@UiText.Pick("Garage / Workshop required","الورشة مطلوبة")"><span>@UiText.Get("AC / Air Conditioning")</span><input asp-for="AirConditioning" type="checkbox"></label>
-                <label class="setting-row" data-disabled-reason="@UiText.Pick("Garage / Workshop required","الورشة مطلوبة")"><span>@UiText.Get("Tyre / Wheel")</span><input asp-for="TyreWheel" type="checkbox"></label>
-                <label class="setting-row" data-disabled-reason="@UiText.Pick("Garage / Workshop required","الورشة مطلوبة")"><span>@UiText.Get("Battery")</span><input asp-for="Battery" type="checkbox"></label>
-                <label class="setting-row" data-disabled-reason="@UiText.Pick("Garage / Workshop required","الورشة مطلوبة")"><span>@UiText.Get("Body & Paint")</span><input asp-for="BodyPaint" type="checkbox"></label>
-                <label class="setting-row" data-disabled-reason="@UiText.Pick("Garage / Workshop required","الورشة مطلوبة")"><span>@UiText.Get("Car Wash & Detailing")</span><input asp-for="WashDetailing" type="checkbox"></label>
-                <label class="setting-row" data-disabled-reason="@UiText.Pick("Garage / Workshop required","الورشة مطلوبة")"><span>@UiText.Get("Emergency / Mobile Garage")</span><input asp-for="MobileGarage" type="checkbox"></label>
-                        </div>
-                    </details>
-                </div>
-            </div>
-        </section>
-    </div>
-    <div class="form-actions module-save"><div class="module-counts" aria-live="polite"><strong>@UiText.Pick("Enabled settings","الإعدادات المفعلة"): <output id="module-total"></output></strong><span>@UiText.Pick("Common","مشترك"): <output id="module-common-count"></output></span><span>@UiText.Pick("Spare Parts","قطع الغيار"): <output id="module-parts-count"></output></span><span>@UiText.Pick("Garage","الورشة"): <output id="module-garage-count"></output></span></div><button class="button secondary" type="button" id="module-reset">@UiText.Pick("Reset","إلغاء التغييرات غير المحفوظة")</button><button class="button primary" type="submit">@UiText.Get("Save settings")</button></div>
+    </section>
+    <div class="form-actions"><button class="button secondary" type="reset">@UiText.Pick("Reset","إلغاء التغييرات غير المحفوظة")</button><button class="button primary" type="submit">@UiText.Get("Save settings")</button></div>
 </form>
-
-@section Scripts {
-    <script src="~/js/module-settings.js" asp-append-version="true" defer></script>
-}
-
 @if((await Access.SettingsAsync())?.Notifications==true && await Access.IsAdminAsync()){<div class="form-actions"><a class="button secondary" asp-controller="Notifications" asp-action="Index">@UiText.Pick("Notification channels and queue","قنوات الإشعارات وقائمة الإرسال")</a></div>}

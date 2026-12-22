@@ -5,7 +5,7 @@ namespace Garage_spare_parts.Models;
 public class BusinessSettings
 {
     public int Id { get; set; } = 1;
-    [Display(Name = "Auto Spare Parts")] public bool SpareParts { get; set; }
+    [Display(Name = "Retail products")] public bool SpareParts { get; set; } = true;
     [Display(Name = "Garage / Workshop")] public bool Garage { get; set; }
     [Display(Name = "Inventory")] public bool Inventory { get; set; } = true;
     [Display(Name = "Negative stock")] public bool NegativeStock { get; set; }

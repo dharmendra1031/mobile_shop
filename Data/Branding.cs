@@ -16,19 +16,12 @@ public sealed class Branding(AppDbContext db, IConfiguration config)
         var arabic = UiText.Arabic;
         var company = await db.Companies.AsNoTracking().Where(x => x.Id == 1)
             .Select(x => new { x.Name, x.ArabicName, HasLogo = x.LogoPath != null || x.LogoPng != null }).SingleOrDefaultAsync(ct);
-        var settings = await db.BusinessSettings.AsNoTracking().Where(x => x.Id == 1)
-            .Select(x => new { x.Garage, x.SpareParts }).SingleOrDefaultAsync(ct);
         var name = config[arabic ? "Branding:ProductNameAr" : "Branding:ProductName"];
-        if (string.IsNullOrWhiteSpace(name)) name = UiText.Get("Automotive ERP");
+        if (string.IsNullOrWhiteSpace(name)) name = UiText.Pick("KEIFAC Mobile Shop","كيفاك للهواتف المحمولة");
         var companyName = arabic && !string.IsNullOrWhiteSpace(company?.ArabicName)
             ? company.ArabicName : company?.Name;
-        var mode = (settings?.Garage == true, settings?.SpareParts == true) switch
-        {
-            (true, true) => ("Combined operations", "Workshop and auto spare parts management."),
-            (true, false) => ("Workshop operations", "Vehicle and workshop service management."),
-            (false, true) => ("Spare parts operations", "Auto spare parts and counter business management."),
-            _ => ("Business setup", "Configure your business workspace.")
-        };
+        var mode = (UiText.Pick("Mobile Shop","متجر الهواتف المحمولة"),
+                    UiText.Pick("Mobile phones and accessories retail management.","إدارة بيع الهواتف المحمولة وملحقاتها"));
         return new(name, string.IsNullOrWhiteSpace(companyName) ? name : companyName,
             company?.HasLogo == true, UiText.Get(mode.Item1), UiText.Get(mode.Item2));
     }

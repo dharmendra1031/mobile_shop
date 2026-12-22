@@ -45,7 +45,7 @@
 @if((await Access.CanAsync("Lookup.Unit", "View")) || (await Access.CanAsync("Lookup.ProductCategory", "View")) || (await Access.CanAsync("Lookup.Brand", "View")) || (await Access.CanAsync("Lookup.ProductSubcategory", "View")) || (await Access.CanAsync("Products", "View")) || (await Access.CanAsync("Products","View")) || (await Access.CanAsync("Products","Add")))
 {
     <section class="dashboard-section">
-        <div class="section-heading"><h2>@UiText.Pick("Spare Parts Masters","بيانات قطع الغيار")</h2></div>
+        <div class="section-heading"><h2>@UiText.Pick("Product Masters","بيانات المنتجات")</h2></div>
         <div class="master-grid">
     @if (await Access.CanAsync("Lookup.Unit", "View"))
     {
@@ -53,19 +53,19 @@
     }
     @if (await Access.CanAsync("Lookup.ProductCategory", "View"))
     {
-        <a class="master-tile" asp-controller="Lookups" asp-action="Index" asp-route-kind="ProductCategory"><strong>@UiText.Pick("Product Category Master", "فئات المنتجات")</strong><span>@UiText.Pick("Parts classification", "تصنيف قطع الغيار")</span></a>
+        <a class="master-tile" asp-controller="Lookups" asp-action="Index" asp-route-kind="ProductCategory"><strong>@UiText.Pick("Product Category Master", "فئات المنتجات")</strong><span>@UiText.Pick("Product classification", "تصنيف المنتجات")</span></a>
     }
     @if (await Access.CanAsync("Lookup.Brand", "View"))
     {
-        <a class="master-tile" asp-controller="Lookups" asp-action="Index" asp-route-kind="Brand"><strong>@UiText.Pick("Brand Master", "العلامات التجارية")</strong><span>@UiText.Pick("Parts brands", "علامات قطع الغيار")</span></a>
+        <a class="master-tile" asp-controller="Lookups" asp-action="Index" asp-route-kind="Brand"><strong>@UiText.Pick("Brand Master", "العلامات التجارية")</strong><span>@UiText.Pick("Product brands", "علامات المنتجات")</span></a>
     }
     @if (await Access.CanAsync("Lookup.ProductSubcategory", "View"))
     {
-        <a class="master-tile" asp-controller="Lookups" asp-action="Index" asp-route-kind="ProductSubcategory"><strong>@UiText.Pick("Product Subcategory Master", "الفئات الفرعية للمنتجات")</strong><span>@UiText.Pick("Category-wise parts groups", "مجموعات قطع الغيار حسب الفئة")</span></a>
+        <a class="master-tile" asp-controller="Lookups" asp-action="Index" asp-route-kind="ProductSubcategory"><strong>@UiText.Pick("Product Subcategory Master", "الفئات الفرعية للمنتجات")</strong><span>@UiText.Pick("Category-wise product groups", "مجموعات المنتجات حسب الفئة")</span></a>
     }
     @if (await Access.CanAsync("Products", "View"))
     {
-        <a class="master-tile" asp-controller="Products" asp-action="Index"><strong>@UiText.Pick("Product Master", "بيانات الأصناف")</strong><span>@UiText.Pick("SKU, barcode, OEM and pricing", "رمز الصنف والباركود ورقم القطعة الأصلي والأسعار")</span></a>
+        <a class="master-tile" asp-controller="Products" asp-action="Index"><strong>@UiText.Pick("Product Master", "بيانات الأصناف")</strong><span>@UiText.Pick("SKU, barcode and pricing", "رمز الصنف والباركود والأسعار")</span></a>
     }
     @if(await Access.CanAsync("Products","View")) {
         <a class="master-tile" asp-controller="ProductTools" asp-action="PriceChecker"><strong>@UiText.Pick("Price checker","فحص الأسعار")</strong><span>@UiText.Pick("Search barcode, SKU or name","بحث بالباركود أو الرمز أو الاسم")</span></a>

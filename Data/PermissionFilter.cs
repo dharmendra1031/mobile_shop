@@ -53,6 +53,11 @@ public class PermissionFilter(AccessControl access) : IAsyncActionFilter
             return;
         }
 
+        if(controller=="BatteryCores")
+        {
+            context.Result=new ForbidResult();
+            return;
+        }
         var args = context.ActionArguments;
         args.TryGetValue("input", out var input);
         var id = input switch

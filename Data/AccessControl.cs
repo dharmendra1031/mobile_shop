@@ -41,8 +41,13 @@ public class AccessControl(AppDbContext db, IHttpContextAccessor http, IOptions<
         return (false, true, claims.Where(PermissionCatalog.Valid).ToHashSet(StringComparer.Ordinal));
     }
 
-    public Task<BusinessSettings?> SettingsAsync() => _settings ??=
-        db.BusinessSettings.AsNoTracking().SingleOrDefaultAsync(x => x.Id == 1, Ct);
+    public Task<BusinessSettings?> SettingsAsync()=>_settings??=LoadSettingsAsync();
+    private async Task<BusinessSettings?> LoadSettingsAsync()
+    {
+        var settings=await db.BusinessSettings.AsNoTracking().SingleOrDefaultAsync(x=>x.Id==1,Ct);
+        if(settings!=null)MobileShopMode.Apply(settings);
+        return settings;
+    }
 
     public async Task<bool> IsAdminAsync() => (await AccessAsync()).Admin;
     public static bool IsManagerCostRole(string? normalizedRole) => normalizedRole is "MANAGER" or "BRANCH MANAGER";
@@ -81,7 +86,7 @@ public class AccessControl(AppDbContext db, IHttpContextAccessor http, IOptions<
 
     public async Task<bool> CanAsync(string module, string action)
     {
-        if (!PermissionCatalog.Valid(module + "." + action)) return false;
+        if (MobileShopMode.AutomotiveModule(module) || !PermissionCatalog.Valid(module + "." + action)) return false;
         var access = await AccessAsync();
         if (!access.Active) return false;
         var settings = await SettingsAsync();

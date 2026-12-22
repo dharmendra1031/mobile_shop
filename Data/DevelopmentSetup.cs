@@ -41,7 +41,7 @@ internal static class DevelopmentSetup
                 RequireSuccess(await roles.CreateAsync(new IdentityRole<int>(role)));
 
         if (!await db.Companies.AnyAsync())
-            db.Companies.Add(new CompanyProfile { Name = "Automotive ERP Development", ArabicName = "نظام إدارة أعمال السيارات - التطوير" });
+            db.Companies.Add(new CompanyProfile { Name = "KEIFAC Mobile Shop Development", ArabicName = "متجر هواتف كيفاك - التطوير" });
         var branch = await db.Branches.Where(b => b.Code == "DEV" || b.Name == "Development Branch").OrderByDescending(b=>b.Code=="DEV").ThenBy(b=>b.Id).FirstOrDefaultAsync();
         if (branch is null)
         {
@@ -56,18 +56,9 @@ internal static class DevelopmentSetup
         // SRS defaults are neutral. An explicit local fixture mode may enable modules.
         if (!await db.BusinessSettings.AnyAsync())
         {
-            var mode = configuration["DatabaseSetup:InitialBusinessMode"] ?? "Unconfigured";
-            if (mode is not ("Unconfigured" or "GarageOnly" or "SparePartsOnly" or "Combined"))
-                throw new InvalidOperationException("Invalid InitialBusinessMode.");
-            var garage = mode is "GarageOnly" or "Combined";
-            var parts = mode is "SparePartsOnly" or "Combined";
-            db.BusinessSettings.Add(new BusinessSettings
-            {
-                Garage = garage, SpareParts = parts, Vehicle = garage,
-                GeneralService = garage, Mechanical = garage, Electrical = garage,
-                ComputerDiagnosis = garage, AirConditioning = garage, TyreWheel = garage,
-                Battery = garage, BodyPaint = garage, WashDetailing = garage, MobileGarage = garage
-            });
+            var settings=new BusinessSettings();
+            MobileShopMode.Apply(settings);
+            db.BusinessSettings.Add(settings);
         }
 
         if (!await db.GeneralPreferences.AnyAsync(x => x.BranchId == branch.Id))

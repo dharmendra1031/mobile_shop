@@ -10,13 +10,17 @@ namespace Garage_spare_parts.Controllers;
 public class SettingsController(AppDbContext db, AccessControl access) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> Modules(CancellationToken ct) =>
-        View(await db.BusinessSettings.AsNoTracking().SingleAsync(x => x.Id == 1, ct));
+    public async Task<IActionResult> Modules(CancellationToken ct)
+    {
+        var settings=await db.BusinessSettings.AsNoTracking().SingleAsync(x=>x.Id==1,ct);
+        MobileShopMode.Apply(settings);
+        return View(settings);
+    }
 
     [HttpPost]
     public async Task<IActionResult> Modules(BusinessSettings input, CancellationToken ct)
     {
-        input.NormalizeFeatureDependencies();
+        MobileShopMode.Apply(input);
         if (!ModelState.IsValid) return View(input);
         if (input.RowVersion is not { Length: 8 }) return BadRequest();
         await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ct);

@@ -87,12 +87,6 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         {
             ViewData["SavedInvoiceId"]=savedId.Value;
             ViewData["SavedPrint"]=savedPrint && await access.CanAsync("Sales","Print");
-            if(mode!="barcode" && await access.CanAsync("Sales","View"))
-            {
-                var sources=await RetailBatterySources.ForInvoice(db,BranchId,savedId.Value)
-                    .OrderBy(x=>x.LineId).Take(100).ToListAsync(ct);
-                ViewData["RetailBatterySources"]=sources.Where(x=>x.Remaining>=1).ToList();
-            }
         }
         var input=new SaleInput {Token=Guid.NewGuid()};
         if(string.IsNullOrEmpty(mode))
@@ -159,6 +153,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
     public async Task<IActionResult> Create(SaleInput input,bool print,CancellationToken ct,[FromQuery] string? mode=null,bool saveDraft=false)
     {
         if(!await SetPosMode(mode))return BadRequest();
+        if(MobileShopMode.LegacyBatteryInput(input))return BadRequest();
         if(mode=="customer" && input.CustomerId is not >0) ModelState.AddModelError(nameof(input.CustomerId),UiText.Pick("Select a customer.","اختر العميل."));
         var ajax=Request.Headers["X-Pos-Submit"]=="1";
         var counter=string.IsNullOrEmpty(mode)&&!input.CorrectsInvoiceId.HasValue;
