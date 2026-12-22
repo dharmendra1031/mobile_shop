@@ -1,6 +1,6 @@
 // Asynchronous barcode lookup regression against production sales.js. No database.
 async function run(source) {
-    function setup(stockCheck=false,cashTracking=false,mode="",accountTracking=false,batteryTracking=false,counterSetup=false,inline=false,draftSize=0) {
+    function setup(stockCheck=false,cashTracking=false,mode="",accountTracking=false,batteryTracking=false,counterSetup=false,inline=false,draftSize=0,defaultCash=false,otherPayment=false) {
         const scan={value:"",focus(){},addEventListener(n,fn){this[n]=fn;}};
         const button={disabled:false,addEventListener(n,fn){this[n]=fn;}}; // Catalogue retry, not barcode submit.
         const error={hidden:true};
@@ -18,8 +18,10 @@ async function run(source) {
         const lineHandlers={};const lines={children:[row],querySelectorAll:()=>[],addEventListener(k,fn){lineHandlers[k]=fn;}};
         const focus=[],moves=[],submit={focus(){focus.push("save")}},tender={value:"0",focus(){focus.push("payment")}},handlers={};
         const customer={value:"1"};
-        const form={dataset:{posMode:mode,barcodeNotFound:"Barcode not found.",priceError:"Selling price is not configured.",barcodeEnabled:"true",stockCheck:String(stockCheck),itemUrl:"/Sales/Item",error:"Invalid",scanBusy:"Wait for the current barcode lookup, then try again.",stockError:"Insufficient stock balance.",credit:"true",split:"true",invalid:"Invalid"},
-            querySelectorAll:key=>key==="[data-tender]"?[tender]:[submit],querySelector:()=>customer,addEventListener(n,fn){handlers[n]=fn;}};
+        const otherTender={value:"0"},tenders=otherPayment?[tender,otherTender]:[tender];
+        const methods=tenders.map((_,i)=>({dataset:{payMethod:String(i),cashMethod:String(i===0)},pressed:false,setAttribute(k,v){if(k==="aria-pressed")this.pressed=v==="true";}}));
+        const form={dataset:{defaultCash:String(defaultCash),posMode:mode,barcodeNotFound:"Barcode not found.",priceError:"Selling price is not configured.",barcodeEnabled:"true",stockCheck:String(stockCheck),itemUrl:"/Sales/Item",error:"Invalid",scanBusy:"Wait for the current barcode lookup, then try again.",stockError:"Insufficient stock balance.",credit:"true",split:"true",invalid:"Invalid"},
+            querySelectorAll:key=>key==="[data-tender]"?tenders:[submit],querySelector:()=>customer,addEventListener(n,fn){handlers[n]=fn;}};
         const els={"sales-form":form,"sale-lines":lines,"sale-template":{},"sale-add":{addEventListener(){},click(){focus.push("add")}},"sale-error":error,
             "sale-total":{},"sale-paid":{},"sale-due":{},"sale-status":{},"sale-catalog-search":scan,"sale-catalog-retry":button,"sale-subtotal":{},"sale-discount-total":{},"sale-taxable":{},"sale-vat":{},"sale-save":submit,"sale-save-print":{focus(){focus.push("print")}}};
         // Actual POS now scans on catalogue search Enter. Mock catalogue requests separately.
@@ -50,7 +52,7 @@ async function run(source) {
             Object.assign(els,{"CustomerId":customer,"counter-contact":{dataset:{url:"/References/Search",add:"true",mobile:"true"}},
                 "pos-customer-mobile":input(),"pos-customer-name":input(),"counter-contact-status":{},"counter-customer-clear":input(),"counter-matches":{items:[],append(b){this.items.push(b);},replaceChildren(){this.items=[];}},
                 "counter-credit-choice":input(),"counter-received":input(),"counter-cash-field":{},
-                "sale-payment-options":{querySelectorAll:()=>[]}});
+                "sale-payment-options":{querySelectorAll:()=>methods}});
         }
         const fetch=url=>url.path==="/Sales/Catalog"
             ?(catalogRequests++,catalogQueries.push(new Map(url.searchParams)),Promise.resolve({ok:true,json:async()=>({items:[],hasMore:false})}))
@@ -71,7 +73,7 @@ async function run(source) {
         const RequestUrl=function(path){this.path=path;this.searchParams=new Map();Object.defineProperty(this,"href",{get:()=>path+"?"+[...this.searchParams].map(([k,v])=>k+"="+v).join("&")});};
         new Function("document","window","fetch","location","URL","Option","AbortController","clearTimeout","setTimeout",source)(doc,window,fetch,{origin:"http://localhost"},RequestUrl,Option,class{constructor(){this.signal={}}abort(){}},()=>{},inline?fn=>fn():()=>{});
         const flush=async()=>{for(let i=0;i<12;i++)await Promise.resolve();};
-        return {warrantyMonths,installationDate,cash:()=>handlers.click({target:{closest:k=>k==="[data-pay-method]"?{dataset:{payMethod:"0",cashMethod:"true"}}:null}}),scan,button,error,select,qty,battery,rate,discount,tax,els,focus,moves,form,customer,tender,requests,submit,flush,get catalogRequests(){return catalogRequests;},accountRequests,catalogQueries,accountLink, adjust:n=>lineHandlers.click({target:{closest:k=>k==="[data-qty-change]"?{dataset:{qtyChange:String(n)},closest:()=>row}:null}}), sync:()=>handlers.input(),credit:()=>handlers.click({target:{closest:key=>key==="[data-credit-choice]"?{}:null}}),
+        return {methods,otherTender,warrantyMonths,installationDate,method:i=>handlers.click({target:{closest:k=>k==="[data-pay-method]"?methods[i]:null}}),cash:()=>handlers.click({target:{closest:k=>k==="[data-pay-method]"?methods[0]:null}}),scan,button,error,select,qty,battery,rate,discount,tax,els,focus,moves,form,customer,tender,requests,submit,flush,get catalogRequests(){return catalogRequests;},accountRequests,catalogQueries,accountLink, adjust:n=>lineHandlers.click({target:{closest:k=>k==="[data-qty-change]"?{dataset:{qtyChange:String(n)},closest:()=>row}:null}}), sync:()=>handlers.input(),credit:()=>handlers.click({target:{closest:key=>key==="[data-credit-choice]"?{}:null}}),
             key:(key,props={})=>{const e={key,prevented:false,preventDefault(){this.prevented=true;},stopPropagation(){},...props};handlers.keydown(e);return e.prevented;},
             enter:()=>scan.keydown({key:"Enter",preventDefault(){},repeat:false}),
             complete:(i,ok=true,available="99.000",rate="5.000",unit="PCS",wholePiece=false)=>requests[i].resolve({ok,status:ok?200:mode==="barcode"?404:500,json:async()=>({id:1,text:"Part",unit,wholePiece,rate,available})})};
@@ -102,13 +104,39 @@ async function run(source) {
             s.complete(0,false);await s.flush();s.complete(1);await s.flush();
             eq(s.qty.value,"1");eq(s.submit.disabled,true);
         },
-        "A fresh counter needs explicit cash selection for a walk-in sale":async()=>{
-            const s=setup(false,true,"",false,false,true,true);
+        "Fresh counter defaults to cash without posting an empty cart":async()=>{
+            const s=setup(false,true,"",false,false,true,true,0,true);
+            eq(s.methods[0].pressed,true);eq(Number(s.tender.value),0);eq(s.submit.disabled,true);
             s.customer.value="";s.scan.value="111";s.enter();s.complete(0);await s.flush();
-            eq(s.submit.disabled,true);
-            eq(Number(s.tender.value),0);
-            s.cash();eq(s.tender.value,"5.000");eq(s.submit.disabled,false);
+            eq(s.tender.value,"5.000");eq(s.els["counter-received"].value,"5.000");
+            eq(s.methods[0].pressed,true);eq(s.submit.disabled,false);
             eq(s.els["counter-credit-choice"].value,"");
+        },
+        "Cash default stays selected on invalid exchange but cannot post":async()=>{
+            const s=setup(false,true,"",false,false,true,true,0,true);
+            s.scan.value="111";s.enter();s.complete(0);await s.flush();
+            s.els["pos-exchange-enabled"].checked=true;s.els["pos-exchange-rate"].value="";s.sync();
+            eq(s.methods[0].pressed,true);eq(s.submit.disabled,true);
+            s.els["pos-exchange-rate"].value="1.000";s.sync();
+            eq(s.tender.value,"4.000");eq(s.submit.disabled,false);
+        },
+        "Cash default can be replaced by another enabled tender":async()=>{
+            const s=setup(false,true,"",false,false,true,true,0,true,true);
+            s.scan.value="111";s.enter();s.complete(0);await s.flush();
+            s.method(1);eq(s.methods[0].pressed,false);eq(s.methods[1].pressed,true);
+            eq(s.tender.value,"0.000");eq(s.otherTender.value,"5.000");eq(s.submit.disabled,false);
+            s.qty.value="2";s.sync();
+            eq(s.otherTender.value,"10.000");eq(s.tender.value,"0.000");
+            s.cash();eq(s.methods[0].pressed,true);eq(s.methods[1].pressed,false);
+            eq(s.tender.value,"10.000");eq(s.otherTender.value,"0.000");
+        },
+        "No default cash when cash is unavailable or form is not fresh":async()=>{
+            const unavailable=setup(false,false,"",false,false,true,true,0,true);
+            eq(unavailable.methods[0].pressed,false);
+            const draft=setup(false,true,"",false,false,true,true,0,false);
+            eq(draft.methods[0].pressed,false);
+            draft.scan.value="111";draft.enter();draft.complete(0);await draft.flush();
+            eq(draft.submit.disabled,true);eq(Number(draft.tender.value),0);
         },
         "Customer selection cannot silently create credit and a changed total cancels credit approval":async()=>{
             const s=setup(false,true,"",false,false,true,true);

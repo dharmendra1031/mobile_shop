@@ -22,6 +22,10 @@
     const cashFields=tenders.map((_,i)=>document.getElementById("cash-received-"+i));
     const inlineCash=document.getElementById("counter-received");
     const counterCash=cashFields.findIndex(Boolean);
+    // Cash is the initial choice only for a fresh Counter POS. Drafts, corrections
+    // and other modes retain their explicit payment amounts.
+    const defaultCashTender=inlineCash && counterCash>=0 && form.dataset.defaultCash==="true" ? counterCash : null;
+    fullTender=defaultCashTender;
     let editedCash=false;
     if(inlineCash && counterCash>=0)inlineCash.addEventListener("input",()=>{editedCash=true;});
     function clearCash(){setCreditIntent();editedCash=false;cashFields.forEach(field=>{if(field)field.value="";});}
@@ -319,7 +323,7 @@
         if(paymentOptions){
             paymentOptions.querySelectorAll("[data-pay-method]").forEach(b=>{
                 const i=Number(b.dataset.payMethod);
-                const active=usedTenders===1 && paid===total && total>0n && (()=>{try{return milli(tenders[i].value)>0n;}catch{return false;}})();
+                const active=(inlineCash && fullTender===i) || (usedTenders===1 && paid===total && total>0n && (()=>{try{return milli(tenders[i].value)>0n;}catch{return false;}})());
                 b.setAttribute("aria-pressed",String(active));
             });
         }
@@ -492,7 +496,7 @@
             if(exchangeBrand)exchangeBrand.value="";
         }
         row.remove();
-        if(!lines.children.length){fullTender=null;clearCash();tenders.forEach(t=>t.value="0.000");}
+        if(!lines.children.length){fullTender=defaultCashTender;clearCash();tenders.forEach(t=>t.value="0.000");}
         sync();
     });
     window.jQuery(form).on("change","select",sync);
