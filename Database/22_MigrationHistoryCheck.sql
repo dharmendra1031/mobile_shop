@@ -1,5 +1,5 @@
--- READ ONLY. Run on the existing Garage_spare_parts database, not master.
-USE [Garage_spare_parts];
+-- READ ONLY. Run on the existing mobile_shop database, not master.
+USE [mobile_shop];
 GO
 SET NOCOUNT ON;
 SELECT DB_NAME() AS DatabaseName;

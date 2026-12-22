@@ -1,6 +1,6 @@
 -- Regression cases that reject before posting. Run against the existing Garage database only.
 SET NOCOUNT ON;
-IF DB_NAME()<>N'Garage_spare_parts' THROW 51000,'Connect to Garage_spare_parts first.',1;
+IF DB_NAME()<>N'mobile_shop' THROW 51000,'Connect to mobile_shop first.',1;
 
 BEGIN TRY
     EXEC dbo.PostSalesInvoice @BranchId=0,@UserId=0,@TerminalId=0,@Token=NULL,

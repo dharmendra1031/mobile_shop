@@ -1,5 +1,5 @@
 USE [master];
 GO
-IF DB_ID(N'Garage_spare_parts') IS NULL
-    CREATE DATABASE [Garage_spare_parts];
+IF DB_ID(N'mobile_shop') IS NULL
+    CREATE DATABASE [mobile_shop];
 GO

@@ -1,4 +1,6 @@
-# Garage & Auto Spare Parts Management System
+# KEIFAC Mobile Shop
+
+This repository is an inherited automotive ERP baseline; mobile-specific modules are not yet implemented. Its default SQL Server database is `mobile_shop`, independent of Anwaar Babjee. Development is on `development` only.
 
 Configuration-based automotive ERP for Kuwait. Application development is maintained on the development branch.
 

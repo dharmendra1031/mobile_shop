@@ -1,6 +1,6 @@
 -- Phase 1 verification on the existing named database. SELECT only; no fixtures, no posting, no DDL.
 SET NOCOUNT ON;
-IF DB_NAME()<>N'Garage_spare_parts' THROW 52900,'Select the existing Garage_spare_parts database first.',1;
+IF DB_NAME()<>N'mobile_shop' THROW 52900,'Select the existing mobile_shop database first.',1;
 IF NOT EXISTS(SELECT 1 FROM dbo.__EFMigrationsHistory WHERE MigrationId=N'20261209223000_CashMovementReports')
  THROW 52901,'Latest Phase 1 migration has not been applied.',1;
 DECLARE @issues TABLE(CheckName nvarchar(100),IssueCount bigint);

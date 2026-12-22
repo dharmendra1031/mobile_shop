@@ -58,7 +58,7 @@ dotnet restore
 dotnet build -c Release
 dotnet tool install --global dotnet-ef --version 8.0.34
 set ASPNETCORE_ENVIRONMENT=Development
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=YOURSERVER;Database=Garage_spare_parts;Trusted_Connection=True;TrustServerCertificate=True"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=YOURSERVER;Database=mobile_shop;Trusted_Connection=True;TrustServerCertificate=True"
 dotnet ef migrations add InitialMasters
 dotnet ef database update
 dotnet user-secrets set "Admin:UserName" "admin"

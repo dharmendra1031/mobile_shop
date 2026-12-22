@@ -1,4 +1,4 @@
-USE [Garage_spare_parts];
+USE [mobile_shop];
 GO
 SET NOCOUNT ON;
 SELECT MigrationId, ProductVersion FROM dbo.__EFMigrationsHistory ORDER BY MigrationId;

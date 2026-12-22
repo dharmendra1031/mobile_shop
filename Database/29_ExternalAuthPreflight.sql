@@ -1,5 +1,5 @@
 -- Read-only: no credential or token values returned.
-USE [Garage_spare_parts];
+USE [mobile_shop];
 GO
 IF OBJECT_ID(N'dbo.UserLogins',N'U') IS NOT NULL
  EXEC(N'SELECT N''UserLogins'' AS TableName,COUNT_BIG(*) AS RecordCount FROM dbo.UserLogins;');

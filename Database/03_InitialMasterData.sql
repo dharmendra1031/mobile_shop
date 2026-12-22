@@ -1,6 +1,7 @@
 -- Run 02_CreateSchema.sql first. Development fixtures use --initialize-development.
-USE [Garage_spare_parts];
+USE [mobile_shop];
 GO
+IF DB_NAME() <> N'mobile_shop' THROW 50001,'Select mobile_shop before seeding.',1;
 SET XACT_ABORT ON;
 SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
 BEGIN TRANSACTION;

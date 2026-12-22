@@ -1,5 +1,5 @@
 -- Read-only. Run after WorkshopExpenseAttribution (61) on the existing database. No fixtures.
-USE [Garage_spare_parts];
+USE [mobile_shop];
 GO
 SET NOCOUNT ON;
 IF NOT EXISTS(SELECT 1 FROM dbo.__EFMigrationsHistory WHERE MigrationId=N'20261210017000_WorkshopExpenseAttribution')

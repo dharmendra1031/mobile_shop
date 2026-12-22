@@ -1,6 +1,6 @@
--- READ-ONLY. Run against the intended Garage_spare_parts database in SSMS.
+-- READ-ONLY. Run against the intended mobile_shop database in SSMS.
 -- This is a migration inventory, not a migration or a backup.
-USE [Garage_spare_parts];
+USE [mobile_shop];
 GO
 SET NOCOUNT ON;
 
