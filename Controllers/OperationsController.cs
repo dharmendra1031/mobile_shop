@@ -48,6 +48,8 @@ public class OperationsController(AppDbContext db, AccessControl access) : Contr
     public async Task<IActionResult> Series(DocumentSeries input, CancellationToken ct)
     {
         if (!ModelState.IsValid || !Enum.IsDefined(input.Kind)) return BadRequest(ModelState);
+        if((input.Kind is DocumentKind.Stock or DocumentKind.StockTransfer) && await db.DocumentSeries.AnyAsync(x=>x.BranchId==BranchId && x.Kind!=input.Kind && (x.Kind==DocumentKind.Stock || x.Kind==DocumentKind.StockTransfer) && x.Prefix==input.Prefix,ct))
+            return BadRequest(UiText.Pick("Stock and transfer prefixes must be different.","يجب أن تختلف بادئات المخزون والتحويل."));
         var row = await db.DocumentSeries.FindAsync([BranchId, input.Kind], ct);
         if (row is null)
         {

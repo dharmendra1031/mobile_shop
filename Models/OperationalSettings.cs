@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Garage_spare_parts.Models;
 
-public enum DocumentKind { Stock, PurchaseQuote, PurchaseOrder, Receipt, PurchaseInvoice, PurchaseReturn, SalesQuote, Invoice, SalesReturn, JobCard, Payment, Expense }
+public enum DocumentKind { Stock, PurchaseQuote, PurchaseOrder, Receipt, PurchaseInvoice, PurchaseReturn, SalesQuote, Invoice, SalesReturn, JobCard, Payment, Expense, StockTransfer }
 public enum PrintKind { A4, Thermal58, Thermal80, Barcode }
 
 public class GeneralPreferences

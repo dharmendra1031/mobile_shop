@@ -29,6 +29,7 @@
     <EmbeddedResource Include="Reports/PurchaseOrderA4.rdlc" />
     <EmbeddedResource Include="Reports/PurchaseOrderDataSet.xsd" />
     <EmbeddedResource Include="Reports/StockTransferA4.rdlc" />
+    <EmbeddedResource Include="Reports/StockTransferNoCostA4.rdlc" />
     <EmbeddedResource Include="Reports/StockTransferDataSet.xsd" />
     <EmbeddedResource Include="Reports/DirectPurchaseInvoiceA4.rdlc" />
     <EmbeddedResource Include="Reports/DirectPurchaseInvoiceDataSet.xsd" />

@@ -10,8 +10,14 @@ on:
       - 'Views/Inventory/Create.cshtml'
       - 'Data/StockTransferPdf.cs'
       - 'Data/PermissionFilter.cs'
+      - 'Data/AccessControl.cs'
+      - 'Data/MasterCodes.cs'
+      - 'Models/OperationalSettings.cs'
+      - 'Migrations/20261222100000_TransferVoucherSeries.cs'
+      - 'Tools/Test-TransferVoucherSeries.ps1'
       - 'Reports/StockTransfer*'
       - 'wwwroot/js/stock-transfer.js'
+      - 'wwwroot/js/stock.js'
       - 'Tools/Test-StockTransfer*'
       - 'Garage_spare_parts.csproj'
   workflow_dispatch:
@@ -33,6 +39,13 @@ jobs:
           node-version: '22'
       - name: Check preview cost arithmetic
         run: node Tools/Test-StockTransferTotals.cjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install browser test driver
+        run: python -m pip install playwright
+      - name: Transfer browser UI fixture
+        run: python Tools/Test-StockTransferLayout.py
       - name: Build and render actual transfer voucher report
         shell: pwsh
         run: |
@@ -47,3 +60,33 @@ jobs:
           path: ${{ runner.temp }}/stock-transfer-test/**/*.pdf
           if-no-files-found: error
           retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: stock-transfer-layout-fixture
+          path: ${{ runner.temp }}/transfer-layout/*.png
+          if-no-files-found: error
+  sql-transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: 'LocalFixtureOnly!2026x'
+        ports:
+          - 1433:1433
+    env:
+      TRANSFER_TEST_SQL: 'Server=localhost,1433;Database=master;User ID=sa;Password=LocalFixtureOnly!2026x;TrustServerCertificate=True;Connect Timeout=3'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Transfer sequence and branch authorization migration fixture
+        shell: pwsh
+        run: ./Tools/Test-TransferVoucherSeries.ps1

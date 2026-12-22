@@ -81,6 +81,7 @@ public partial class InventoryController(AppDbContext db, AccessControl access, 
         if(!ModelState.IsValid || q.Length>150 || page<1 || page>100000) return BadRequest();
         const int size=40;
         var arabic=UiText.Arabic;
+        var canViewCost=await access.CanViewCostAsync();
         var rows=await (from p in db.Products.AsNoTracking()
             join u in db.Lookups.AsNoTracking() on p.UnitId equals u.Id
             where p.Active && (q=="" || p.Code.StartsWith(q) || p.Name.Contains(q) ||
@@ -91,12 +92,12 @@ public partial class InventoryController(AppDbContext db, AccessControl access, 
             orderby p.Code,p.Id
             select new StockProductOption {Id=p.Id,Code=p.Code,Barcode=p.Barcode??"",
                 Name=arabic && p.ArabicName!=null && p.ArabicName!=""?p.ArabicName:p.Name,
-                Unit=u.Code,PurchasePrice=p.PurchasePrice,SellingPrice=p.SellingPrice})
+                Unit=u.Code,PurchasePrice=canViewCost?p.PurchasePrice:0m,SellingPrice=p.SellingPrice})
             .Skip((page-1)*size).Take(size+1).ToListAsync(ct);
         var culture=System.Globalization.CultureInfo.InvariantCulture;
         return Json(new {hasMore=rows.Count>size,items=rows.Take(size).Select(x=>new {
             x.Id,x.Code,x.Barcode,x.Name,x.Unit,
-            unitCost=x.PurchasePrice.ToString("0.000",culture),
+            unitCost=canViewCost?x.PurchasePrice.ToString("0.000",culture):null,
             salePrice=x.SellingPrice.ToString("0.000",culture)})});
     }
 
@@ -107,10 +108,11 @@ public partial class InventoryController(AppDbContext db, AccessControl access, 
         if(!ModelState.IsValid || (id.HasValue && id<=0) || (id.HasValue==!string.IsNullOrEmpty(barcode)) || barcode?.Length>64) return BadRequest();
         if(!id.HasValue && !(await access.SettingsAsync())!.BarcodeScanning) return Forbid();
         var arabic=UiText.Arabic;
+        var canViewCost=await access.CanViewCostAsync();
         var items=await (from p in db.Products.AsNoTracking()
             join u in db.Lookups.AsNoTracking() on p.UnitId equals u.Id
             where p.Active && (id.HasValue?p.Id==id.Value:p.Barcode==barcode)
-            select new {p.Id,p.Code,Barcode=p.Barcode??"",Name=arabic && p.ArabicName!=null && p.ArabicName!=""?p.ArabicName:p.Name,Unit=u.Code,p.PurchasePrice,p.SellingPrice})
+            select new {p.Id,p.Code,Barcode=p.Barcode??"",Name=arabic && p.ArabicName!=null && p.ArabicName!=""?p.ArabicName:p.Name,Unit=u.Code,PurchasePrice=canViewCost?p.PurchasePrice:0m,p.SellingPrice})
             .Take(2).ToListAsync(ct);
         if(items.Count!=1)return NotFound();
         var item=items[0];
@@ -125,7 +127,7 @@ public partial class InventoryController(AppDbContext db, AccessControl access, 
         return Json(new {id=item.Id,item.Code,item.Barcode,item.Name,item.Unit,
             currentQuantity=currentQuantity.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture),
             text=item.Code+" - "+item.Name+" ("+item.Unit+")",
-            unitCost=item.PurchasePrice.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture),
+            unitCost=canViewCost?item.PurchasePrice.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture):null,
             salePrice=item.SellingPrice.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture)});
     }
 

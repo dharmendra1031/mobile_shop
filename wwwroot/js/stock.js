@@ -77,11 +77,11 @@
             const response=await fetch(form.dataset.costUrl+"?id="+encodeURIComponent(id),{headers:{Accept:"application/json"},cache:"no-store"});
             if(!response.ok)throw Error("lookup");
             const result=await response.json();
-            const value=milli(result.unitCost);
-            if(value>max)throw Error("range");
+            const value=result.unitCost==null?null:milli(result.unitCost);
+            if(value!==null&&value>max)throw Error("range");
             if(s.seq!==seq||product.value!==id||!inbound())return;
             if(typeof result.currentQuantity==="string")row.dataset.beforeQty=result.currentQuantity;
-            cost.value=format(value);message.textContent="";
+            cost.value=value===null?"":format(value);message.textContent="";
         }catch{
             if(s.seq===seq)message.textContent=form.dataset.costError;
         }finally{
@@ -167,7 +167,7 @@
             if(!response.ok)throw Error("lookup");
             const item=await response.json(),id=String(item.id);
             if(!/^\d+$/.test(id)||Number(id)<=0||typeof item.text!=="string")throw Error("lookup");
-            const cost=milli(item.unitCost);if(cost>max)throw Error("range");
+            const cost=item.unitCost==null?null:milli(item.unitCost);if(cost!==null&&cost>max)throw Error("range");
             let row=[...lines.children].find(r=>fields(r).product?.value===id);
             if(row){
                 if(opening){showError(form.dataset.duplicate);fields(row).qty.focus();fields(row).qty.select();return;}
@@ -188,7 +188,7 @@
                 row.dataset.currentPrice=item.salePrice||"0.000";
                 const price=row.querySelector("[data-selling-price]"),expected=row.querySelector("[data-expected-price]");
                 if(price&&expected){expected.value=row.dataset.currentPrice;price.value=priceEditable()&&milli(row.dataset.currentPrice)===0n?"":row.dataset.currentPrice;}
-                f.qty.value="1";f.cost.value=inbound()?format(cost):"";
+                f.qty.value="1";f.cost.value=inbound()&&cost!==null?format(cost):"";
                 syncDestination();calculate(row);
             }
             added=true;

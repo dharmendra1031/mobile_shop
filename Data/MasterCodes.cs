@@ -69,7 +69,7 @@ public static class MasterCodes
     }
     public static DocumentSeries NewSeries(int branchId,string code,DocumentKind kind) => new()
     {
-        BranchId=branchId,Kind=kind,Prefix=code+"-"+((int)kind+1).ToString("D2",CultureInfo.InvariantCulture)+"-",NextNumber=1,Digits=6
+        BranchId=branchId,Kind=kind,Prefix=kind==DocumentKind.StockTransfer?"TRF-"+code+"-":code+"-"+((int)kind+1).ToString("D2",CultureInfo.InvariantCulture)+"-",NextNumber=1,Digits=6
     };
     public static string? NextPosCode(string branchCode,IEnumerable<string> existingCodes)
     {
