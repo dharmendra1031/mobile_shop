@@ -99,6 +99,9 @@ body:has(#sales-form.pos-simple-counter) .workspace>.footer{display:none}
 #sales-form.pos-simple-counter .pos-customer-fields{padding:0;gap:.3rem}
 #sales-form.pos-simple-counter .pos-customer-readout{gap:.3rem}
 #sales-form.pos-simple-counter .pos-catalog-toolbar{gap:.25rem}
+/* Keep the visible keyboard focus ring inside compact adjacent search controls. */
+#sales-form.pos-simple-counter .pos-catalog-toolbar input:focus,
+#sales-form.pos-simple-counter .pos-catalog-toolbar button:focus-visible{outline:2px solid #b45309;outline-offset:-2px}
 #sales-form.pos-simple-counter .pos-search-filters{margin:0;gap:.3rem}
 #sales-form.pos-simple-counter #pos-open-product-search{background:#087f75;border-color:#087f75;color:white;font-weight:750;min-inline-size:0}
 #sales-form.pos-simple-counter .field{gap:.12rem;margin-block-end:0}
