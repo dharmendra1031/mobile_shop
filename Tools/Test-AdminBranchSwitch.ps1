@@ -62,6 +62,10 @@ async Task<bool> Valid(string role,(string cookie,string token) pair)
 BranchContext.Set(session,7,BranchContext.AllBranches);
 Check(BranchContext.IsAll(session),"Admin overview scope");
 Check(BranchContext.CanOpenInAll("Home","Index") && BranchContext.CanOpenInAll("Account","SwitchBranch"),"Overview and branch switch allowed");
+foreach(var route in new[]{("Users","Index"),("Users","Edit"),("Roles","Index"),("Roles","Edit"),("Branches","Index"),("Branches","Edit"),("Company","Edit"),("Settings","Modules"),("Masters","Index"),("Audit","Index"),("AdminDelete","Confirm"),("AdminDelete","Delete")})
+    Check(BranchContext.CanOpenInAll(route.Item1,route.Item2),"Global administration allowed "+route);
+foreach(var route in new[]{("Operations","Terminal"),("Operations","Series"),("MasterDelete","Delete"),("Notifications","Configure"),("Products","Edit"),("Sales","ReturnSelected")})
+    Check(!BranchContext.CanOpenInAll(route.Item1,route.Item2),"Branch-scoped or destructive master route stays blocked "+route);
 foreach(var route in new[]{("Sales","Create"),("Sales","Print"),("Purchase","Direct"),("Inventory","Transfer"),("Operations","General"),("CashBook","Index"),("References","ProductSearch")})
     Check(!BranchContext.CanOpenInAll(route.Item1,route.Item2),"All mode blocks "+route);
 var overview=Token("Admin");

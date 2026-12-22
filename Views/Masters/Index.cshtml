@@ -2,6 +2,10 @@
 @inject Garage_spare_parts.Data.AccessControl Access
 @{ ViewData["Title"] = UiText.Pick("Master Setup", "إعداد البيانات الأساسية"); }
 <div class="page-heading"><div><p class="eyebrow">@UiText.Pick("ADMINISTRATION", "الإدارة")</p><h1>@UiText.Pick("Master setup", "إعداد البيانات الأساسية")</h1></div></div>
+@if(Garage_spare_parts.Data.BranchContext.IsAll(Context.Session))
+{
+    <p class="notice">@UiText.Pick("Company and Branch Master are available in All Branches. Select a branch on Dashboard to open other masters.","إعداد الشركة وبيانات الفروع متاحان لجميع الفروع. اختر فرعًا من لوحة المعلومات لفتح البيانات الأخرى.")</p>
+}
 @if((await Access.CanAsync("Company", "Settings")) || (await Access.CanAsync("Branches", "View")) || (await Access.CanAsync("Customers", "View")) || (await Access.CanAsync("Suppliers", "View")) || (await Access.CanAsync("Lookup.PaymentType", "View")) || (await Access.CanAsync("Lookup.Tax", "View")) || (await Access.CanAsync("Lookup.Discount", "View")) || (await Access.CanAsync("Lookup.ExpenseCategory", "View")))
 {
     <section class="dashboard-section">

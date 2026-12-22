@@ -10,9 +10,18 @@ public static class BranchContext
 {
     public const int AllBranches=0;
     public static bool IsAll(ISession session)=>session.GetInt32("BranchId")==AllBranches;
-    public static bool CanOpenInAll(string controller,string action)=>
-        controller=="Home" && action=="Index" ||
-        controller=="Account" && action is ("SwitchBranch" or "ChangePassword" or "LoginHistory");
+    // Organization-wide controllers; existing authorization still applies.
+    // No transaction or branch-specific settings route is allowed here.
+    public static bool CanOpenInAll(string controller,string action)=>controller switch
+    {
+        "Home" or "Masters" or "Audit" => action=="Index",
+        "Account" => action is "SwitchBranch" or "ChangePassword" or "LoginHistory",
+        "Users" or "Roles" or "Branches" => action is "Index" or "Edit",
+        "Company" => action=="Edit",
+        "Settings" => action=="Modules",
+        "AdminDelete" => action is "Confirm" or "Delete",
+        _=>false
+    };
     public const string NonceKey="BranchContextNonce";
     public static void Set(ISession session,int userId,int branchId)
     {

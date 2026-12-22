@@ -39,6 +39,20 @@ with sync_playwright() as pw:
     page.locator("form").filter(has=page.locator("#Password")).locator("button[type=submit]").click()
     expect(page.locator("#dashboard-branch")).to_be_visible()
     assert page.locator("#dashboard-branch").input_value()=="0"
+    for path in ["/Users","/Users/Edit","/Roles","/Roles/Edit","/Branches","/Branches/Edit","/Company/Edit","/Settings/Modules","/Masters","/Audit"]:
+        open_page(page,path,"#main-content")
+        assert urlparse(page.url).path.lower().startswith(path.lower()),(path,page.url)
+    open_page(page,"/Settings/Modules","#module-config")
+    page.locator("#BarcodeScanning").check()
+    page.locator("#module-config button[type=submit]").click()
+    expect(page.locator("#module-config")).to_be_visible()
+    assert page.locator("#BarcodeScanning").is_checked()
+    for path in ["/Sales/Create","/Inventory/Create?kind=Opening","/Operations","/Purchase/Direct","/CashBook"]:
+        response=page.goto(BASE+path,wait_until="domcontentloaded")
+        assert response and response.ok and page.locator("#dashboard-branch").count()==1,(path,page.url)
+        assert page.locator("#dashboard-branch").input_value()=="0"
+    open_page(page,"/Home/Index","#dashboard-branch")
+    print("PASS real global Administration in All; transactions and branch settings still blocked")
     options=page.locator("#dashboard-branch option").evaluate_all("xs=>xs.map(x=>x.value).filter(x=>x!='0')")
     assert options
     branch=options[0]

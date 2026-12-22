@@ -38,7 +38,7 @@
 </div>
 @if(all)
 {
-    <p class="notice">@UiText.Pick("All active branches overview. Choose a branch above to open detailed records or enter transactions.","نظرة عامة على جميع الفروع النشطة. اختر فرعًا أعلاه لفتح السجلات التفصيلية أو إدخال المعاملات.")</p>
+    <p class="notice">@UiText.Pick("All active branches overview. Administration is available here; select a branch for billing, inventory and branch settings.","نظرة عامة على جميع الفروع النشطة. الإدارة متاحة هنا؛ اختر فرعًا للفوترة والمخزون وإعدادات الفرع.")</p>
     @if(ViewData["MissingCashBranches"] is int missing && missing>0)
     {
         <p class="muted">@UiText.Pick("Expected cash total unavailable; branches with no cash day today:","إجمالي النقد المتوقع غير متاح؛ الفروع التي ليس لها يوم نقدي اليوم:") @missing</p>

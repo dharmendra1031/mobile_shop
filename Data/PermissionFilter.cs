@@ -40,7 +40,7 @@ public class PermissionFilter(AccessControl access) : IAsyncActionFilter
             return;
         }
 
-        // All is a dashboard scope, never a transaction/stock/number-series branch.
+        // All permits organization-wide Administration, never a transaction/stock/number-series branch.
         if(BranchContext.IsAll(context.HttpContext.Session) && !BranchContext.CanOpenInAll(controller,action))
         {
             if(HttpMethods.IsGet(context.HttpContext.Request.Method))

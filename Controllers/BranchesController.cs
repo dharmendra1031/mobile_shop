@@ -88,6 +88,11 @@ public class BranchesController(AppDbContext db, AccessControl access) : Control
             if (item.Active != input.Active && PermissionCatalog.Valid(statusModule + ".Delete"))
             {
                 if (!await access.CanAsync(statusModule,"Delete")) return Forbid();
+                if (!input.Active && !await db.Branches.AnyAsync(b=>b.Id!=item.Id && b.Active,ct))
+                {
+                    ModelState.AddModelError(nameof(input.Active),UiText.Pick("Keep at least one active branch.","احتفظ بفرع نشط واحد على الأقل."));
+                    return View(input);
+                }
                 if (!input.Active && HttpContext.Session.GetInt32("BranchId") == item.Id)
                 {
                     ModelState.AddModelError(nameof(input.Active),UiText.Pick("Switch to another active branch before deactivating this branch.","انتقل إلى فرع نشط آخر قبل تعطيل هذا الفرع."));
