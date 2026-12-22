@@ -1,8 +1,6 @@
 @inject Garage_spare_parts.Data.Branding Branding
-@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnvironment
 @{
     var brand = await Branding.GetAsync(Context.RequestAborted);
-    var hasHero = HostEnvironment.WebRootFileProvider.GetFileInfo("images/automotive-login-hero.webp").Exists;
 }
 <!DOCTYPE html>
 <html lang="@(UiText.Arabic ? "ar" : "en")" dir="@(UiText.Arabic ? "rtl" : "ltr")">
@@ -13,21 +11,21 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/login.css" asp-append-version="true">
 </head>
-<body class="automotive-login">
+<body class="mobile-shop-login">
     <main class="login-workspace">
         <section class="login-brand">
             <div class="login-intro">
-                <div class="login-product"><img src="~/images/keifac.png" asp-append-version="true" alt="" width="96" height="48"><div><strong>@brand.ProductName</strong><small>@UiText.Pick("GARAGE & AUTO PARTS", "الورشة وقطع غيار السيارات")</small></div></div>
-                <h1 dir="ltr">Anwaar Babjee</h1>
-                <p class="login-mode">@brand.Mode · @brand.Description</p>
+                <div class="login-product"><img src="~/images/keifac.png" asp-append-version="true" alt="" width="96" height="48"><div><strong>@brand.ProductName</strong><small>@UiText.Pick("MOBILE RETAIL", "تجارة الهواتف المحمولة")</small></div></div>
+                <h1>@UiText.Pick("Smart retail. Simple billing.", "تجارة ذكية. فواتير سهلة.")</h1>
+                <p class="login-mode">@UiText.Pick("Everything for your mobile and accessories store, in one place.", "كل ما يحتاجه متجر الهواتف وملحقاتها في مكان واحد.")</p>
                 <div class="login-capabilities" aria-label="@UiText.Pick("Product capabilities", "إمكانات النظام")">
-                    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15l3-7h12l3 7v5h-3v-3H6v3H3zM6 12h12M6 15h2m8 0h2"/></svg><span>@UiText.Pick("Workshop service", "خدمات الورشة")</span></div>
-                    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zm0 10 9-5M3 7l9 5v10M7.5 4.5l9 5"/></svg><span>@UiText.Pick("Parts & inventory", "قطع الغيار والمخزون")</span></div>
-                    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h3l3 13h11l3-9H6"/><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/></svg><span>@UiText.Pick("Sales & distribution", "المبيعات والتوزيع")</span></div>
-                    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 17v-5m5 5V8m5 9v-7m5 7V3M4 7l6-5 5 2"/></svg><span>@UiText.Pick("Business operations", "إدارة الأعمال")</span></div>
+                    <div><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 5h4m-3 14h2"/></svg><span>@UiText.Pick("Phones & accessories", "الهواتف والملحقات")</span></div>
+                    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v-2h5m8 0h5v5M3 16v5h5m8 0h5v-5M6 7v10m4-10v10m4-10v10m4-10v10"/></svg><span>@UiText.Pick("IMEI & warranty", "الرقم التسلسلي والضمان")</span></div>
+                    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zm0 10 9-5M3 7l9 5v10"/></svg><span>@UiText.Pick("Stock & purchase", "المخزون والمشتريات")</span></div>
+                    <div><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 15h4"/></svg><span>@UiText.Pick("POS & payments", "نقاط البيع والمدفوعات")</span></div>
                 </div>
             </div>
-            <div class="login-hero-photo @(hasHero ? "has-photo" : "")" aria-hidden="true"></div>
+            <div class="login-hero-photo" aria-hidden="true"><img src="~/images/mobile-login-hero.svg" asp-append-version="true" alt="" width="800" height="420"></div>
         </section>
         <section class="login-form-side">@RenderBody()</section>
     </main>
