@@ -35,7 +35,7 @@ public class AccessControl(AppDbContext db, IHttpContextAccessor http, IOptions<
                           select new { r.Id, r.Name, r.NormalizedName }).SingleOrDefaultAsync(Ct);
         if (role == null) return (false, false, []);
         _technicianRole=role.NormalizedName=="TECHNICIAN";
-        _managerRole=role.NormalizedName=="MANAGER";
+        _managerRole=IsManagerCostRole(role.NormalizedName);
         if (role.Name == "Admin") return (true, true, []);
         var claims = await RolePermissionStore.ReadAsync(db,role.Id,Ct);
         return (false, true, claims.Where(PermissionCatalog.Valid).ToHashSet(StringComparer.Ordinal));
@@ -45,6 +45,7 @@ public class AccessControl(AppDbContext db, IHttpContextAccessor http, IOptions<
         db.BusinessSettings.AsNoTracking().SingleOrDefaultAsync(x => x.Id == 1, Ct);
 
     public async Task<bool> IsAdminAsync() => (await AccessAsync()).Admin;
+    public static bool IsManagerCostRole(string? normalizedRole) => normalizedRole is "MANAGER" or "BRANCH MANAGER";
     public async Task<bool> CanViewCostAsync()
     {
         var access=await AccessAsync();
