@@ -1,0 +1,64 @@
+name: Mobile Shop actual browser and SQL smoke
+on:
+  push:
+    branches: [development]
+    paths:
+      - '.github/workflows/mobile-retail-browser-check.yml'
+      - 'Tools/Test-MobileRetailBrowser.py'
+      - 'Data/MobileQuantityRules.cs'
+      - 'Migrations/20261222130000_MobileWholeStock.cs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: 'LocalFixtureOnly!2026x'
+        ports:
+          - 1433:1433
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: 'Server=localhost,1433;Database=mobile_browser_fixture;User ID=sa;Password=LocalFixtureOnly!2026x;TrustServerCertificate=True;Connect Timeout=5'
+      DevelopmentAdmin__UserName: '2830'
+      DevelopmentAdmin__Password: '24681357'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build release
+        run: dotnet build Garage_spare_parts.csproj -c Release
+      - name: Install browser
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Initialize disposable database
+        run: |
+          dotnet run -c Release --no-build --no-launch-profile -- --upgrade-database
+          dotnet run -c Release --no-build --no-launch-profile -- --initialize-development
+      - name: Real application and mobile browser flow
+        shell: bash
+        run: |
+          dotnet run -c Release --no-build --no-launch-profile -- --urls http://127.0.0.1:5099 > /tmp/mobile-retail.log 2>&1 &
+          pid=$!
+          trap 'kill $pid 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:5099/Account/Login >/dev/null; then break; fi
+            sleep 2
+          done
+          python Tools/Test-MobileRetailBrowser.py
+      - name: Application diagnostics on failure
+        if: failure()
+        run: tail -n 150 /tmp/mobile-retail.log || true

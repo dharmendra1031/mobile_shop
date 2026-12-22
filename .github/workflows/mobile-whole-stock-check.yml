@@ -1,0 +1,37 @@
+name: Mobile whole-stock integrity checks
+on:
+  push:
+    branches: [development]
+    paths:
+      - '.github/workflows/mobile-whole-stock-check.yml'
+      - 'Data/MobileQuantityRules.cs'
+      - 'Migrations/20261222130000_MobileWholeStock.cs'
+      - 'Tools/Test-MobileWholeStock.ps1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  whole-stock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: 'LocalFixtureOnly!2026x'
+        ports:
+          - 1433:1433
+    env:
+      MOBILE_STOCK_FIXTURE_SQL: 'Server=localhost,1433;Database=master;User ID=sa;Password=LocalFixtureOnly!2026x;TrustServerCertificate=True;Connect Timeout=3'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Actual SQL stock guard and controller rules
+        shell: pwsh
+        run: ./Tools/Test-MobileWholeStock.ps1

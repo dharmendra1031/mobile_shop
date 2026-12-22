@@ -233,6 +233,7 @@ public class PurchaseBillingController(AppDbContext db,AccessControl access,Purc
         if(input.Lines.Any(x=>x.Quantity<0 || x.Quantity!=decimal.Round(x.Quantity,3)) || selected.Count==0 || selected.Select(x=>x.OrderLineId).Distinct().Count()!=selected.Count ||
             selected.Any(x=>!lines.Any(l=>l.OrderLineId==x.OrderLineId && l.Remaining>=x.Quantity)))
             ModelState.AddModelError("",UiText.Pick("Check remaining return quantities.","تحقق من كميات المرتجع المتبقية."));
+        if(await MobileQuantityRules.FractionalPurchaseReturnAsync(db,input.InvoiceId,selected,ct))ModelState.AddModelError("",MobileQuantityRules.WholePieceMessage);
         if(!ModelState.IsValid) return View(new PurchaseReturnEditor(invoice,input,lines,false,0m,0m,[]));
         var amount=selected.Sum(x=>lines.Single(l=>l.OrderLineId==x.OrderLineId).AmountFor(x.Quantity));
         var refund=Math.Max(0m,invoice.Paid-(invoice.Total-invoice.Returned-amount));

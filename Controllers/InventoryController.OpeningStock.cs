@@ -55,7 +55,7 @@ public partial class InventoryController
             join b in Db.Lookups.AsNoTracking().Where(x=>x.Kind==LookupKind.Brand) on p.BrandId equals (int?)b.Id into brands
             from brand in brands.DefaultIfEmpty()
             where p.Active && (codes.Contains(p.Code)||parts.Contains(p.Name))
-            select new { p.Id, p.Code, PartNumber=p.Name, Brand=brand==null?"":brand.Name, Unit=u.Name,p.SellingPrice })
+            select new { p.Id, p.Code, PartNumber=p.Name, Brand=brand==null?"":brand.Name, Unit=u.Name, UnitCode=u.Code,p.ProductType,p.SellingPrice })
             .ToListAsync(ct);
         var byCode=products.ToLookup(x=>x.Code,StringComparer.OrdinalIgnoreCase);
         var byPart=products.ToLookup(x=>OpeningStockWorkbook.MatchKey(x.Brand,x.PartNumber),StringComparer.OrdinalIgnoreCase);
@@ -75,6 +75,11 @@ public partial class InventoryController
                 continue;
             }
             var product=matches.Single();
+            if((product.ProductType==RetailProductType.Mobile || MobileProductRules.IsPiece(product.UnitCode,product.Unit)) && row.Quantity!=decimal.Truncate(row.Quantity))
+            {
+                errors.Add(OpeningStockWorkbook.RowError(row.Number,"Enter whole quantities for mobiles and PCS/Piece items.","أدخل كميات صحيحة للهواتف والأصناف بالقطعة."));
+                continue;
+            }
             if(!seen.Add(product.Id))
             {
                 errors.Add(OpeningStockWorkbook.RowError(row.Number,"Product is duplicated.","الصنف مكرر."));

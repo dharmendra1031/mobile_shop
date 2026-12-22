@@ -1,0 +1,153 @@
+"""Actual app/browser acceptance against a disposable GitHub SQL database only."""
+import os, re, time
+from urllib.parse import urljoin, urlparse, parse_qs
+from playwright.sync_api import sync_playwright, expect
+
+BASE="http://127.0.0.1:5099"
+assert os.environ.get("GITHUB_ACTIONS")=="true"
+def token(form):
+    return form.locator('input[name="__RequestVerificationToken"]').first.input_value()
+def post(page, form, payload, expected=302):
+    payload={**payload,"__RequestVerificationToken":token(form)}
+    response=page.request.post(urljoin(page.url,form.get_attribute("action")),form=payload,max_redirects=0)
+    if response.status!=expected:
+        snippet=re.sub("<[^>]*>"," ",response.text())
+        raise AssertionError(f"Unexpected HTTP {response.status} from {response.url}: {snippet[:1600]}")
+    return response
+def open_page(page,path,selector=None):
+    response=page.goto(BASE+path,wait_until="domcontentloaded",timeout=45000)
+    assert response and response.ok and "/Account/Login" not in page.url,(path,page.url,response.status if response else None)
+    if selector: expect(page.locator(selector).first).to_be_visible(timeout=12000)
+def ref(page, source, query):
+    r=page.request.get(BASE+"/References/Search",params={"source":source,"q":query})
+    assert r.ok,(source,r.status,r.text()[:300])
+    rows=r.json()
+    assert len(rows)>=1,(source,query,rows)
+    return rows[0]["id"],rows[0]["text"]
+def choose(page, selector, item):
+    page.locator(selector).evaluate("(el,arg)=>{el.add(new Option(arg[1],String(arg[0]),true,true)); el.dispatchEvent(new Event('change',{bubbles:true}));}",list(item))
+def check_width(page,label):
+    assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth+2"),f"Page overflow: {label}"
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(headless=True,args=["--no-sandbox"])
+    page=browser.new_page(viewport={"width":1366,"height":768},locale="en-US")
+    errors=[]
+    page.on("pageerror",lambda e:errors.append(str(e)))
+    page.goto(BASE+"/Account/Login",wait_until="domcontentloaded")
+    page.locator("#UserName").fill("2830")
+    page.locator("#Password").fill(os.environ["DevelopmentAdmin__Password"])
+    page.locator("form").filter(has=page.locator("#Password")).locator("button[type=submit]").click()
+    expect(page.locator("#dashboard-branch")).to_be_visible()
+    assert page.locator("#dashboard-branch").input_value()=="0"
+    options=page.locator("#dashboard-branch option").evaluate_all("xs=>xs.map(x=>x.value).filter(x=>x!='0')")
+    assert options
+    branch=options[0]
+    page.locator("#dashboard-branch").select_option(branch)
+    page.locator(".dashboard-branch-switch button[type=submit]").click()
+    expect(page.locator("#dashboard-branch")).to_have_value(branch)
+    print("PASS real login, All dashboard and branch switch")
+    open_page(page,"/Settings/Modules","#module-config")
+    for field in ["Inventory","Purchase","Sales","Customer","Accounting","Reports","BarcodeScanning","Warranty"]:
+        page.locator(f"#{field}").check()
+    page.locator("#module-config button[type=submit]").click()
+    expect(page.locator("#module-config")).to_be_visible()
+    assert page.locator("#module-config #BarcodeScanning").is_checked()
+    assert page.locator("#module-config input[name=Garage]").count()==0
+    for kind,name in [("Brand","FixtureBrand"),("ProductCategory","FixtureCategory")]:
+        open_page(page,"/Lookups/Edit?kind="+kind,"#Name")
+        f=page.locator("#main-content form").first
+        f.locator("#Name").fill(name)
+        f.locator("#Active").check()
+        f.locator("button[type=submit]").click()
+        page.wait_for_url(re.compile(r".*/Lookups(?:/Index)?(?:\?.*)?$"))
+    brand=ref(page,"Brand","FixtureBrand")
+    category=ref(page,"ProductCategory","FixtureCategory")
+    unit=ref(page,"Unit","PCS")
+    def product(kind,barcode):
+        open_page(page,"/Products/Edit","#mobile-product-form")
+        page.locator("#product-type").select_option(str(kind))
+        if kind==1:
+            expect(page.locator("#ModelName")).to_be_visible()
+            expect(page.locator("#Name")).not_to_be_visible()
+            page.locator("#ModelName").fill("Fixture Phone")
+            page.locator("#RamGb").fill("8")
+            page.locator("#StorageGb").fill("128")
+            page.locator("#Color").fill("Black")
+        else:
+            expect(page.locator("#ModelName")).not_to_be_visible()
+            expect(page.locator("#Name")).to_be_visible()
+            page.locator("#Name").fill("Fixture Cable")
+        choose(page,"#BrandId",brand)
+        choose(page,"#CategoryId",category)
+        choose(page,"#UnitId",unit)
+        page.locator("#PurchasePrice").fill("40" if kind else "2")
+        page.locator("#SellingPrice").fill("100" if kind else "5")
+        page.locator("#Barcode").fill(barcode)
+        page.locator("#WarrantyDays").fill("365")
+        page.locator("#Active").check()
+        page.locator("#mobile-product-form button[type=submit]").first.click()
+        page.wait_for_url(re.compile(r".*/Products(?:/Index)?(?:\?.*)?$"))
+        return ref(page,"StockProduct",barcode)[0]
+    phone=product(1,"987654321001")
+    accessory=product(0,"987654321002")
+    assert phone!=accessory
+    print("PASS actual browser product create and type-specific fields")
+    open_page(page,"/Inventory/Create?kind=Opening","#stock-form")
+    f=page.locator("#stock-form")
+    payload={"Kind":"Opening","Token":f.locator("#Token").input_value(),"Note":"Fixture opening","Lines.Index":"0","Lines[0].ProductId":str(phone),"Lines[0].Quantity":"1.5","Lines[0].UnitCost":"40"}
+    invalid=post(page,f,payload,200)
+    assert "whole quantities" in invalid.text().lower()
+    open_page(page,"/Inventory/Create?kind=Opening","#stock-form")
+    f=page.locator("#stock-form");payload["Token"]=f.locator("#Token").input_value();payload["Lines[0].Quantity"]="10"
+    saved=post(page,f,payload)
+    assert "Details" in saved.headers.get("location","")
+    print("PASS fractional opening rejected; valid whole opening posted")
+    open_page(page,"/Suppliers/Edit","#Name")
+    f=page.locator("#main-content form").first
+    f.locator("#Name").fill("Fixture Supplier")
+    f.locator("#CreditLimit").fill("10000")
+    f.locator("#Active").check()
+    f.locator("button[type=submit]").click()
+    page.wait_for_url(re.compile(r".*/Suppliers(?:/Index)?(?:\?.*)?$"))
+    supplier=ref(page,"PurchaseSupplier","Fixture Supplier")[0]
+    open_page(page,"/Purchase/Direct","#purchase-form")
+    f=page.locator("#purchase-form")
+    payload={"Id":"0","Kind":f.locator("#Kind").input_value(),"Token":f.locator("#Token").input_value(),"DirectStoreId":branch,"SupplierId":str(supplier),
+        "PaymentTerms":"Credit","SupplierReference":"FIXTURE-PUR-001","DocumentDate":f.locator("#DocumentDate").input_value(),
+        "DirectTotal":"80","Lines.Index":"0","Lines[0].ProductId":str(phone),"Lines[0].Quantity":"2","Lines[0].Rate":"40","Lines[0].Discount":"0"}
+    saved=post(page,f,payload)
+    assert "PurchaseBilling" in saved.headers.get("location","")
+    print("PASS actual direct purchase post")
+    open_page(page,"/Sales/Create","#sales-form")
+    expect(page.locator("#sale-catalog-search")).to_be_visible()
+    page.locator("#sale-catalog-search").fill("987654321001")
+    page.locator("#sale-catalog-search").press("Enter")
+    expect(page.locator('[data-sale-line] input[name$=".ProductId"]').first).to_have_value(str(phone),timeout=12000)
+    expect(page.locator("#sale-total")).to_have_value("100.000")
+    expect(page.locator("#sale-save")).to_be_enabled()
+    with page.expect_response(lambda r:r.request.method=="POST" and "/Sales/Create" in r.url) as posted:
+        page.locator("#sale-save").click()
+    response=posted.value
+    assert response.ok,response.text()[:500]
+    result=response.json()
+    assert result.get("id",0)>0,result
+    page.wait_for_url(re.compile(r".*/Sales/Create\?[^#]*savedId="))
+    print("PASS actual barcode scan, price, cash and sale commit")
+    sale_id=result["id"]
+    open_page(page,f"/Sales/PartialReturn?id={sale_id}","#main-content")
+    print("PASS return screen for actual sale")
+    routes=[("/Products","Product list"),("/Products/Edit","Product master"),("/ProductTools/Bulk","Product Excel"),
+            ("/Inventory","Current stock"),("/Inventory/OpeningStockExcel","Opening stock Excel"),("/Inventory/Create?kind=Transfer","Transfer"),
+            ("/Purchase/Direct","Direct purchase"),("/Purchase/Index?kind=Order","Purchase orders"),("/PurchaseBilling","Purchase invoices"),
+            ("/Sales/Create","Counter POS"),("/Sales","Sale invoices"),("/CashBook","Cash book"),("/Reports/Index?kind=daily-sales","Daily sales")]
+    for width,height in [(1366,768),(1008,561),(390,844)]:
+        page.set_viewport_size({"width":width,"height":height})
+        for path,label in routes:
+            open_page(page,path,"#main-content")
+            check_width(page,f"{label} {width}x{height}")
+            if path=="/Sales/Create":
+                expect(page.locator("#sale-save")).to_be_visible()
+                page.locator("#sale-save").scroll_into_view_if_needed()
+        print(f"PASS actual screen smoke {width}x{height}: {len(routes)} routes")
+    browser.close()
+    assert not errors,errors[:10]

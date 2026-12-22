@@ -736,6 +736,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         if(model is null) return NotFound();
         var selected=lines.Where(x=>x.Quantity>0).ToList();
         if(selected.Count==0 || selected.Select(x=>x.LineId).Distinct().Count()!=selected.Count) return BadRequest();
+        if(await MobileQuantityRules.FractionalSalesReturnAsync(db,id,selected,ct))return BadRequest(MobileQuantityRules.WholePieceMessage);
         decimal value=0;
         foreach(var item in selected)
         {
@@ -753,6 +754,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         if(!ModelState.IsValid || !confirmed || token==Guid.Empty || string.IsNullOrWhiteSpace(note) || note.Length>250 ||
             lines.Count is <1 or >100 || refunds.Count>100 || refunds.Any(x=>x.Amount<0 || x.Amount!=decimal.Round(x.Amount,3))) return BadRequest();
         if(!await Invoices().AnyAsync(x=>x.Id==id,ct)) return NotFound();
+        if(!cancelInvoice && await MobileQuantityRules.FractionalSalesReturnAsync(db,id,lines,ct))return BadRequest(MobileQuantityRules.WholePieceMessage);
         if(cancelInvoice)
         {
             var original=await Invoices().SingleAsync(x=>x.Id==id,ct);

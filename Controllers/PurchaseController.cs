@@ -84,14 +84,14 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
     {
         if(input.Id<0 || input.Lines.Count>100) return BadRequest();
         var version=Decode(input.Version);
-        ValidatePurchase(input,version);
+        await ValidatePurchase(input,version,ct);
         if(input.Kind==PurchaseKind.Order && input.DirectStoreId.HasValue && input.DirectStoreId!=BranchId) return Forbid();
         if(!ModelState.IsValid) return await OrderEditor(input,ct);
         try {return RedirectToAction(nameof(Details),new {id=await posting.SaveAsync(1,BranchId,access.UserId!.Value,input,version,ct)});}
         catch(SqlException ex) when(Known(ex)){ModelState.AddModelError("",Error(ex.Number));return await OrderEditor(input,ct);}
     }
 
-    private void ValidatePurchase(PurchaseInput input,byte[]? version)
+    private async Task ValidatePurchase(PurchaseInput input,byte[]? version,CancellationToken ct)
     {
         if(!Enum.IsDefined(input.Kind) || input.Token==Guid.Empty || input.SupplierId<=0 || input.DocumentDate.Year<1900 ||
             (input.ValidUntil.HasValue && (input.Kind!=PurchaseKind.Quotation || input.ValidUntil.Value<input.DocumentDate)) ||
@@ -100,6 +100,8 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
             input.Lines.Any(x=>x.ProductId<=0 || x.Quantity<=0 || x.Rate<0 || x.Discount<0 || x.TaxId is <=0 ||
                 x.Quantity!=decimal.Round(x.Quantity,3) || x.Rate!=decimal.Round(x.Rate,3) || x.Discount!=decimal.Round(x.Discount,3)))
             ModelState.AddModelError("",UiText.Pick("Check dates, supplier and unique product lines with three-decimal amounts.","تحقق من التواريخ والمورد والأصناف دون تكرار والمبالغ بثلاث منازل عشرية."));
+        if(await MobileQuantityRules.HasFractionalPieceAsync(db,input.Lines.Select(x=>(x.ProductId,x.Quantity)),ct))
+            ModelState.AddModelError("",MobileQuantityRules.WholePieceMessage);
     }
 
     private async Task<IActionResult> OrderEditor(PurchaseInput input,CancellationToken ct,string? savedNumber=null)
@@ -158,7 +160,7 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
         input.PaymentTerms=string.IsNullOrWhiteSpace(input.PaymentTerms)?"Credit":input.PaymentTerms.Trim();
         if(input.PaymentTerms is not ("Cash" or "Credit"))
             ModelState.AddModelError(nameof(input.PaymentTerms),UiText.Pick("Select Cash or Credit.","اختر نقدي أو آجل."));
-        ValidatePurchase(input,null);
+        await ValidatePurchase(input,null,ct);
         var today=DateOnly.FromDateTime(DateTime.UtcNow.AddHours(3));
         var reference=input.SupplierReference?.Trim()??"";
         var total=input.DirectTotal.GetValueOrDefault();
@@ -225,6 +227,8 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
                 51408=>mismatch,
                 51011 or 51309 or 51409=>UiText.Pick("Configure purchase and stock numbering.","اضبط ترقيم المشتريات والمخزون."),
                 51413=>UiText.Pick("Check supplier credit limit.","تحقق من حد ائتمان المورد."),
+                51007 when ex.Message.Contains("Whole mobile/PCS",StringComparison.Ordinal)=>MobileQuantityRules.WholePieceMessage,
+                51010=>UiText.Pick("Insufficient available stock.","المخزون المتاح غير كاف."),
                 _ when Known(ex)=>Error(ex.Number),
                 _=>UiText.Pick("Purchase rejected. Check permissions, stock and supplier settings.","تعذر الشراء. تحقق من الصلاحيات والمخزون وإعدادات المورد.")
             });
@@ -362,6 +366,8 @@ public class PurchaseController(AppDbContext db,AccessControl access,PurchasePos
         var priceLines=input.Lines.Where(x=>x.NewSellingPrice.HasValue).ToList();
         if(priceLines.Count>0 && !await access.CanAsync("Products","Edit")) return Forbid();
         var products=lines.ToDictionary(x=>x.OrderLineId,x=>x.ProductId);
+        if(await MobileQuantityRules.HasFractionalPieceAsync(db,input.Lines.Where(x=>products.ContainsKey(x.OrderLineId)).Select(x=>(products[x.OrderLineId],x.Quantity)),ct))
+            ModelState.AddModelError("",MobileQuantityRules.WholePieceMessage);
         if(priceLines.Any(x=>x.Quantity<=0 || !products.ContainsKey(x.OrderLineId) || !ReceivingPriceUpdates.Valid(x.NewSellingPrice,x.ExpectedSellingPrice)) ||
             priceLines.Where(x=>products.ContainsKey(x.OrderLineId)).Select(x=>products[x.OrderLineId]).Distinct().Count()!=priceLines.Count)
             ModelState.AddModelError("",UiText.Pick("Set a positive selling price only for a product being received (up to three decimals).","حدد سعر بيع موجباً للصنف المستلم فقط (ثلاث منازل عشرية كحد أقصى)."));

@@ -150,6 +150,8 @@ public partial class InventoryController(AppDbContext db, AccessControl access, 
            input.Lines.Select(x=>x.ProductId).Distinct().Count()!=input.Lines.Count ||
            (input.Kind==StockKind.Transfer ? !input.DestinationId.HasValue || input.DestinationId==BranchId : input.DestinationId.HasValue))
             ModelState.AddModelError("",UiText.Pick("Check voucher type, destination and unique product quantities.","تحقق من نوع السند والفرع والكميات دون تكرار الأصناف."));
+        if(await MobileQuantityRules.HasFractionalPieceAsync(Db,input.Lines.Select(x=>(x.ProductId,x.Quantity)),ct))
+            ModelState.AddModelError("",MobileQuantityRules.WholePieceMessage);
         var priceLines=input.Lines.Where(x=>x.NewSellingPrice.HasValue).ToList();
         if(priceLines.Count>0 && (input.Kind!=StockKind.Opening || !await access.CanAsync("Products","Edit"))) return Forbid();
         if(priceLines.Any(x=>!ReceivingPriceUpdates.Valid(x.NewSellingPrice,x.ExpectedSellingPrice)))
