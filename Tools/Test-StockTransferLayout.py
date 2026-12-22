@@ -29,8 +29,8 @@ def fixture(cost):
     <div class="field"><label>Transaction Date</label><input readonly value="2026-12-22" type="date"></div>
     <div class="field"><label>Status</label><input readonly value="New"></div>{costfield}
     <div class="field"><label>Total Selling (KD)</label><input data-transfer-sale-total readonly value="0.000"></div></div>
-    <div class="transfer-action-row"><div class="item-picker"><input id="transfer-scan" placeholder="Barcode / Brand / Part Number"><button type="button" class="button" id="transfer-product-open">Search</button></div></div>
     <div class="table-scroll transfer-grid-scroll"><table class="data-table transfer-grid"><thead><tr><th>LN</th><th>Barcode</th><th>Brand</th><th>Part Number</th><th>UOM</th><th>Available</th><th>Qty</th>{costhead}<th>Unit Price</th>{totalhead}<th>Total Selling</th><th>Remove</th></tr></thead><tbody id="transfer-lines"></tbody></table></div>
+    <div class="transfer-action-row" id="transfer-entry"><span id="transfer-entry-seq">1</span><div class="item-picker"><input id="transfer-scan" placeholder="Barcode / Brand / Part Number"><button type="button" class="button" id="transfer-product-open">+ Add Item</button></div></div>
     <div class="field"><label>Notes</label><textarea id="transfer-note" required>Stock transfer fixture</textarea></div>
     <div class="form-actions transfer-footer-actions"><button type="submit" id="transfer-save">Save / Post</button><a class="button">New</a><a class="button">History / Print</a></div></form>
     <dialog id="transfer-store-dialog" class="transfer-lookup"><input id="transfer-store-query"><table><tr data-store-id="2" data-store-code="2" data-store-name="Bait Batariyat"><td>2</td></tr></table></dialog>
@@ -54,6 +54,8 @@ with sync_playwright() as p:
    page.goto('http://transfer.fixture/')
    page.add_script_tag(content=js)
    assert page.locator('#transfer-save').is_disabled()
+   assert page.locator('#transfer-entry-seq').inner_text()=='1'
+   assert page.locator('#transfer-entry').bounding_box()['y']>=page.locator('.transfer-grid-scroll').bounding_box()['y']+page.locator('.transfer-grid-scroll').bounding_box()['height']-1
    page.locator('#transfer-product-open').click()
    page.locator('#transfer-results tr').nth(1).wait_for()
    assert page.locator('#transfer-results tr').count()==2
@@ -66,6 +68,7 @@ with sync_playwright() as p:
    if width==1366 and cost:page.screenshot(path=str(out/'transfer_search_admin.png'))
    page.locator('#transfer-results tr').first.click()
    assert page.locator('#transfer-lines tr').count()==1 and page.locator('#transfer-save').is_enabled()
+   assert page.locator('#transfer-entry-seq').inner_text()=='2'
    assert page.locator('[data-transfer-sale-total]').input_value()=='30.000'
    if cost:assert page.locator('[data-transfer-total]').input_value()=='19.500'
    else:assert page.locator('[data-transfer-total]').count()==0 and '19.500' not in page.locator('#transfer-lines').inner_text()

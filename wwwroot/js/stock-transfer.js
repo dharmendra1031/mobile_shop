@@ -59,6 +59,7 @@
     stockWarning.hidden=!insufficient;stockWarning.textContent=insufficient?form.dataset.insufficient:"";
     const ready=rows.size>0&&!scanning&&!insufficient&&valid&&!!get("transfer-destination").value;
     get("transfer-save").disabled=!ready;
+    get("transfer-entry-seq").textContent=String(rows.size+1);
     return ready;
   }
   function add(item,quantity="1",focus=true,restore=false){

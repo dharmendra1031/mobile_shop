@@ -29,7 +29,8 @@
 .transfer-voucher .transfer-grid thead,.transfer-lookup .data-table thead{position:sticky;top:0;z-index:1}
 .transfer-voucher .transfer-grid th,.transfer-lookup .data-table th{background:#123653;color:#fff}
 .transfer-voucher .transfer-grid [data-number],.transfer-lookup [data-number]{text-align:end;white-space:nowrap;direction:ltr}
-.transfer-voucher .transfer-action-row{display:flex;gap:.5rem}
+.transfer-voucher .transfer-action-row{display:flex;align-items:center;gap:.5rem;background:#e7eef4;border:1px solid #aab8c6;border-radius:.35rem;padding:.35rem .45rem}
+.transfer-voucher #transfer-entry-seq{font-weight:700;color:#102a43;min-width:1.6rem;text-align:center}
 .transfer-voucher .transfer-action-row .item-picker{display:flex;align-items:stretch;gap:.35rem;flex:1;min-width:0}
 .transfer-voucher #transfer-scan{flex:1;min-width:0;border:1px solid #8194a6;border-radius:.35rem;padding:.4rem .6rem}
 .transfer-voucher #transfer-product-open,.transfer-lookup .transfer-search-button{background:#075e50;color:#fff;border-color:#075e50;min-width:7rem}
@@ -82,13 +83,14 @@
         <div class="field"><label>@UiText.Pick("Total Selling (KD)","إجمالي البيع")</label><input data-transfer-sale-total readonly value="0.000" dir="ltr"></div>
     </div>
     <p class="validation" id="transfer-error" role="alert" hidden></p>
-    <div class="transfer-action-row my-2">
-        <div class="item-picker"><input id="transfer-scan" maxlength="150" autocomplete="off" data-enter-native placeholder="@UiText.Pick("Barcode / Brand / Part Number","الباركود / العلامة / رقم القطعة")"><button type="button" class="button secondary" id="transfer-product-open">⌕ @UiText.Get("Search")</button></div>
-    </div>
     <div class="table-scroll transfer-grid-scroll"><table class="data-table transfer-grid">
         <thead><tr><th>LN</th><th>@UiText.Pick("Barcode","الباركود")</th><th>@UiText.Pick("Brand","العلامة")</th><th>@UiText.Pick("Part Number","رقم القطعة")</th><th>UOM</th><th>@UiText.Pick("Available","المتاح")</th><th>@UiText.Pick("Qty","الكمية")</th>@if(Model.CanViewCost){<th>@UiText.Pick("Unit Cost","تكلفة الوحدة")</th>}<th>@UiText.Pick("Unit Price","سعر الوحدة")</th>@if(Model.CanViewCost){<th>@UiText.Pick("Total Cost","إجمالي التكلفة")</th>}<th>@UiText.Pick("Total Selling","إجمالي البيع")</th><th></th></tr></thead>
         <tbody id="transfer-lines"></tbody>
     </table></div>
+    <div class="transfer-action-row" id="transfer-entry">
+        <span id="transfer-entry-seq" aria-label="@UiText.Pick("Next line","السطر التالي")">@(input.Lines.Count+1)</span>
+        <div class="item-picker"><input id="transfer-scan" maxlength="150" autocomplete="off" data-enter-native aria-label="@UiText.Pick("Add item by barcode or search","إضافة صنف بالباركود أو البحث")" placeholder="@UiText.Pick("Barcode / Brand / Part Number","الباركود / العلامة / رقم القطعة")"><button type="button" class="button secondary" id="transfer-product-open">+ @UiText.Pick("Add Item","إضافة صنف")</button></div>
+    </div>
     <div class="field"><label for="transfer-note">@UiText.Get("Notes")</label><textarea id="transfer-note" name="Note" required maxlength="250">@input.Note</textarea></div>
     <div class="form-actions transfer-footer-actions"><button id="transfer-save" type="submit" class="button primary">@UiText.Pick("Save / Post","حفظ / ترحيل")</button><a class="button secondary" asp-action="Create" asp-route-kind="Transfer">@UiText.Pick("New","جديد")</a><a class="button secondary" asp-action="History" asp-route-kind="Transfer">@UiText.Pick("History / Print","السجل / الطباعة")</a></div>
 </form>
