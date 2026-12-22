@@ -26,9 +26,9 @@ var report=System.Xml.Linq.XDocument.Load(layout);
 var ns=report.Root!.Name.Namespace;
 var items=report.Descendants(ns+"Tablix").Single(x=>x.Attribute("Name")?.Value=="Items");
 if(items.Descendants(ns+"TablixColumn").Count()!=7 ||
-   !items.Descendants(ns+"Value").Any(x=>x.Value.Contains("Part No.")) ||
+   !items.Descendants(ns+"Value").Any(x=>x.Value.Contains("Model Number")) ||
    !items.Descendants(ns+"Value").Any(x=>x.Value.Contains("Fields!Description.Value")))
-    throw new Exception("Reference Part No./Description columns missing.");
+    throw new Exception("Reference Model Number/Description columns missing.");
 CompanyLogoFiles.Configure(output);
 using var logo = new SkiaSharp.SKBitmap(84, 42);
 logo.Erase(SkiaSharp.SKColors.Teal);
