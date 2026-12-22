@@ -1,4 +1,4 @@
-USE [mobile_shop];
+USE [mobileshop];
 GO
 SET NOCOUNT ON;
 SELECT MigrationId, ProductVersion FROM dbo.__EFMigrationsHistory ORDER BY MigrationId;

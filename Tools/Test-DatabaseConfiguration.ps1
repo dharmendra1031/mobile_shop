@@ -33,7 +33,7 @@ void Reject(string name,string server="localhost",string attach="")
     try {Settings(name,server,attach);throw new Exception("Unsafe database accepted: "+name);}
     catch(TargetInvocationException e) when(e.InnerException is InvalidOperationException) {Console.WriteLine("PASS unsafe database rejected");}
 }
-foreach(var name in new[]{"mobile_shop","DBGSP_AnwaarBabjee","Test","Custom-Store 2026","Store]A"})
+foreach(var name in new[]{"mobileshop","DBGSP_AnwaarBabjee","Test","Custom-Store 2026","Store]A"})
 {
     var cfg=Settings(name);
     Check(cfg.InitialCatalog==name && cfg.DataSource=="localhost","Configured name retained: "+name);
@@ -48,7 +48,7 @@ Check(source.Contains("DB_ID(@databaseName)") && source.Contains("CREATE DATABAS
       "Creation, backup and migration protection use selected database");
 using var configured=JsonDocument.Parse(File.ReadAllText(args[1]));
 var defaultConnection=new SqlConnectionStringBuilder(configured.RootElement.GetProperty("ConnectionStrings").GetProperty("DefaultConnection").GetString());
-Check(defaultConnection.InitialCatalog=="mobile_shop","Mobile Shop default database isolated");
+Check(defaultConnection.InitialCatalog=="mobileshop","Mobile Shop default database isolated");
 var project=XDocument.Load(args[2]);
 Check(project.Descendants("UserSecretsId").Single().Value=="mobile_shop-development","Mobile Shop user secrets isolated");
 var publish=XDocument.Load(args[3]);

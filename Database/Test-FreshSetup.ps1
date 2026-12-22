@@ -1,2 +1,2 @@
 # Retired: the user requires exactly one database, including development and testing.
-throw 'Retired: no acceptance database may be created. Use Database/22_MigrationHistoryCheck.sql and Database/04_Verification.sql on mobile_shop. See DATABASE_SETUP.md.'
+throw 'Retired: no acceptance database may be created. Use Database/22_MigrationHistoryCheck.sql and Database/04_Verification.sql on mobileshop. See DATABASE_SETUP.md.'

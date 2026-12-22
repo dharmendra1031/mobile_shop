@@ -1,5 +1,5 @@
 USE [master];
 GO
-IF DB_ID(N'mobile_shop') IS NULL
-    CREATE DATABASE [mobile_shop];
+IF DB_ID(N'mobileshop') IS NULL
+    CREATE DATABASE [mobileshop];
 GO

@@ -1,5 +1,5 @@
 -- Read-only. Run before applying 20261207103000_RemoveUnusedLegacyAuditIds.
-USE [mobile_shop];
+USE [mobileshop];
 GO
 SET NOCOUNT ON;
 IF COL_LENGTH(N'dbo.AccessLog',N'LegacyActorId') IS NOT NULL

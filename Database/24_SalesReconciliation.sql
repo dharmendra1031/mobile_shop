@@ -1,5 +1,5 @@
 -- Read-only; no fixtures. Run after WorkshopBilling (migration 43).
-USE [mobile_shop];
+USE [mobileshop];
 GO
 -- Invoice/payment and per-original-line return totals.
 SELECT i.Id,i.Number,i.BranchId,a.Total,COALESCE(r.Returned,0) Returned,COALESCE(p.Paid,0) Paid

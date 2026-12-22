@@ -1,6 +1,6 @@
--- READ-ONLY. Run against the intended mobile_shop database in SSMS.
+-- READ-ONLY. Run against the intended mobileshop database in SSMS.
 -- This is a migration inventory, not a migration or a backup.
-USE [mobile_shop];
+USE [mobileshop];
 GO
 SET NOCOUNT ON;
 

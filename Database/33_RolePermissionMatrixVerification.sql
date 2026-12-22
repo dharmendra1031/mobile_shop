@@ -1,6 +1,6 @@
 -- Read-only: run on the existing database only after the reviewed migration succeeds.
 SET NOCOUNT ON;
-IF DB_NAME()<>N'mobile_shop' THROW 52810,'Select the existing mobile_shop database.',1;
+IF DB_NAME()<>N'mobileshop' THROW 52810,'Select the existing mobileshop database.',1;
 IF OBJECT_ID(N'dbo.PermissionModules',N'U') IS NULL OR OBJECT_ID(N'dbo.RolePermissionClaims',N'V') IS NULL
  OR COL_LENGTH(N'dbo.RolePermissions',N'CanView') IS NULL OR COL_LENGTH(N'dbo.RolePermissions',N'ClaimValue') IS NOT NULL
  THROW 52811,'Permission matrix schema is not installed.',1;

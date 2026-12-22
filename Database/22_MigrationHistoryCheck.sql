@@ -1,5 +1,5 @@
--- READ ONLY. Run on the existing mobile_shop database, not master.
-USE [mobile_shop];
+-- READ ONLY. Run on the existing mobileshop database, not master.
+USE [mobileshop];
 GO
 SET NOCOUNT ON;
 SELECT DB_NAME() AS DatabaseName;

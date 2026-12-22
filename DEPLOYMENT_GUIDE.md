@@ -1,5 +1,5 @@
 # Deployment
-Use DATABASE_SETUP.md for the sole existing mobile_shop database. Run the explicit upgrade after verified backup and review. Normal application startup does not migrate or seed. No additional databases or test fixtures.
+Use DATABASE_SETUP.md for the sole existing mobileshop database. Run the explicit upgrade after verified backup and review. Normal application startup does not migrate or seed. No additional databases or test fixtures.
 Production release is not yet accepted. Before deployment, review the .NET runtime lifecycle with approval, provision SQL credentials securely, validate TLS, persist Data Protection keys and configure session infrastructure appropriate to deployment. Complete security, functional and performance acceptance.
 
 

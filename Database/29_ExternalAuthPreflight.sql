@@ -1,5 +1,5 @@
 -- Read-only: no credential or token values returned.
-USE [mobile_shop];
+USE [mobileshop];
 GO
 IF OBJECT_ID(N'dbo.UserLogins',N'U') IS NOT NULL
  EXEC(N'SELECT N''UserLogins'' AS TableName,COUNT_BIG(*) AS RecordCount FROM dbo.UserLogins;');

@@ -1,7 +1,7 @@
--- Read-only acceptance of the sole existing mobile_shop database.
+-- Read-only acceptance of the sole existing mobileshop database.
 -- No seed data, credentials, sample transactions or destructive operations.
 SET NOCOUNT ON;
-IF DB_NAME() <> N'mobile_shop'
+IF DB_NAME() <> N'mobileshop'
     THROW 51100, 'Select the intended application database.', 1;
 
 IF NOT EXISTS(SELECT 1 FROM dbo.__EFMigrationsHistory WHERE MigrationId=N'20261208190000_PartialSalesReturns')
