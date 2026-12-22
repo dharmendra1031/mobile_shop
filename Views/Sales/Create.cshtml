@@ -80,9 +80,13 @@
     <div class="pos-workspace pos-with-catalog">
     @if(simpleCounter)
     {
-        <div class="pos-counter-meta">
+        var utcNow=DateTimeOffset.UtcNow;
+        var kuwaitNow=utcNow.ToOffset(TimeSpan.FromHours(3));
+        <div class="pos-counter-meta" data-pos-utc-ms="@utcNow.ToUnixTimeMilliseconds()">
             <div><span>@UiText.Pick("Expected invoice","رقم الفاتورة المتوقع")</span><strong id="pos-current-invoice-number" dir="ltr">@(ViewData["NextInvoiceNumber"]??UiText.Pick("Not configured","غير مهيأ"))</strong></div>
-            <div><span>@UiText.Pick("Invoice date","تاريخ الفاتورة")</span><strong dir="ltr">@(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(3)).ToString("dd-MM-yyyy",culture))</strong></div>
+            <div><span>@UiText.Pick("Branch No.","رقم الفرع")</span><strong id="pos-branch-code" dir="ltr">@ViewData["PosBranchCode"]</strong></div>
+            <div><span>@UiText.Pick("POS No.","رقم نقطة البيع")</span><strong id="pos-terminal-code" dir="ltr">@(Model.Terminals.FirstOrDefault(t=>t.Id==input.TerminalId)?.Code??UiText.Pick("Not selected","غير محدد"))</strong></div>
+            <div class="pos-date-time-card"><span>@UiText.Pick("Kuwait date / time","تاريخ ووقت الكويت")</span><strong class="pos-date-time" dir="ltr"><time id="pos-kuwait-date">@kuwaitNow.ToString("dd-MM-yyyy",culture)</time><time id="pos-kuwait-time">@kuwaitNow.ToString("HH:mm:ss",culture)</time></strong></div>
             <div><span>@UiText.Pick("Cashier","أمين الصندوق")</span><strong dir="auto">@User.Identity?.Name</strong></div>
         </div>
     }
@@ -365,4 +369,4 @@
     <div id="pos-invoice-results" class="pos-dialog-results"></div>
 </dialog>
 }
-@section Scripts { @if(simpleCounter){<link rel="stylesheet" href="~/css/battery-counter.css" asp-append-version="true">} <script src="~/js/sales.js" asp-append-version="true" defer></script><script src="~/js/pos-invoice-history.js" asp-append-version="true" defer></script><script src="~/js/pos-save.js" asp-append-version="true" defer></script>@if(!simpleCounter && canQuickCustomer){<script src="~/js/pos-quick-customer.js" asp-append-version="true" defer></script>} }
+@section Scripts { @if(simpleCounter){<link rel="stylesheet" href="~/css/battery-counter.css" asp-append-version="true"><script src="~/js/pos-clock.js" asp-append-version="true" defer></script>} <script src="~/js/sales.js" asp-append-version="true" defer></script><script src="~/js/pos-invoice-history.js" asp-append-version="true" defer></script><script src="~/js/pos-save.js" asp-append-version="true" defer></script>@if(!simpleCounter && canQuickCustomer){<script src="~/js/pos-quick-customer.js" asp-append-version="true" defer></script>} }

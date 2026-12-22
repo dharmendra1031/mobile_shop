@@ -878,6 +878,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         var counter=ViewData["PosMode"] is null && !input.CorrectsInvoiceId.HasValue;
         if(counter)
         {
+            ViewData["PosBranchCode"]=await db.Branches.AsNoTracking().Where(b=>b.Id==BranchId && b.Active).Select(b=>b.Code).SingleAsync(ct);
             var arabic=UiText.Arabic;
             ViewData["PosFilterOptions"]=await db.Lookups.AsNoTracking()
                 .Where(x=>x.Active && (x.Kind==LookupKind.Brand || x.Kind==LookupKind.ProductCategory))

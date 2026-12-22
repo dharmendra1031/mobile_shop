@@ -95,8 +95,18 @@ body:has(#sales-form.pos-simple-counter) .workspace{
     grid-template-rows:auto auto minmax(0,1fr);gap:.4rem
 }
 #sales-form.pos-simple-counter .pos-order-area{display:contents}
-#sales-form.pos-simple-counter .pos-counter-meta{grid-area:meta}
-#sales-form.pos-simple-counter .pos-counter-meta>div{display:flex;align-items:center;justify-content:space-between;gap:.35rem;padding:.25rem .55rem}
+#sales-form.pos-simple-counter .pos-counter-meta{grid-area:meta;grid-template-columns:minmax(0,1.15fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1.65fr) minmax(0,1.15fr);gap:.3rem}
+#sales-form.pos-simple-counter .pos-counter-meta>div{display:flex;align-items:center;justify-content:space-between;gap:.25rem;padding:.25rem .4rem}
+#sales-form.pos-simple-counter .pos-counter-meta .pos-date-time{display:flex;flex-wrap:wrap;justify-content:end;gap:.1rem .35rem}
+#sales-form.pos-simple-counter .pos-date-time time{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:56rem) and (min-width:48rem){
+ #sales-form.pos-simple-counter .pos-counter-meta span{font-size:.72rem}
+ #sales-form.pos-simple-counter .pos-counter-meta strong{font-size:.83rem}
+}
+@media(max-width:47.99rem){
+ #sales-form.pos-simple-counter .pos-counter-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #sales-form.pos-simple-counter .pos-date-time-card{grid-column:1/-1}
+}
 #sales-form.pos-simple-counter .pos-customer{grid-area:customer;grid-column:1;align-self:stretch}
 #sales-form.pos-simple-counter .pos-catalog{grid-area:scan;overflow:visible}
 #sales-form.pos-simple-counter .pos-items{

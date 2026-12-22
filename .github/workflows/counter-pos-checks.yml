@@ -14,6 +14,7 @@ on:
       - 'Views/Sales/Create.cshtml'
       - 'Views/Sales/_SaleLine.cshtml'
       - 'wwwroot/js/sales.js'
+      - 'wwwroot/js/pos-clock.js'
       - 'wwwroot/css/battery-counter.css'
       - 'Migrations/20261221120000_OptionalExchangeBrand.cs'
       - 'Migrations/20261221130000_RetailExchangeIdentityIndex.cs'
