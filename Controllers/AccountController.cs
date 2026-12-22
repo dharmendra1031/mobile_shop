@@ -31,30 +31,55 @@ public class AccountController(SignInManager<AppUser> signIn, UserManager<AppUse
                                      join b in db.Branches on assignment.BranchId equals b.Id
                                      where assignment.UserId == user.Id
                                      select new { b.Id, b.Active }).Take(2).ToArrayAsync(ct);
-            if (assignments is [{ Active: true } branch] &&
+            int? defaultBranch=assignments is [{ Active: true } branch]?branch.Id:null;
+            // Only the canonical system Admin can fall back to an active branch if the assigned one is unavailable.
+            // Every non-admin still needs exactly one active assigned branch.
+            var isAdmin=(await users.GetRolesAsync(user)).Contains("Admin",StringComparer.Ordinal);
+            if(!defaultBranch.HasValue && isAdmin)
+                defaultBranch=await db.Branches.AsNoTracking().Where(b=>b.Active).OrderBy(b=>b.Code).ThenBy(b=>b.Id)
+                    .Select(b=>(int?)b.Id).FirstOrDefaultAsync(ct);
+            if (defaultBranch is int activeBranch &&
                 (await signIn.PasswordSignInAsync(user, input.Password, input.RememberMe, true)).Succeeded)
             {
-                try { await RecordLoginAsync(user.Id, branch.Id, true, ct); }
+                try { await RecordLoginAsync(user.Id, activeBranch, true, ct); }
                 catch
                 {
                     await signIn.SignOutAsync();
                     HttpContext.Session.Clear();
                     throw;
                 }
-                HttpContext.Session.SetInt32("BranchId", branch.Id);
-                HttpContext.Session.SetInt32("BranchUser", user.Id);
+                HttpContext.Session.Clear();
+                BranchContext.Set(HttpContext.Session,user.Id,isAdmin?BranchContext.AllBranches:activeBranch);
                 if (!Request.Cookies.ContainsKey(CookieRequestCultureProvider.DefaultCookieName))
                 {
-                    var language = await db.GeneralPreferences.AsNoTracking().Where(x => x.BranchId == branch.Id)
+                    var language = await db.GeneralPreferences.AsNoTracking().Where(x => x.BranchId == activeBranch)
                         .Select(x => x.Language).SingleOrDefaultAsync(ct);
                     if (language is "ar-KW") SetCulture(language);
                 }
-                return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl!) : RedirectToAction("Index", "Home");
+                return !isAdmin && Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl!) : RedirectToAction("Index", "Home");
             }
         }
         await RecordLoginAsync(user?.Id, null, false, ct);
         ModelState.AddModelError("", UiText.Get("Unable to sign in. Check your credentials or try again later."));
         return View(input);
+    }
+
+    [Authorize(Roles="Admin"), HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SwitchBranch(int branchId,CancellationToken ct)
+    {
+        if(!ModelState.IsValid || branchId<0)return BadRequest();
+        if(!await access.IsAdminAsync() || access.UserId is not int userId)return Forbid();
+        if(branchId!=BranchContext.AllBranches && !await access.CanUseBranchAsync(branchId))return Forbid();
+        if(HttpContext.Session.GetInt32("BranchId") is not int previousBranch)return Forbid();
+        if(previousBranch==branchId)return RedirectToAction("Index","Home");
+        db.AccessAudits.Add(new AccessAudit{
+            ActorId=userId,TargetId=branchId==BranchContext.AllBranches?null:branchId,TargetType="Branch",Action="Branch switched",
+            Details=System.Text.Json.JsonSerializer.Serialize(new {PreviousBranchId=previousBranch,BranchId=branchId}),
+            ChangedUtc=DateTime.UtcNow});
+        await db.SaveChangesAsync(ct);
+        BranchContext.Set(HttpContext.Session,userId,branchId);
+        TempData["Message"]=UiText.Pick("Branch changed. Reopen any forms from your previous branch.","تم تغيير الفرع. أعد فتح أي نماذج من الفرع السابق.");
+        return RedirectToAction("Index","Home");
     }
 
     [Authorize, HttpPost]

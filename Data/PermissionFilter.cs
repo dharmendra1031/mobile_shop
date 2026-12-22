@@ -40,6 +40,19 @@ public class PermissionFilter(AccessControl access) : IAsyncActionFilter
             return;
         }
 
+        // All is a dashboard scope, never a transaction/stock/number-series branch.
+        if(BranchContext.IsAll(context.HttpContext.Session) && !BranchContext.CanOpenInAll(controller,action))
+        {
+            if(HttpMethods.IsGet(context.HttpContext.Request.Method))
+            {
+                if(context.Controller is Controller page)
+                    page.TempData["Message"]=UiText.Pick("Choose a branch on the dashboard before opening this page.","اختر فرعًا من لوحة المعلومات قبل فتح هذه الصفحة.");
+                context.Result=new RedirectToActionResult("Index","Home",null);
+            }
+            else context.Result=new ForbidResult();
+            return;
+        }
+
         var args = context.ActionArguments;
         args.TryGetValue("input", out var input);
         var id = input switch
@@ -68,7 +81,7 @@ public class PermissionFilter(AccessControl access) : IAsyncActionFilter
             allowed = true;
         else if (controller == "Audit" && action == "Index")
             allowed = await access.IsAdminAsync();
-        else if (controller == "Account" && action == "LoginHistory")
+        else if (controller == "Account" && action is ("LoginHistory" or "SwitchBranch"))
             allowed = await access.IsAdminAsync();
         else if (controller == "Operations" && action is ("Index" or "General" or "Series" or "Terminal"))
             allowed = await access.CanAsync("Settings", "Settings");

@@ -67,6 +67,8 @@ public class AccessControl(AppDbContext db, IHttpContextAccessor http, IOptions<
             return null;
         var access = await AccessAsync();
         if (!access.Active) return null;
+        if(branchId==BranchContext.AllBranches)
+            return access.Admin?UiText.Pick("All active branches","جميع الفروع النشطة"):null;
         var arabic = UiText.Arabic;
         var branch=await db.Branches.AsNoTracking()
             .Where(b => b.Id == branchId && b.Active &&

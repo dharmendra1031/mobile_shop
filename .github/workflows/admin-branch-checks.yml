@@ -1,0 +1,47 @@
+name: Admin dashboard branch checks
+on:
+  push:
+    branches: [development]
+    paths:
+      - '.github/workflows/admin-branch-checks.yml'
+      - 'Controllers/AccountController.cs'
+      - 'Controllers/HomeController.cs'
+      - 'Data/BranchContext.cs'
+      - 'Data/DashboardConsolidation.cs'
+      - 'Data/AccessControl.cs'
+      - 'Data/PermissionFilter.cs'
+      - 'Views/Home/Index.cshtml'
+      - 'Program.cs'
+      - 'Tools/Test-AdminBranchSwitch.ps1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  branch:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Release including Razor
+        run: dotnet build Garage_spare_parts.csproj -c Release
+      - name: Consolidated totals, switch authorization and old form tokens
+        shell: pwsh
+        run: ./Tools/Test-AdminBranchSwitch.ps1
+      - name: POS terminal numbering
+        shell: pwsh
+        run: ./Tools/Test-PosTerminalCodes.ps1
+      - name: POS barcode and payments regressions
+        run: |
+          node Tools/Test-SalesBarcode.cjs
+          node Tools/Test-SalesPayments.cjs
+          node Tools/Test-PosSavePrint.cjs
+      - name: Transfer totals regression
+        run: node Tools/Test-StockTransferTotals.cjs

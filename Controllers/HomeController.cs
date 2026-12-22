@@ -8,23 +8,50 @@ namespace Garage_spare_parts.Controllers;
 
 public class HomeController(AppDbContext db,AccessControl access) : Controller
 {
-    [Authorize]
+    [Authorize,HttpGet,ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         if(await access.IsTechnicianAsync())
             return RedirectToAction("MyJobs","JobCards");
-        if (!await access.CanAsync("Reports","View")) return View(new DashboardSummary(null,null,null,null,null,null));
         var branch=HttpContext.Session.GetInt32("BranchId")!.Value;
+        var all=branch==BranchContext.AllBranches;
+        IReadOnlyList<DashboardBranchChoice> choices=[];
+        if(await access.IsAdminAsync())
+        {
+            var arabic=UiText.Arabic;
+            choices=await db.Branches.AsNoTracking().Where(b=>b.Active)
+                .OrderBy(b=>b.Code).ThenBy(b=>b.Id)
+                .Select(b=>new DashboardBranchChoice(b.Id,b.Code,arabic && b.ArabicName!=null && b.ArabicName!=""?b.ArabicName:b.Name)).ToListAsync(ct);
+            ViewData["AdminBranchChoices"]=choices;
+            ViewData["ActiveBranchId"]=branch;
+            ViewData["AllBranches"]=all;
+        }
+        if (!await access.CanAsync("Reports","View")) return View(new DashboardSummary(null,null,null,null,null,null));
         var localToday=DateTime.UtcNow.AddHours(3).Date;
         var start=localToday.AddHours(-3);
         var end=start.AddDays(1);
         long? customers=null,suppliers=null;
+        if (await access.CanAsync("Customers","View")) customers=await db.Customers.AsNoTracking().LongCountAsync(x=>x.Active,ct);
+        if (await access.CanAsync("Suppliers","View")) suppliers=await db.Suppliers.AsNoTracking().LongCountAsync(x=>x.Active,ct);
+        if(!all)
+        {
+            var row=await BranchSummary(branch,localToday,start,end,ct);
+            return View(row with {CustomerCount=customers,SupplierCount=suppliers});
+        }
+        var rows=new List<DashboardSummary>(choices.Count);
+        foreach(var choice in choices)
+            rows.Add(await BranchSummary(choice.Id,localToday,start,end,ct));
+        if(await access.CanAsync("CashBook","View"))
+            ViewData["MissingCashBranches"]=rows.Count(r=>!r.ExpectedCash.HasValue);
+        return View(DashboardConsolidation.Combine(rows,customers,suppliers));
+    }
+
+    private async Task<DashboardSummary> BranchSummary(int branch,DateTime localToday,DateTime start,DateTime end,CancellationToken ct)
+    {
         StockDashboardRow? stock=null;
         decimal? purchase=null,expense=null,customerOutstanding=null;
         SupplierDashboardRow? supplierAccounts=null;
         SalesDashboardRow? sales=null;
-        if (await access.CanAsync("Customers","View")) customers=await db.Customers.AsNoTracking().LongCountAsync(x=>x.Active,ct);
-        if (await access.CanAsync("Suppliers","View")) suppliers=await db.Suppliers.AsNoTracking().LongCountAsync(x=>x.Active,ct);
         if (await access.CanAsync("Inventory","View"))
             stock=await db.Database.SqlQuery<StockDashboardRow>($"""
                 SELECT COUNT_BIG(CASE WHEN p.Active=1 AND b.Quantity>0 AND b.Quantity<=p.MinimumStock THEN 1 END) LowCount,
@@ -138,7 +165,7 @@ public class HomeController(AppDbContext db,AccessControl access) : Controller
         long? dueMaintenance=null;
         if(garage!=null && (await access.SettingsAsync()) is {Vehicle:true,GeneralService:true})
             dueMaintenance=await MaintenanceReminders.Query(db,branch).LongCountAsync(x=>x.IsDue,ct);
-        return View(new DashboardSummary(customers,suppliers,stock,purchase,expense,supplierAccounts?.Outstanding,sales,customerOutstanding,supplierAccounts?.Overdue,expectedCash,garage,workshopRevenue,todayTechnicianHours,dueMaintenance));
+        return new DashboardSummary(null,null,stock,purchase,expense,supplierAccounts?.Outstanding,sales,customerOutstanding,supplierAccounts?.Overdue,expectedCash,garage,workshopRevenue,todayTechnicianHours,dueMaintenance);
     }
 
     public IActionResult Error() => Problem(statusCode: 500);

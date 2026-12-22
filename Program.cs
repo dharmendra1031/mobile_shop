@@ -1,6 +1,7 @@
 using Garage_spare_parts.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Localization;
 
@@ -32,6 +33,7 @@ builder.Services.AddScoped<PurchasePosting>();
 builder.Services.AddScoped<Branding>();
 builder.Services.AddScoped<PermissionFilter>();
 builder.Services.AddScoped<BranchNumberFormatFilter>();
+builder.Services.AddSingleton<IAntiforgeryAdditionalDataProvider,BranchAntiforgeryData>();
 builder.Services.AddControllersWithViews(options =>
 {
     options.MaxModelBindingCollectionSize = OpeningStockWorkbook.MaxRows;
