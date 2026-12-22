@@ -146,7 +146,7 @@
         {
             <button type="button" class="button secondary" id="saved-battery-open">@UiText.Pick("Old battery · last invoice","بطارية قديمة · الفاتورة السابقة")</button>
         }
-        @if(canViewSales){<div class="pos-previous"><a class="button secondary" asp-action="Index" target="_blank" rel="noopener">@UiText.Pick("Sales history","سجل المبيعات")</a></div>}
+        @if(canViewSales && !simpleCounter){<div class="pos-previous"><a class="button secondary" asp-action="Index" target="_blank" rel="noopener">@UiText.Pick("Sales history","سجل المبيعات")</a></div>}
         @if(simpleCounter && ViewData["CounterDrafts"] is IReadOnlyList<PosDraftRow> drafts && drafts.Count>0)
         {
             <details class="pos-draft-list">
