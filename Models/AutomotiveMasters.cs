@@ -19,6 +19,8 @@ public enum GarageServiceModule
     [Display(Name = "Emergency / Mobile Garage")] MobileGarage = 10,
 }
 
+public enum RetailProductType { Accessory=0, Mobile=1 }
+
 [Index(nameof(Code), IsUnique = true)]
 [Index(nameof(Barcode), IsUnique = true)]
 [Index(nameof(Name))]
@@ -27,6 +29,13 @@ public enum GarageServiceModule
 public class Product
 {
     public int Id { get; set; }
+    public RetailProductType ProductType { get; set; }
+    [StringLength(80)] public string? ModelName { get; set; }
+    [Range(1,128)] public int? RamGb { get; set; }
+    [Range(1,16384)] public int? StorageGb { get; set; }
+    [StringLength(40)] public string? Color { get; set; }
+    // The WarrantyDays column already exists in the inherited warranty migration.
+    [Range(0,36500)] public int? WarrantyDays { get; set; }
     [Required(ErrorMessage = "{0} is required."), StringLength(30, ErrorMessage = "{0} must be at most {1} characters.")] public string Code { get; set; } = "";
     [Required(ErrorMessage = "{0} is required."), StringLength(150, ErrorMessage = "{0} must be at most {1} characters.")] public string Name { get; set; } = "";
     [StringLength(150, ErrorMessage = "{0} must be at most {1} characters.")] public string? ArabicName { get; set; }

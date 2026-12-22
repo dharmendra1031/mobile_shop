@@ -8,7 +8,7 @@
   <data name="AC / Air Conditioning" xml:space="preserve"><value>تكييف الهواء</value></data>
   <data name="Active" xml:space="preserve"><value>نشط</value></data>
   <data name="Address" xml:space="preserve"><value>العنوان</value></data>
-  <data name="Alternate part number" xml:space="preserve"><value>رقم القطعة البديل</value></data>
+  <data name="Alternate part number" xml:space="preserve"><value>رقم الموديل البديل</value></data>
   <data name="Arabic name" xml:space="preserve"><value>الاسم بالعربية</value></data>
   <data name="Back to list" xml:space="preserve"><value>العودة إلى القائمة</value></data>
   <data name="Back to masters" xml:space="preserve"><value>العودة إلى البيانات الأساسية</value></data>
@@ -74,13 +74,13 @@
   <data name="New vehicle" xml:space="preserve"><value>مركبة جديدة</value></data>
   <data name="No matching records." xml:space="preserve"><value>لا توجد سجلات مطابقة.</value></data>
   <data name="Notes" xml:space="preserve"><value>ملاحظات</value></data>
-  <data name="OEM number" xml:space="preserve"><value>رقم القطعة الأصلي</value></data>
+  <data name="OEM number" xml:space="preserve"><value>رقم الموديل الأصلي</value></data>
   <data name="Parent" xml:space="preserve"><value>الأصل</value></data>
   <data name="Payment terms" xml:space="preserve"><value>شروط الدفع</value></data>
   <data name="Payment types" xml:space="preserve"><value>طرق الدفع</value></data>
   <data name="Phone" xml:space="preserve"><value>الهاتف</value></data>
   <data name="Product categories" xml:space="preserve"><value>فئات المنتجات</value></data>
-  <data name="Product name" xml:space="preserve"><value>رقم القطعة</value></data>
+  <data name="Product name" xml:space="preserve"><value>رقم الموديل</value></data>
   <data name="Product subcategories" xml:space="preserve"><value>الفئات الفرعية للمنتجات</value></data>
   <data name="Products" xml:space="preserve"><value>المنتجات</value></data>
   <data name="Purchase price (KD)" xml:space="preserve"><value>سعر الشراء (د.ك)</value></data>
@@ -322,7 +322,7 @@
   <data name="Payment type" xml:space="preserve"><value>طريقة الدفع</value></data>
   <data name="Post" xml:space="preserve"><value>ترحيل</value></data>
   <data name="Print" xml:space="preserve"><value>طباعة</value></data>
-  <data name="Product" xml:space="preserve"><value>رقم القطعة</value></data>
+  <data name="Product" xml:space="preserve"><value>رقم الموديل</value></data>
   <data name="Quantity" xml:space="preserve"><value>الكمية</value></data>
   <data name="Receive" xml:space="preserve"><value>استلام</value></data>
   <data name="Report" xml:space="preserve"><value>التقرير</value></data>

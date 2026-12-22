@@ -8,7 +8,7 @@
   <data name="AC / Air Conditioning" xml:space="preserve"><value>AC / Air Conditioning</value></data>
   <data name="Active" xml:space="preserve"><value>Active</value></data>
   <data name="Address" xml:space="preserve"><value>Address</value></data>
-  <data name="Alternate part number" xml:space="preserve"><value>Alternate part number</value></data>
+  <data name="Alternate part number" xml:space="preserve"><value>Alternate Model Number</value></data>
   <data name="Arabic name" xml:space="preserve"><value>Arabic name</value></data>
   <data name="Back to list" xml:space="preserve"><value>Back to list</value></data>
   <data name="Back to masters" xml:space="preserve"><value>Back to masters</value></data>
@@ -80,7 +80,7 @@
   <data name="Payment types" xml:space="preserve"><value>Payment types</value></data>
   <data name="Phone" xml:space="preserve"><value>Phone</value></data>
   <data name="Product categories" xml:space="preserve"><value>Product categories</value></data>
-  <data name="Product name" xml:space="preserve"><value>Part Number</value></data>
+  <data name="Product name" xml:space="preserve"><value>Model Number</value></data>
   <data name="Product subcategories" xml:space="preserve"><value>Product subcategories</value></data>
   <data name="Products" xml:space="preserve"><value>Products</value></data>
   <data name="Purchase price (KD)" xml:space="preserve"><value>Purchase price (KD)</value></data>
@@ -321,7 +321,7 @@
   <data name="Payment type" xml:space="preserve"><value>Payment type</value></data>
   <data name="Post" xml:space="preserve"><value>Post</value></data>
   <data name="Print" xml:space="preserve"><value>Print</value></data>
-  <data name="Product" xml:space="preserve"><value>Part Number</value></data>
+  <data name="Product" xml:space="preserve"><value>Model Number</value></data>
   <data name="Quantity" xml:space="preserve"><value>Quantity</value></data>
   <data name="Receive" xml:space="preserve"><value>Receive</value></data>
   <data name="Report" xml:space="preserve"><value>Report</value></data>

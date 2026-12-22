@@ -15,8 +15,8 @@
 </div>
 <section class="form-panel">
     <p><strong>@UiText.Pick("Branch:", "الفرع:")</strong> @(await Access.CurrentBranchAsync())</p>
-    <p>@UiText.Pick("Brand and Part Number are prefilled from Product Master. Enter quantity; Cost Price and Selling Price are optional. Leave rows with no stock blank. Blank cost stays unknown; blank selling price keeps the master price. Upload is preview only.",
-        "العلامة التجارية ورقم القطعة من سجل الأصناف. أدخل الكمية؛ التكلفة وسعر البيع اختياريان. اترك الصفوف بلا مخزون فارغة. التكلفة الفارغة غير معروفة وسعر البيع الفارغ لا يغير السعر الحالي. الرفع للمعاينة فقط.")</p>
+    <p>@UiText.Pick("Brand and Model Number are prefilled from Product Master. Enter quantity; Cost Price and Selling Price are optional. Leave rows with no stock blank. Blank cost stays unknown; blank selling price keeps the master price. Upload is preview only.",
+        "العلامة التجارية ورقم الموديل من سجل الأصناف. أدخل الكمية؛ التكلفة وسعر البيع اختياريان. اترك الصفوف بلا مخزون فارغة. التكلفة الفارغة غير معروفة وسعر البيع الفارغ لا يغير السعر الحالي. الرفع للمعاينة فقط.")</p>
     @if(Model.Errors.Count > 0)
     {
         <ul class="validation" role="alert">
@@ -38,7 +38,7 @@
         <div class="table-scroll">
             <table class="data-table">
                 <thead><tr>
-                    <th>@UiText.Pick("Brand","العلامة التجارية")</th><th>@UiText.Pick("Part Number","رقم القطعة")</th><th>@UiText.Get("Unit")</th>
+                    <th>@UiText.Pick("Brand","العلامة التجارية")</th><th>@UiText.Pick("Model Number","رقم الموديل")</th><th>@UiText.Get("Unit")</th>
                     <th>@UiText.Pick("Quantity", "الكمية")</th><th>@UiText.Pick("Cost Price (KD)", "تكلفة الوحدة (د.ك)")</th><th>@UiText.Pick("Opening Value (KD)","القيمة الافتتاحية (د.ك)")</th><th>@UiText.Pick("New Selling Price (KD)","سعر البيع الجديد (د.ك)")</th>
                 </tr></thead>
                 <tbody>

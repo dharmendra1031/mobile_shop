@@ -87,7 +87,7 @@ public static class ReportText
     public static string Party(string kind)=>kind switch {
         "purchase" or "purchase-vat" or "purchase-return" or "supplier-payment"=>UiText.Pick("Supplier","المورد"),
         "expense"=>UiText.Pick("Category","الفئة"),
-        "sales" or "sales-return"=>UiText.Pick("Part Number","رقم القطعة"),
+        "sales" or "sales-return"=>UiText.Pick("Model Number","رقم الموديل"),
         "garage-revenue" or "mobile-revenue"=>UiText.Pick("Revenue type","نوع الإيراد"),
         "garage-category-revenue"=>UiText.Pick("Category / revenue type","الفئة / نوع الإيراد"),
         "daily-sales" or "sales-vat" or "branch-sales" or "branch-purchase" or "branch-collection" or "branch-expense"=>UiText.Get("Branch"),

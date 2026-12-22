@@ -15,7 +15,7 @@
         <button class="button primary" type="submit">@UiText.Pick("Search","بحث")</button>
         @if(ViewData["CanExport"] is true){<a class="button secondary" asp-action="OpeningStockValue" asp-route-from="@from" asp-route-to="@to" asp-route-excel="true">@UiText.Pick("Download Excel","تحميل إكسل")</a>}
     </form>
-    <p>@UiText.Pick("Values are from the original posted stock movements, not current product prices. Reversals are shown separately. An unknown cost is not zero. Brand and Part Number use current master labels.","القيم من حركات المخزون الأصلية المرحلة، وليست الأسعار الحالية. تظهر العكوس بصورة منفصلة. التكلفة غير المعروفة ليست صفراً. العلامة ورقم القطعة من سجل الأصناف الحالي.")</p>
+    <p>@UiText.Pick("Values are from the original posted stock movements, not current product prices. Reversals are shown separately. An unknown cost is not zero. Brand and Model Number use current master labels.","القيم من حركات المخزون الأصلية المرحلة، وليست الأسعار الحالية. تظهر العكوس بصورة منفصلة. التكلفة غير المعروفة ليست صفراً. العلامة ورقم الموديل من سجل الأصناف الحالي.")</p>
     <div class="responsive-grid">
         <div><strong>@UiText.Pick("Opening quantity","الكمية الافتتاحية")</strong><p>@Model.Sum(x=>x.Quantity).ToString("N3")</p></div>
         <div><strong>@UiText.Pick("Known opening value (KD)","القيمة الافتتاحية المعروفة (د.ك)")</strong><p>@Model.Sum(x=>x.OpeningValue??0m).ToString("N3")</p></div>
@@ -23,7 +23,7 @@
         <div><strong>@UiText.Pick("Unknown effective costs","تكاليف غير معروفة")</strong><p>@Model.Count(x=>!x.EffectiveValue.HasValue)</p></div>
     </div>
     <div class="table-scroll"><table class="data-table">
-        <thead><tr><th>@UiText.Pick("S.No.","م")</th><th>@UiText.Pick("Opening voucher","السند الافتتاحي")</th><th>@UiText.Pick("Date","التاريخ")</th><th>@UiText.Pick("Brand","العلامة التجارية")</th><th>@UiText.Pick("Part Number","رقم القطعة")</th><th>@UiText.Get("Unit")</th><th>@UiText.Pick("Opening Qty","الكمية الافتتاحية")</th><th>@UiText.Pick("Posted cost/unit (KD)","التكلفة المرحلة للوحدة (د.ك)")</th><th>@UiText.Pick("Opening Value (KD)","القيمة الافتتاحية (د.ك)")</th><th>@UiText.Pick("Reversed Qty","الكمية المعكوسة")</th><th>@UiText.Pick("Effective Value (KD)","القيمة الفعلية (د.ك)")</th></tr></thead>
+        <thead><tr><th>@UiText.Pick("S.No.","م")</th><th>@UiText.Pick("Opening voucher","السند الافتتاحي")</th><th>@UiText.Pick("Date","التاريخ")</th><th>@UiText.Pick("Brand","العلامة التجارية")</th><th>@UiText.Pick("Model Number","رقم الموديل")</th><th>@UiText.Get("Unit")</th><th>@UiText.Pick("Opening Qty","الكمية الافتتاحية")</th><th>@UiText.Pick("Posted cost/unit (KD)","التكلفة المرحلة للوحدة (د.ك)")</th><th>@UiText.Pick("Opening Value (KD)","القيمة الافتتاحية (د.ك)")</th><th>@UiText.Pick("Reversed Qty","الكمية المعكوسة")</th><th>@UiText.Pick("Effective Value (KD)","القيمة الفعلية (د.ك)")</th></tr></thead>
         <tbody>@for(var i=0;i<Model.Count;i++){var x=Model[i];<tr><td>@(i+1)</td><td><a asp-action="Details" asp-route-id="@x.VoucherId">@x.Number</a></td><td>@x.PostedUtc.AddHours(3).ToString("dd-MM-yyyy")</td><td>@x.Brand</td><td dir="ltr">@x.PartNumber</td><td>@x.Unit</td><td>@x.Quantity.ToString("N3")</td><td>@(x.PostedUnitCost?.ToString("N3")??"—")</td><td>@(x.OpeningValue?.ToString("N3")??"—")</td><td>@x.ReversedQuantity.ToString("N3")</td><td>@(x.EffectiveValue?.ToString("N3")??"—")</td></tr>}</tbody>
     </table></div>
     @if(Model.Count==0){<p>@UiText.Pick("No opening stock posted for this period.","لا توجد أرصدة افتتاحية مرحلة خلال هذه الفترة.")</p>}

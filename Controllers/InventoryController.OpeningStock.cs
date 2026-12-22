@@ -71,7 +71,7 @@ public partial class InventoryController
             var matches=row.Code.Length>0?byCode[row.Code]:byPart[OpeningStockWorkbook.MatchKey(row.Brand,row.PartNumber)];
             if(matches.Count()!=1)
             {
-                errors.Add(OpeningStockWorkbook.RowError(row.Number,"Active Brand + Part Number (or legacy code) not found or ambiguous.","العلامة التجارية ورقم القطعة (أو الرمز) غير موجودين أو غير محددين."));
+                errors.Add(OpeningStockWorkbook.RowError(row.Number,"Active Brand + Model Number (or legacy code) not found or ambiguous.","العلامة التجارية ورقم الموديل (أو الرمز) غير موجودين أو غير محددين."));
                 continue;
             }
             var product=matches.Single();

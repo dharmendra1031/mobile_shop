@@ -18,11 +18,11 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
         page = Math.Clamp(page, 1, 100000);
         var arabic = UiText.Arabic;
         var query = db.Products.AsNoTracking();
-        if (!string.IsNullOrEmpty(q)) query = query.Where(x => x.Code.StartsWith(q) || x.Name.StartsWith(q) || (x.ArabicName != null && x.ArabicName.StartsWith(q)) || (x.Barcode != null && x.Barcode.StartsWith(q)) || (x.OemNumber != null && x.OemNumber.StartsWith(q)) || (x.AlternateNumber != null && x.AlternateNumber.StartsWith(q)));
+        if (!string.IsNullOrEmpty(q)) query = query.Where(x => x.Code.StartsWith(q) || x.Name.Contains(q) || (x.ArabicName != null && x.ArabicName.Contains(q)) || (x.BrandId!=null && db.Lookups.Any(b=>b.Id==x.BrandId && (b.Name.Contains(q) || (b.ArabicName!=null && b.ArabicName.Contains(q))))) || (x.Barcode != null && x.Barcode.StartsWith(q)) || (x.OemNumber != null && x.OemNumber.StartsWith(q)) || (x.AlternateNumber != null && x.AlternateNumber.StartsWith(q)));
         var listQuery=query.OrderByDescending(x => x.Code).ThenByDescending(x => x.Id);
         page=await Garage_spare_parts.Data.ListPaging.PrepareAsync(this,listQuery,page,ct);
         var rows=await listQuery.Skip((page-1)*10).Take(11)
-            .Select(x => new MasterRow(x.Id, x.Code, arabic && x.ArabicName != null && x.ArabicName != "" ? x.ArabicName : x.Name, x.Barcode, x.Active) { ImageUrl=x.ImageUrl }).ToListAsync(ct);
+            .Select(x => new MasterRow(x.Id, x.Code, arabic && x.ArabicName != null && x.ArabicName != "" ? x.ArabicName : x.Name, x.Barcode, x.Active) { ImageUrl=x.ImageUrl,ProductType=x.ProductType }).ToListAsync(ct);
         var displayRows=rows.Take(10).Select(x=>x with { ImageUrl=ProductImages.Resolve(env.WebRootPath,x.Id,x.ImageUrl) }).ToList();
         return View("MasterIndex", new MasterList("Products", q, page, rows.Count > 10, displayRows));
     }
@@ -39,9 +39,15 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
     public async Task<IActionResult> Edit(int id = 0, CancellationToken ct = default)
     {
         if (!await db.BusinessSettings.AnyAsync(x => x.Id == 1 && x.SpareParts, ct)) return NotFound();
-        var item = id == 0 ? new Product() : await db.Products.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
+        var item = id == 0 ? new Product{ProductType=RetailProductType.Mobile} : await db.Products.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
         if(item == null) return NotFound();
-        if (id == 0) item.BarcodeFormat = await BranchBarcodeFormatAsync(ct);
+        if (id == 0)
+        {
+            item.BarcodeFormat = await BranchBarcodeFormatAsync(ct);
+            var units=await db.Lookups.AsNoTracking().Where(x=>x.Active&&x.Kind==LookupKind.Unit).Select(x=>new{x.Id,x.Code,x.Name}).ToListAsync(ct);
+            var pieces=units.Where(x=>MobileProductRules.IsPiece(x.Code,x.Name)).Take(2).ToArray();
+            if(pieces.Length==1)item.UnitId=pieces[0].Id;
+        }
         ViewData["ProductImage"]=ProductImages.Resolve(env.WebRootPath,item.Id,item.ImageUrl);
         return View(item);
     }
@@ -52,6 +58,8 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
         if (!await db.BusinessSettings.AnyAsync(x => x.Id == 1 && x.SpareParts, ct)) return NotFound();
         if (printBarcode && !await access.CanAsync("Products","Print")) return Forbid();
         input.SupplierId = null;
+        var canSetWarranty=await access.IsAdminAsync();
+        if(!canSetWarranty && input.WarrantyDays.HasValue)return Forbid();
         string? savedBarcode = null;
         if(input.Id>0)
         {
@@ -64,6 +72,16 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
         }
         else input.BarcodeFormat = await BranchBarcodeFormatAsync(ct);
         ModelState.Remove(nameof(input.Code)); // The server allocates codes.
+        if(input.ProductType==RetailProductType.Mobile)
+        {
+            ModelState.Remove(nameof(input.Name));
+            ModelState.Remove(nameof(input.ArabicName));
+        }
+        else if(input.ProductType==RetailProductType.Accessory)
+        {
+            foreach(var field in new[]{nameof(input.ModelName),nameof(input.RamGb),nameof(input.StorageGb),nameof(input.Color)}) ModelState.Remove(field);
+        }
+        foreach(var issue in MobileProductRules.Prepare(input))ModelState.AddModelError(issue.Field,issue.Error);
         if (!ModelState.IsValid) return View(input);
         input.Name = input.Name.Trim();
         input.OriginCountry = string.IsNullOrWhiteSpace(input.OriginCountry) ? null : input.OriginCountry.Trim();
@@ -71,11 +89,13 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
         input.ArabicName = MasterCodes.Arabic(input.Name,input.ArabicName);
         var lookupIds = new[] { input.CategoryId, input.UnitId, input.BrandId ?? 0, input.SubcategoryId ?? 0 };
         var lookups = await db.Lookups.AsNoTracking().Where(x => lookupIds.Contains(x.Id) && x.Active)
-            .Select(x => new { x.Id, x.Kind, x.ParentId }).ToListAsync(ct);
+            .Select(x => new { x.Id, x.Kind, x.ParentId,x.Code,x.Name }).ToListAsync(ct);
         if (!lookups.Any(x => x.Id == input.CategoryId && x.Kind == LookupKind.ProductCategory))
             ModelState.AddModelError(nameof(input.CategoryId), UiText.Pick("Select a valid active product category.", "اختر فئة أصناف نشطة وصحيحة."));
         if (!lookups.Any(x => x.Id == input.UnitId && x.Kind == LookupKind.Unit))
             ModelState.AddModelError(nameof(input.UnitId), "Select a valid active unit.");
+        else if(input.ProductType==RetailProductType.Mobile && !lookups.Any(x=>x.Id==input.UnitId && MobileProductRules.IsPiece(x.Code,x.Name)))
+            ModelState.AddModelError(nameof(input.UnitId),"Mobile quantity must use PCS/Piece.");
         if (input.BrandId.HasValue && !lookups.Any(x => x.Id == input.BrandId && x.Kind == LookupKind.Brand))
             ModelState.AddModelError(nameof(input.BrandId), UiText.Pick("Select a valid active brand.", "اختر علامة تجارية نشطة وصحيحة."));
         if (input.SubcategoryId.HasValue && !lookups.Any(x => x.Id == input.SubcategoryId && x.Kind == LookupKind.ProductSubcategory && x.ParentId == input.CategoryId))
@@ -134,6 +154,12 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
         if(!ModelState.IsValid) return View(input);
         ModelState.Remove(nameof(input.Barcode));
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        if(input.ProductType==RetailProductType.Mobile && await db.Products.AsNoTracking().AnyAsync(x=>x.Id!=input.Id && x.ProductType==RetailProductType.Mobile &&
+            x.BrandId==input.BrandId && x.ModelName==input.ModelName && x.RamGb==input.RamGb && x.StorageGb==input.StorageGb && x.Color==input.Color,ct))
+        {
+            ModelState.AddModelError(nameof(input.ModelName),"This mobile variant already exists. Use the existing item.");
+            return View(input);
+        }
         Product target;
         if (input.Id == 0)
         {
@@ -151,6 +177,22 @@ public class ProductsController(AppDbContext db, AccessControl access, IWebHostE
             if (input.RowVersion is not { Length: 8 }) return BadRequest();
             db.Entry(item).Property(x => x.RowVersion).OriginalValue = input.RowVersion;
             input.Code = item.Code; // Existing codes are immutable.
+            if(!MobileProductRules.SameIdentity(item,input) && (item.ProductType==RetailProductType.Mobile || input.ProductType==RetailProductType.Mobile) &&
+                await db.Database.SqlQuery<int>($"SELECT ProductId AS [Value] FROM dbo.StockMovements WHERE ProductId={input.Id}").AnyAsync(ct))
+            {
+                ModelState.AddModelError(nameof(input.ProductType),"Create a new item for a different device variant after stock activity.");
+                return View(input);
+            }
+            item.ProductType=input.ProductType;
+            item.ModelName=input.ModelName;
+            item.RamGb=input.RamGb;
+            item.StorageGb=input.StorageGb;
+            item.Color=input.Color;
+            if(canSetWarranty && item.WarrantyDays!=input.WarrantyDays)
+            {
+                db.AccessAudits.Add(new AccessAudit { ActorId=access.UserId,TargetId=item.Id,TargetType="Product",Action="Warranty terms changed",Details=System.Text.Json.JsonSerializer.Serialize(new {Previous=item.WarrantyDays,Current=input.WarrantyDays}),ChangedUtc=DateTime.UtcNow });
+                item.WarrantyDays=input.WarrantyDays;
+            }
             item.Name = input.Name;
             item.ArabicName = input.ArabicName;
             item.Barcode = input.Barcode;

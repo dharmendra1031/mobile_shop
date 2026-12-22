@@ -1,19 +1,23 @@
 @model Product
 @inject Garage_spare_parts.Data.AccessControl Access
-@{ ViewData["Title"] = Model.Id == 0 ? UiText.Get("New product") : UiText.Get("Edit product"); }
+@{ ViewData["Title"] = Model.Id == 0 ? UiText.Get("New product") : UiText.Get("Edit product"); var mobile=Model.ProductType==RetailProductType.Mobile; var canSetWarranty=await Access.IsAdminAsync(); }
 <div class="page-heading"><h1>@ViewData["Title"]</h1><a class="button secondary" asp-action="Index">@UiText.Get("Back to list")</a></div>
-@if(Model.Id>0 && await Access.IsAdminAsync() && (await Access.SettingsAsync())?.Warranty==true){<div class="form-actions"><a class="button secondary" asp-controller="PartWarranty" asp-action="Terms" asp-route-id="@Model.Id">@UiText.Pick("Warranty terms","شروط الضمان")</a></div>}
-<form asp-action="Edit" method="post" enctype="multipart/form-data" class="form-panel" data-enter-next data-master-keyboard>
+<form asp-action="Edit" method="post" enctype="multipart/form-data" class="form-panel" id="mobile-product-form" data-enter-next data-master-keyboard>
     <div asp-validation-summary="All" class="validation"></div>
     <input asp-for="Id" type="hidden">
     <input type="hidden" name="RowVersion" value="@(Model.RowVersion == null ? "" : Convert.ToBase64String(Model.RowVersion))">
     <div class="form-grid">
-        <div class="field"><label asp-for="Code">@UiText.Pick("Serial No.", "الرقم التسلسلي")</label>@await Component.InvokeAsync("MasterCodePreview", new { scope = "Products", creating = Model.Id == 0, code = Model.Code, kind = (LookupKind?)null })<span asp-validation-for="Code"></span></div>
+        <div class="field"><label for="product-type">@UiText.Pick("Product type","نوع الصنف")</label><select asp-for="ProductType" id="product-type"><option value="1" selected="@mobile">@UiText.Pick("Mobile","هاتف محمول")</option><option value="0" selected="@(!mobile)">@UiText.Pick("Accessories","ملحقات")</option></select><span asp-validation-for="ProductType"></span></div>
+        <div class="field"><label asp-for="Code">@UiText.Pick("Item Code", "رمز الصنف")</label>@await Component.InvokeAsync("MasterCodePreview", new { scope = "Products", creating = Model.Id == 0, code = Model.Code, kind = (LookupKind?)null })<span asp-validation-for="Code"></span></div>
         <partial name="_ReferenceField" model='new ReferenceField("BrandId", "Brand", "Brand", Model.BrandId, false)' />
         <partial name="_ReferenceField" model='new ReferenceField("CategoryId", "Category", "ProductCategory", Model.CategoryId, true)' />
         <partial name="_ReferenceField" model='new ReferenceField("SubcategoryId", "Subcategory", "ProductSubcategory", Model.SubcategoryId, false, "CategoryId")' />
-        <div class="field"><label asp-for="Name">@UiText.Pick("Part No. (English)", "رقم القطعة (إنجليزي)")</label><input asp-for="Name" type="text" maxlength="150" dir="ltr" data-name-kind="part-number" required><span asp-validation-for="Name"></span></div>
-        <div class="field"><label asp-for="ArabicName">@UiText.Pick("Part No. (Arabic)", "رقم القطعة (عربي)")</label><input asp-for="ArabicName" type="text" maxlength="150" dir="auto"><span asp-validation-for="ArabicName"></span></div>
+        <div class="field" data-mobile-field hidden="@(!mobile)"><label asp-for="ModelName">@UiText.Pick("Model Number","رقم الموديل")</label><input asp-for="ModelName" maxlength="80" dir="auto" disabled="@(!mobile)" required="@mobile"><small class="muted">@UiText.Pick("Brand and PCS/Piece unit are required for mobiles.","العلامة التجارية ووحدة القطعة مطلوبتان للهواتف.")</small><span asp-validation-for="ModelName"></span></div>
+        <div class="field" data-mobile-field hidden="@(!mobile)"><label asp-for="RamGb">@UiText.Pick("RAM (GB)","الذاكرة العشوائية (جيجابايت)")</label><input asp-for="RamGb" type="number" min="1" max="128" step="1" disabled="@(!mobile)"><span asp-validation-for="RamGb"></span></div>
+        <div class="field" data-mobile-field hidden="@(!mobile)"><label asp-for="StorageGb">@UiText.Pick("Storage (GB)","سعة التخزين (جيجابايت)")</label><input asp-for="StorageGb" type="number" min="1" max="16384" step="1" disabled="@(!mobile)"><span asp-validation-for="StorageGb"></span></div>
+        <div class="field" data-mobile-field hidden="@(!mobile)"><label asp-for="Color">@UiText.Pick("Color","اللون")</label><input asp-for="Color" maxlength="40" dir="auto" disabled="@(!mobile)"><span asp-validation-for="Color"></span></div>
+        <div class="field" data-accessory-field hidden="@mobile"><label asp-for="Name">@UiText.Pick("Item name (English)","اسم الصنف (إنجليزي)")</label><input asp-for="Name" maxlength="150" dir="ltr" disabled="@mobile" required="@(!mobile)"><span asp-validation-for="Name"></span></div>
+        <div class="field" data-accessory-field hidden="@mobile"><label asp-for="ArabicName">@UiText.Pick("Item name (Arabic)","اسم الصنف (عربي)")</label><input asp-for="ArabicName" maxlength="150" dir="auto" disabled="@mobile"><span asp-validation-for="ArabicName"></span></div>
         <div class="field wide"><label asp-for="Description">@UiText.Pick("Description (optional)", "الوصف (اختياري)")</label><textarea asp-for="Description" rows="2" maxlength="500" dir="auto"></textarea><span asp-validation-for="Description"></span></div>
         <div class="field"><label asp-for="PurchasePrice">@UiText.Pick("Cost Price (KD)", "سعر التكلفة (د.ك)")</label><input asp-for="PurchasePrice" required type="number" step="0.001" min="0" max="999999999999999.999"><span asp-validation-for="PurchasePrice"></span></div>
         <div class="field"><label asp-for="SellingPrice">@UiText.Get("Selling price (KD)")</label><input asp-for="SellingPrice" required type="number" step="0.001" min="0" max="999999999999999.999" aria-describedby="selling-price-help"><small id="selling-price-help" class="muted">@UiText.Pick("Zero price can be saved, but this item cannot be sold until a selling price is set.", "يمكن حفظ سعر بيع صفري، لكن لا يمكن بيع الصنف حتى يتم تحديد سعر البيع.")</small><span asp-validation-for="SellingPrice"></span></div>
@@ -22,9 +26,10 @@
         <div class="field"><label asp-for="MaximumStock">@UiText.Get("Maximum stock")</label><input asp-for="MaximumStock" type="number" step="0.001" min="0" max="999999999999999.999"><span asp-validation-for="MaximumStock"></span></div>
         <div class="field"><label asp-for="OriginCountry">@UiText.Pick("Origin Country (optional)", "بلد المنشأ (اختياري)")</label><input asp-for="OriginCountry" type="text" maxlength="80" dir="auto"><span asp-validation-for="OriginCountry"></span></div>
         <partial name="_ReferenceField" model='new ReferenceField("UnitId", "Unit", "Unit", Model.UnitId, true)' />
-        <details class="field wide">
-            <summary>@UiText.Pick("Additional details", "تفاصيل إضافية")</summary>
-        </details>
+        @if(canSetWarranty)
+        {
+            <div class="field"><label asp-for="WarrantyDays">@UiText.Pick("Warranty days (optional)","أيام الضمان (اختياري)")</label><input asp-for="WarrantyDays" type="number" min="0" max="36500" step="1"><span asp-validation-for="WarrantyDays"></span></div>
+        }
         <div class="field wide">
             <label for="product-photo">@UiText.Pick("Product photo (optional)", "صورة الصنف (اختيارية)")</label>
             @if(ViewData["ProductImage"] is string image)
@@ -54,6 +59,7 @@
 </form>
 
 @section Scripts {
+    <script src="~/js/mobile-product-form.js" asp-append-version="true" defer></script>
     @if (Model.Id == 0)
     {
         <script src="~/js/product-barcode.js" asp-append-version="true" defer></script>

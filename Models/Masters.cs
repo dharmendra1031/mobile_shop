@@ -102,6 +102,7 @@ public class LookupItem
 
 public record MasterRow(int Id, string Code, string Name, string? Detail, bool Active)
 {
+    public RetailProductType? ProductType { get; init; }
     public string? ArabicName { get; init; }
     public string? ImageUrl { get; init; }
 }

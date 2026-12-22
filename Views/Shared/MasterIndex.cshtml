@@ -25,7 +25,7 @@
         "Branches" => UiText.Get("Branch name"),
         "Customers" => UiText.Pick("Customer name (English)","اسم العميل بالإنجليزية"),
         "Suppliers" => UiText.Pick("Supplier name (English)","اسم المورد بالإنجليزية"),
-        "Products" => UiText.Pick("Part No.", "رقم القطعة"),
+        "Products" => UiText.Pick("Model Number / Item Name", "رقم الموديل / اسم الصنف"),
         "Technicians" => UiText.Pick("Technician name (English)","اسم الفني بالإنجليزية"),
         "GarageServices" => UiText.Get("Service name"),
         "Vehicles" => UiText.Pick("Make / model", "الماركة / الموديل"),
@@ -35,7 +35,7 @@
     {
         "Branches" => UiText.Pick("Branch code", "رمز الفرع"),
         "Vehicles" => UiText.Pick("Vehicle registration number", "رقم تسجيل المركبة"),
-        "Products" => UiText.Pick("Serial No.", "الرقم التسلسلي"),
+        "Products" => UiText.Pick("Item Code", "رمز الصنف"),
         "Suppliers" => UiText.Get("Supplier code"),
         "Customers" => UiText.Get("Customer code"),
         "Technicians" => UiText.Get("Technician code"),
@@ -45,7 +45,7 @@
     var searchHint = module switch
     {
         "Vehicles" => UiText.Pick("Search registration, VIN or engine number", "بحث برقم التسجيل أو الهيكل أو المحرك"),
-        "Products" => UiText.Pick("Search serial no., part no. or barcode", "بحث بالرقم التسلسلي أو رقم القطعة أو الباركود"),
+        "Products" => UiText.Pick("Search item code, model, brand or barcode", "بحث برمز الصنف أو الموديل أو العلامة أو الباركود"),
         "Branches" => UiText.Pick("Search code, name or phone", "بحث بالرمز أو الاسم أو الهاتف"),
         "Suppliers" or "Customers" or "Technicians" => UiText.Pick("Search code, name or mobile", "بحث بالرمز أو الاسم أو الجوال"),
         _ => UiText.Pick("Search by code or name", "بحث بالرمز أو الاسم")
@@ -74,13 +74,13 @@
     </form>
     <div class="table-scroll">
         <table class="data-table">
-            <thead><tr><th>@codeHeading</th><th>@nameHeading</th>@if(showArabicName){<th>@UiText.Pick("Arabic name","الاسم بالعربية")</th>}<th>@detailHeading</th>@if(showRate){<th>@UiText.Pick("Rate (%)","النسبة (%)")</th>}<th>@UiText.Pick("Status", "الحالة")</th><th>@UiText.Pick("Action", "الإجراء")</th></tr></thead>
+            <thead><tr><th>@codeHeading</th><th>@nameHeading</th>@if(module=="Products"){<th>@UiText.Pick("Type","النوع")</th>}@if(showArabicName){<th>@UiText.Pick("Arabic name","الاسم بالعربية")</th>}<th>@detailHeading</th>@if(showRate){<th>@UiText.Pick("Rate (%)","النسبة (%)")</th>}<th>@UiText.Pick("Status", "الحالة")</th><th>@UiText.Pick("Action", "الإجراء")</th></tr></thead>
             <tbody>
             @foreach (var row in Model.Rows)
             {
-                <tr><td><bdi dir="ltr">@row.Code</bdi></td><td dir="auto">@if(module=="Products" && row.ImageUrl is string image){<img src="@Url.Content(image)" alt="" width="42" height="42" loading="lazy" style="object-fit:contain;vertical-align:middle;margin-inline-end:.4rem" />}@row.Name</td>@if(showArabicName){<td dir="auto">@(string.IsNullOrWhiteSpace(row.ArabicName)?"—":row.ArabicName)</td>}<td dir="auto">@(string.IsNullOrWhiteSpace(row.Detail)?"—":row.Detail)</td>@if(showRate){<td><bdi>@(rates != null && rates.TryGetValue(row.Id, out var rate) && rate.HasValue ? rate.Value.ToString("0.000") : "—")</bdi></td>}<td>@(row.Active ? UiText.Pick("Active", "نشط") : UiText.Pick("Inactive", "غير نشط"))</td><td>@if (canEdit) { <a class="table-link" asp-action="Edit" asp-route-id="@row.Id" asp-route-kind="@Model.Kind">@UiText.Pick("Edit", "تعديل")</a> } @if(canDelete){<a class="table-link" asp-controller="MasterDelete" asp-action="Confirm" asp-route-module="@module" asp-route-id="@row.Id">@UiText.Pick("Delete","حذف")</a>} @if(canQuoteHistory){<a class="table-link" asp-controller="SalesQuotations" asp-action="Index" asp-route-customerId="@row.Id">@UiText.Pick("Quotations","عروض الأسعار")</a>} @if(canPrintBarcode && !string.IsNullOrEmpty(row.Detail)){<a class="table-link" asp-action="Barcode" asp-route-id="@row.Id" asp-route-direct="true">@UiText.Pick("Print barcode","طباعة الباركود")</a>}</td></tr>
+                <tr><td><bdi dir="ltr">@row.Code</bdi></td><td dir="auto">@if(module=="Products" && row.ImageUrl is string image){<img src="@Url.Content(image)" alt="" width="42" height="42" loading="lazy" style="object-fit:contain;vertical-align:middle;margin-inline-end:.4rem" />}@row.Name</td>@if(module=="Products"){<td>@(row.ProductType==RetailProductType.Mobile?UiText.Pick("Mobile","هاتف محمول"):UiText.Pick("Accessories","ملحقات"))</td>}@if(showArabicName){<td dir="auto">@(string.IsNullOrWhiteSpace(row.ArabicName)?"—":row.ArabicName)</td>}<td dir="auto">@(string.IsNullOrWhiteSpace(row.Detail)?"—":row.Detail)</td>@if(showRate){<td><bdi>@(rates != null && rates.TryGetValue(row.Id, out var rate) && rate.HasValue ? rate.Value.ToString("0.000") : "—")</bdi></td>}<td>@(row.Active ? UiText.Pick("Active", "نشط") : UiText.Pick("Inactive", "غير نشط"))</td><td>@if (canEdit) { <a class="table-link" asp-action="Edit" asp-route-id="@row.Id" asp-route-kind="@Model.Kind">@UiText.Pick("Edit", "تعديل")</a> } @if(canDelete){<a class="table-link" asp-controller="MasterDelete" asp-action="Confirm" asp-route-module="@module" asp-route-id="@row.Id">@UiText.Pick("Delete","حذف")</a>} @if(canQuoteHistory){<a class="table-link" asp-controller="SalesQuotations" asp-action="Index" asp-route-customerId="@row.Id">@UiText.Pick("Quotations","عروض الأسعار")</a>} @if(canPrintBarcode && !string.IsNullOrEmpty(row.Detail)){<a class="table-link" asp-action="Barcode" asp-route-id="@row.Id" asp-route-direct="true">@UiText.Pick("Print barcode","طباعة الباركود")</a>}</td></tr>
             }
-            @if (Model.Rows.Count == 0) { <tr><td colspan="@(showRate || showArabicName ? 6 : 5)" class="empty">@UiText.Pick("No records found.", "لا توجد سجلات.")</td></tr> }
+            @if (Model.Rows.Count == 0) { <tr><td colspan="@(5+(showRate||showArabicName?1:0)+(module=="Products"?1:0))" class="empty">@UiText.Pick("No records found.", "لا توجد سجلات.")</td></tr> }
             </tbody>
         </table>
     </div>

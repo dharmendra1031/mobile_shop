@@ -98,6 +98,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
         builder.Entity<BusinessSettings>().Property(x => x.Id).ValueGeneratedNever();
         builder.Entity<LookupItem>().HasOne<LookupItem>().WithMany().HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<Product>().Property(x => x.Barcode).IsRequired();
+        builder.Entity<Product>().HasIndex(x=>new{x.BrandId,x.ModelName,x.RamGb,x.StorageGb,x.Color})
+            .IsUnique().HasFilter("[ProductType] = 1").HasDatabaseName("UX_Products_MobileVariant");
         builder.Entity<Product>().HasOne<LookupItem>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<Product>().HasOne<LookupItem>().WithMany().HasForeignKey(x => x.SubcategoryId).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<Product>().HasOne<LookupItem>().WithMany().HasForeignKey(x => x.BrandId).OnDelete(DeleteBehavior.Restrict);

@@ -40,7 +40,7 @@ internal static class ItemPrintingPdf
             new("NoRows", UiText.Get("No records found.")),
             new("SerialHeader", UiText.Pick("S.No.", "م")),
             new("BrandHeader", UiText.Pick("Brand Name", "اسم العلامة التجارية")),
-            new("PartHeader", UiText.Pick("Part No.", "رقم القطعة")),
+            new("PartHeader", UiText.Pick("Model Number", "رقم الموديل")),
             new("SaleHeader", UiText.Pick("Sale Price (KD)", "سعر البيع (د.ك)")),
             new("CostHeader", UiText.Pick("Cost Price (KD)", "سعر التكلفة (د.ك)")),
             new("Direction", UiText.Arabic ? "RTL" : "LTR")

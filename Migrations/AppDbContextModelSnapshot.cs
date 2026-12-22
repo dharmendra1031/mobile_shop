@@ -778,6 +778,26 @@ namespace Garage_spare_parts.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("Color")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("ModelName")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<int>("ProductType")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("RamGb")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("StorageGb")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("WarrantyDays")
+                        .HasColumnType("int");
+
                     b.Property<string>("OriginCountry")
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
@@ -816,6 +836,11 @@ namespace Garage_spare_parts.Migrations
                         .IsUnique();
 
                     b.HasIndex("BrandId");
+
+                    b.HasIndex("BrandId", "ModelName", "RamGb", "StorageGb", "Color")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Products_MobileVariant")
+                        .HasFilter("[ProductType] = 1");
 
                     b.HasIndex("CategoryId");
 

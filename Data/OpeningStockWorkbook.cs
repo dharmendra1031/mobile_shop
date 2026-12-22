@@ -12,7 +12,8 @@ public static class OpeningStockWorkbook
     public const int MaxRows = 5000;
     public const int FormValueLimit = MaxRows*5+100;
     private const decimal MaxAmount = 999999999999999.999m;
-    private static readonly string[] Headers = ["Brand", "PartNumber", "Quantity", "CostPrice", "SellingPrice"];
+    private static readonly string[] Headers = ["Brand", "ModelNumber", "Quantity", "CostPrice", "SellingPrice"];
+    private static readonly string[] PreviousHeaders = ["Brand", "PartNumber", "Quantity", "CostPrice", "SellingPrice"];
     private static readonly string[] LegacyHeaders = ["ProductCode", "Quantity", "UnitCost"];
 
     public static byte[] Template(IReadOnlyList<OpeningStockCatalogRow>? catalog=null)
@@ -64,7 +65,7 @@ public static class OpeningStockWorkbook
             return !cell.HasFormula && cell.DataType==XLDataType.Text && cell.GetString()==value;
         }).All(x=>x);
         var legacy=HeaderMatches(LegacyHeaders);
-        if(lastRow>MaxRows+1 || (!legacy && !HeaderMatches(Headers)))throw new InvalidDataException();
+        if(lastRow>MaxRows+1 || (!legacy && !HeaderMatches(Headers) && !HeaderMatches(PreviousHeaders)))throw new InvalidDataException();
 
         var rows = new List<OpeningStockExcelRow>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -87,8 +88,8 @@ public static class OpeningStockWorkbook
             if((legacy && (code.Length is <1 or >30)) ||
                 (!legacy && (part.Length is <1 or >150 || brand.Length>150 || (!cells[0].IsEmpty() && cells[0].DataType!=XLDataType.Text))))
             {
-                errors.Add(RowError(row,legacy?"Enter a valid product code as text.":"Enter Brand and Part Number as text; leave Brand blank only for an unbranded item.",
-                    legacy?"أدخل رمز الصنف كنص.":"أدخل العلامة التجارية ورقم القطعة كنص، واترك العلامة فارغة للصنف بدون علامة."));
+                errors.Add(RowError(row,legacy?"Enter a valid product code as text.":"Enter Brand and Model Number as text; leave Brand blank only for an unbranded item.",
+                    legacy?"أدخل رمز الصنف كنص.":"أدخل العلامة التجارية ورقم الموديل كنص، واترك العلامة فارغة للصنف بدون علامة."));
                 continue;
             }
             if(!TryAmount(qty,out var quantity) || quantity<=0)

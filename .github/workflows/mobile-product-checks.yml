@@ -1,0 +1,63 @@
+name: Mobile Product Master checks
+on:
+  push:
+    branches: [development]
+    paths:
+      - '.github/workflows/mobile-product-checks.yml'
+      - 'Models/AutomotiveMasters.cs'
+      - 'Data/MobileProductRules.cs'
+      - 'Data/AppDbContext.cs'
+      - 'Data/ProductWorkbook.cs'
+      - 'Controllers/ProductsController.cs'
+      - 'Controllers/ProductToolsController.cs'
+      - 'Migrations/20261222120000_MobileProductMaster.cs'
+      - 'Views/Products/Edit.cshtml'
+      - 'Tools/Test-MobileProductMaster.ps1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  product:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Product field switching
+        run: node Tools/Test-MobileProductForm.cjs
+      - name: Release including Razor
+        run: dotnet build Garage_spare_parts.csproj -c Release
+      - name: Product variant and workbook checks
+        shell: pwsh
+        run: ./Tools/Test-MobileProductMaster.ps1
+  sql-product:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: 'Y'
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: 'LocalFixtureOnly!2026x'
+        ports:
+          - 1433:1433
+    env:
+      MOBILE_PRODUCT_FIXTURE_SQL: 'Server=localhost,1433;Database=master;User ID=sa;Password=LocalFixtureOnly!2026x;TrustServerCertificate=True;Connect Timeout=3'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run actual migration against disposable SQL Server
+        shell: pwsh
+        run: ./Tools/Test-MobileProductMaster.ps1

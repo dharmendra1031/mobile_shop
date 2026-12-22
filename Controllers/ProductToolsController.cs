@@ -48,6 +48,8 @@ public sealed class ProductToolsController(AppDbContext db,AccessControl access)
   var existingCodes=existing.ToLookup(x=>x.Code,StringComparer.OrdinalIgnoreCase);
   var existingBarcodes=existing.Where(x=>x.Barcode!=null).ToLookup(x=>x.Barcode!,StringComparer.OrdinalIgnoreCase);
   var codeRows=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
+  var variants=new Dictionary<(int? Brand,string Model,int? Ram,int? Storage,string Color),int>();
+  var canSetWarranty=await access.IsAdminAsync();
   var barcodeRows=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
   foreach(var r in rows){
    var p=r.Item;
@@ -55,11 +57,20 @@ public sealed class ProductToolsController(AppDbContext db,AccessControl access)
    {
     do {p.Code=await MasterCodes.NextAsync(db,"Products",ct);} while(codes.Contains(p.Code,StringComparer.OrdinalIgnoreCase)||codeRows.ContainsKey(p.Code));
    }
-   p.ArabicName=MasterCodes.Arabic(p.Name,p.ArabicName);
+
    int? L(string? code,LookupKind kind,int? parent=null){if(code==null)return null;return lookups.SingleOrDefault(x=>x.Kind==kind&&string.Equals(x.Code,code,StringComparison.OrdinalIgnoreCase)&&(parent==null||x.ParentId==parent))?.Id;}
    p.CategoryId=L(r.Category,LookupKind.ProductCategory)??0;p.UnitId=L(r.Unit,LookupKind.Unit)??0;
    p.SubcategoryId=L(r.Subcategory,LookupKind.ProductSubcategory,p.CategoryId);p.BrandId=L(r.Brand,LookupKind.Brand);
    p.SupplierId=parties.SingleOrDefault(x=>string.Equals(x.Code,r.Supplier,StringComparison.OrdinalIgnoreCase))?.Id;
+   foreach(var issue in MobileProductRules.Prepare(p))errors.Add($"Row {r.Row}: {issue.Error}");
+   p.ArabicName=MasterCodes.Arabic(p.Name,p.ArabicName);
+   if(!canSetWarranty && p.WarrantyDays.HasValue)errors.Add($"Row {r.Row}: only Admin can set warranty days.");
+   if(p.ProductType==RetailProductType.Mobile)
+   {
+    if(!lookups.Any(x=>x.Id==p.UnitId&&MobileProductRules.IsPiece(x.Code,x.Name)))errors.Add($"Row {r.Row}: Mobile quantity must use PCS/Piece.");
+    var key=(p.BrandId,(p.ModelName??"").ToUpperInvariant(),p.RamGb,p.StorageGb,(p.Color??"").ToUpperInvariant());
+    if(!variants.TryAdd(key,r.Row))errors.Add($"Row {r.Row}: duplicate mobile variant in row {variants[key]}.");
+   }
    if(r.Subcategory!=null&&p.SubcategoryId==null)errors.Add(UiText.Pick($"Row {r.Row}: select an active subcategory from the selected category or leave it blank.",$"الصف {r.Row}: اختر فئة فرعية نشطة تابعة للفئة المحددة أو اتركها فارغة."));
    if(r.Brand!=null&&p.BrandId==null||r.Supplier!=null&&p.SupplierId==null)errors.Add(UiText.Pick($"Row {r.Row}: invalid brand or optional supplier code.",$"الصف {r.Row}: رمز العلامة التجارية أو المورد الاختياري غير صالح."));
    var sameCode=existingCodes[p.Code].FirstOrDefault();

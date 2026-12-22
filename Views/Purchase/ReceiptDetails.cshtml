@@ -17,7 +17,7 @@
     </div>
     @if(!string.IsNullOrWhiteSpace(r.Note)){<p>@r.Note</p>}
     <div class="table-scroll"><table class="data-table">
-        <thead><tr><th>@UiText.Pick("SKU / item code","رمز الصنف")</th><th>@UiText.Pick("Part Number","رقم القطعة")</th><th>@UiText.Get("Unit")</th><th>@UiText.Pick("Received quantity","الكمية المستلمة")</th></tr></thead>
+        <thead><tr><th>@UiText.Pick("SKU / item code","رمز الصنف")</th><th>@UiText.Pick("Model Number","رقم الموديل")</th><th>@UiText.Get("Unit")</th><th>@UiText.Pick("Received quantity","الكمية المستلمة")</th></tr></thead>
         <tbody>@foreach(var l in Model.Lines){<tr><td>@l.ProductCode</td><td>@l.ProductName</td><td>@l.UnitCode</td><td>@l.Quantity.ToString("N3")</td></tr>}</tbody>
     </table></div>
     <div class="transaction-actions document-actions">

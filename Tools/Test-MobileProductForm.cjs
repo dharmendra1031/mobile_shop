@@ -1,0 +1,16 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const root=path.join(__dirname,"..");
+const source=fs.readFileSync(path.join(root,"wwwroot","js","mobile-product-form.js"),"utf8");
+const razor=fs.readFileSync(path.join(root,"Views","Products","Edit.cshtml"),"utf8");
+const model={id:"ModelName"},ram={id:"RamGb"},storage={id:"StorageGb"},color={id:"Color"},name={id:"Name"},arabic={id:"ArabicName"};
+const panel=(input)=>({hidden:false,querySelectorAll:()=>[input]});
+const mobile=[model,ram,storage,color].map(panel),accessory=[name,arabic].map(panel);
+const type={value:"1",addEventListener(k,fn){this.change=fn;}};
+const form={querySelectorAll:group=>group==="[data-mobile-field]"?mobile:accessory};
+const document={getElementById: id=>id==="mobile-product-form"?form:type};
+new Function("document",source)(document);
+assert.ok(mobile.every(p=>!p.hidden)&&accessory.every(p=>p.hidden));assert.equal(model.required,true);assert.equal(name.disabled,true);
+type.value="0";type.change();assert.ok(mobile.every(p=>p.hidden)&&accessory.every(p=>!p.hidden));assert.equal(model.disabled,true);assert.equal(name.required,true);
+type.value="1";type.change();assert.equal(model.disabled,false);assert.equal(name.disabled,true);
+assert.ok(razor.includes("Model Number")&&!/asp-for="[^"]*IMEI/i.test(razor));
+console.log("PASS Mobile/Accessories fields switch in both directions; no IMEI input.");
