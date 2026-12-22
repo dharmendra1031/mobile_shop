@@ -153,7 +153,28 @@ with sync_playwright() as pw:
     expect(page.locator(f'#sale-catalog-grid [data-product-id="{accessory}"]')).to_be_visible()
     expect(page.locator(f'#sale-catalog-grid [data-product-id="{phone}"]')).to_have_count(0)
     expect(page.locator("#pos-filter-type")).to_have_value("0")
+    # Select2's actual change event must refresh results, including type + brand + category.
+    with page.expect_response(lambda r:"/Sales/Catalog" in r.url and "categoryId=" in r.url):
+        page.locator("#pos-dialog-category").evaluate("(el,id)=>window.jQuery(el).val(String(id)).trigger('change')",category[0])
+    expect(page.locator("#pos-filter-category")).to_have_value(str(category[0]))
+    expect(page.locator(f'#sale-catalog-grid [data-product-id="{accessory}"]')).to_be_visible()
+    dialog=page.locator("#pos-product-search-dialog")
+    grid=page.locator("#sale-catalog-grid")
+    folder=os.path.join(os.environ.get("RUNNER_TEMP","/tmp"),"mobile-search-preview")
+    os.makedirs(folder,exist_ok=True)
+    for width,height in [(1366,768),(1008,561),(390,844)]:
+        page.set_viewport_size({"width":width,"height":height})
+        check_width(page,f"Product picker {width}x{height}")
+        for mode in ("grid","list"):
+            dialog.locator(f'[data-catalog-view="{mode}"]').click()
+            expect(grid.locator(f'[data-product-id="{accessory}"]')).to_be_visible()
+            layout=dialog.evaluate("(d)=>{const g=d.querySelector('#sale-catalog-grid'),p=d.querySelector('.pos-catalog-pages'),r=d.getBoundingClientRect(),a=g.getBoundingClientRect(),b=p.getBoundingClientRect();return {scroll:d.scrollHeight-d.clientHeight,grid:a.height,footer:b.bottom,limit:r.bottom,wide:d.scrollWidth-d.clientWidth,gridWide:g.scrollWidth-g.clientWidth}}")
+            assert layout["scroll"]<=2 and layout["wide"]<=2 and layout["gridWide"]<=2 and layout["grid"]>60 and layout["footer"]<=layout["limit"]+2,layout
+            page.screenshot(path=os.path.join(folder,f"{width}x{height}-{mode}.png"))
+    page.set_viewport_size({"width":1366,"height":768})
+    dialog.locator('[data-catalog-view="grid"]').click()
     page.locator("#pos-close-product-search").click()
+    print("PASS actual compact product picker, scroll only results, fixed filters/pagination, grid and list at three sizes")
     print("PASS actual product type filter, combined search and modal selection; barcode remains independent")
     page.locator("#sale-catalog-search").fill("987654321001")
     page.locator("#sale-catalog-search").press("Enter")

@@ -101,7 +101,7 @@
             var options=ViewData["PosFilterOptions"] as IReadOnlyList<PosFilterOption>??Array.Empty<PosFilterOption>();
             <div class="pos-search-filters">
                 <div class="field"><label for="pos-filter-type">@UiText.Pick("Type","النوع")</label>
-                    <select id="pos-filter-type" data-filter="productType"><option value="">@UiText.Pick("All items","كل الأصناف")</option><option value="1">@UiText.Pick("Mobile","جوال")</option><option value="0">@UiText.Pick("Accessories","إكسسوارات")</option></select></div>
+                    <select id="pos-filter-type" data-filter="productType" data-native-select data-enter-native><option value="">@UiText.Pick("All items","كل الأصناف")</option><option value="1">@UiText.Pick("Mobile","جوال")</option><option value="0">@UiText.Pick("Accessories","إكسسوارات")</option></select></div>
                 <div class="field"><label for="pos-filter-brand">@UiText.Pick("Brand","العلامة التجارية")</label>
                     <select id="pos-filter-brand" data-filter="brandId" data-search-clear><option value="">@UiText.Pick("All brands","كل العلامات التجارية")</option>@foreach(var option in options.Where(x=>x.Kind==LookupKind.Brand)){<option value="@option.Id">@option.Name</option>}</select></div>
                 <div class="field"><label for="pos-filter-category">@UiText.Pick("Category","الفئة")</label>
@@ -109,12 +109,14 @@
             </div>
             <dialog id="pos-product-search-dialog" class="pos-product-search-dialog" aria-labelledby="pos-product-search-title">
                 <div class="pos-dialog-heading"><h2 id="pos-product-search-title">@UiText.Pick("Product Search","بحث الأصناف")</h2><button type="button" class="button secondary" id="pos-close-product-search">@UiText.Get("Close")</button></div>
+                <div class="pos-search-controls">
                 <label for="pos-product-query">@UiText.Pick("Item name or brand","اسم الصنف أو العلامة التجارية")</label>
                 <input id="pos-product-query" type="search" maxlength="150" data-enter-native autocomplete="off" placeholder="@UiText.Pick("Item name or brand","اسم الصنف أو العلامة التجارية")">
                 <div class="pos-search-filters pos-dialog-filters">
-                    <div class="field"><label for="pos-dialog-type">@UiText.Pick("Type","النوع")</label><select id="pos-dialog-type" data-dialog-filter="productType"><option value="">@UiText.Pick("All items","كل الأصناف")</option><option value="1">@UiText.Pick("Mobile","جوال")</option><option value="0">@UiText.Pick("Accessories","إكسسوارات")</option></select></div>
-                    <div class="field"><label for="pos-dialog-brand">@UiText.Pick("Brand","العلامة التجارية")</label><select id="pos-dialog-brand" data-dialog-filter="brandId"><option value="">@UiText.Pick("All brands","كل العلامات التجارية")</option>@foreach(var option in options.Where(x=>x.Kind==LookupKind.Brand)){<option value="@option.Id">@option.Name</option>}</select></div>
-                    <div class="field"><label for="pos-dialog-category">@UiText.Pick("Category","الفئة")</label><select id="pos-dialog-category" data-dialog-filter="categoryId"><option value="">@UiText.Pick("All categories","كل الفئات")</option>@foreach(var option in options.Where(x=>x.Kind==LookupKind.ProductCategory)){<option value="@option.Id">@option.Name</option>}</select></div>
+                    <div class="field"><label for="pos-dialog-type">@UiText.Pick("Type","النوع")</label><select id="pos-dialog-type" data-dialog-filter="productType" data-native-select data-enter-native><option value="">@UiText.Pick("All items","كل الأصناف")</option><option value="1">@UiText.Pick("Mobile","جوال")</option><option value="0">@UiText.Pick("Accessories","إكسسوارات")</option></select></div>
+                    <div class="field"><label for="pos-dialog-brand">@UiText.Pick("Brand","العلامة التجارية")</label><select id="pos-dialog-brand" data-dialog-filter="brandId" data-enter-native><option value="">@UiText.Pick("All brands","كل العلامات التجارية")</option>@foreach(var option in options.Where(x=>x.Kind==LookupKind.Brand)){<option value="@option.Id">@option.Name</option>}</select></div>
+                    <div class="field"><label for="pos-dialog-category">@UiText.Pick("Category","الفئة")</label><select id="pos-dialog-category" data-dialog-filter="categoryId" data-enter-native><option value="">@UiText.Pick("All categories","كل الفئات")</option>@foreach(var option in options.Where(x=>x.Kind==LookupKind.ProductCategory)){<option value="@option.Id">@option.Name</option>}</select></div>
+                </div>
                 </div>
                 <partial name="_PosSearchResults" />
             </dialog>

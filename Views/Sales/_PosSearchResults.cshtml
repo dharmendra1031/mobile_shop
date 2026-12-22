@@ -1,7 +1,7 @@
 @{var resultMode=ViewData["PosMode"] as string;var customerMode=resultMode=="customer";var barcodeMode=resultMode=="barcode";}
 <div class="pos-catalog-view-options" hidden="@(customerMode || barcodeMode)">
-<button hidden="@(customerMode || barcodeMode)" type="button" class="button secondary pos-icon-btn" data-catalog-view="grid" aria-pressed="true" title="@UiText.Pick("Grid view","عرض شبكي")" aria-label="@UiText.Pick("Grid view","عرض شبكي")">▦</button>
-            <button hidden="@(customerMode || barcodeMode)" type="button" class="button secondary pos-icon-btn" data-catalog-view="list" aria-pressed="false" title="@UiText.Pick("List view","عرض قائمة")" aria-label="@UiText.Pick("List view","عرض قائمة")">☰</button>
+<button hidden="@(customerMode || barcodeMode)" type="button" class="button secondary pos-icon-btn" data-catalog-view="grid" aria-pressed="true" title="@UiText.Pick("Grid view","عرض شبكي")" aria-label="@UiText.Pick("Grid view","عرض شبكي")">▦ <span class="pos-view-label">@UiText.Pick("Grid","شبكة")</span></button>
+            <button hidden="@(customerMode || barcodeMode)" type="button" class="button secondary pos-icon-btn" data-catalog-view="list" aria-pressed="false" title="@UiText.Pick("List view","عرض قائمة")" aria-label="@UiText.Pick("List view","عرض قائمة")">☰ <span class="pos-view-label">@UiText.Pick("List","قائمة")</span></button>
 </div>
         <div id="sale-catalog-status" class="pos-catalog-status" role="status" aria-live="polite" hidden></div>
         <div class="pos-catalog-grid @(customerMode?"is-list":"")" id="sale-catalog-grid" hidden="@barcodeMode"></div>
