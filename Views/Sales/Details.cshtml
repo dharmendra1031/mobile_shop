@@ -16,6 +16,7 @@ else if(!Model.Invoice.JobCardId.HasValue && (await Access.SettingsAsync())!.Spa
 <div class="responsive-grid"><div><strong>@UiText.Get("Date")</strong><p>@Model.Invoice.PostedUtc.AddHours(3).ToString("dd-MM-yyyy HH:mm")</p></div><div><strong>@UiText.Get("Customer")</strong><p>@Model.Invoice.CustomerName @Model.Invoice.CustomerMobile</p></div><div><strong>@UiText.Pick("Cashier / terminal","أمين الصندوق / الجهاز")</strong><p>@Model.Invoice.Cashier / @Model.Invoice.Terminal</p></div></div>
 <div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Pick("SKU / item code","رمز الصنف")</th><th>@UiText.Get("Product")</th><th>@UiText.Get("Unit")</th><th>@UiText.Pick("Qty","الكمية")</th><th>@UiText.Pick("Unit price (KD)","سعر الوحدة (د.ك)")</th><th>@UiText.Pick("Discount (KD)","الخصم (د.ك)")</th><th>@UiText.Pick("VAT (KD)","الضريبة (د.ك)")</th><th>@UiText.Pick("Total (KD)","الإجمالي (د.ك)")</th></tr></thead><tbody>
 @foreach(var l in Model.Lines){<tr><td>@l.ProductCode</td><td>@l.ProductName
+    @if(l.MobileUnits!=null){<div class="muted" dir="ltr" style="white-space:pre-line">@l.MobileSummary()</div>}
     @if(l.ExtraBatteryUnits!=null)
     {
         @foreach(var unit in l.BatterySummary().Split('\n')){<div><bdi>@unit</bdi></div>}

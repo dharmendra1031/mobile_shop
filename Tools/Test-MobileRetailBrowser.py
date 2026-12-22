@@ -116,6 +116,9 @@ with sync_playwright() as pw:
     saved=post(page,f,payload)
     assert "Details" in saved.headers.get("location","")
     print("PASS fractional opening rejected; valid whole opening posted")
+    open_page(page,"/Inventory/Create?kind=Opening","#stock-form")
+    f=page.locator("#stock-form");payload.update({"Token":f.locator("#Token").input_value(),"Lines[0].ProductId":str(accessory),"Lines[0].Quantity":"2","Lines[0].UnitCost":"2"})
+    assert "Details" in post(page,f,payload).headers.get("location","")
     open_page(page,"/Suppliers/Edit","#Name")
     f=page.locator("#main-content form").first
     f.locator("#Name").fill("Fixture Supplier")
@@ -138,7 +141,39 @@ with sync_playwright() as pw:
     page.locator("#sale-catalog-search").press("Enter")
     expect(page.locator('[data-sale-line] input[name$=".ProductId"]').first).to_have_value(str(phone),timeout=12000)
     expect(page.locator("#sale-total")).to_have_value("100.000")
+    units=page.locator('[data-mobile-units]:visible')
+    expect(units).to_be_visible()
+    expect(units.locator('input[name$=".WarrantyDays"]')).to_have_value("365")
+    expect(page.locator("#sale-save")).to_be_disabled()
+    units.locator('input[name$=".Imei1"]').fill("012345678901234")
+    units.locator('input[name$=".Imei2"]').fill("112345678901234")
+    units.locator('input[name$=".WarrantyDays"]').fill("180")
+    page.locator('[data-qty-change="1"]').first.click()
+    expect(units.locator('input[name$=".Imei1"]')).to_have_count(2)
+    expect(units.locator('input[name$=".WarrantyDays"]').nth(1)).to_have_value("365")
+    expect(units.locator('input[name$=".Imei1"]').first).to_have_value("012345678901234")
+    units.locator('input[name$=".Imei1"]').nth(1).fill("112345678901234")
+    expect(page.locator("#sale-save")).to_be_disabled()
+    units.locator('input[name$=".Imei1"]').nth(1).fill("212345678901234")
+    expect(page.locator("#sale-total")).to_have_value("200.000")
     expect(page.locator("#sale-save")).to_be_enabled()
+    # Server must reject forged missing details before posting.
+    f=page.locator("#sales-form")
+    forged=f.evaluate("(f)=>Object.fromEntries(new FormData(f).entries())")
+    forged={k:v for k,v in forged.items() if ".MobileUnits[" not in k}
+    response=page.request.post(urljoin(page.url,f.get_attribute("action")),form=forged,headers={"X-Pos-Submit":"1"})
+    assert response.status==400,response.status
+    page.locator("#sale-catalog-search").fill("987654321002")
+    page.locator("#sale-catalog-search").press("Enter")
+    expect(page.locator('[data-sale-line] input[name$=".ProductId"]').nth(1)).to_have_value(str(accessory),timeout=12000)
+    expect(page.locator("[data-mobile-units]:visible")).to_have_count(1)
+    expect(page.locator("#sale-total")).to_have_value("205.000")
+    expect(page.locator("#sale-save")).to_be_enabled()
+    page.set_viewport_size({"width":1008,"height":561})
+    check_width(page,"two handset cart")
+    expect(page.locator("#sale-save")).to_be_visible()
+    page.set_viewport_size({"width":1366,"height":768})
+    print("PASS mandatory, dual/optional, per-phone default/editable warranty and duplicate/missing IMEI")
     with page.expect_response(lambda r:r.request.method=="POST" and "/Sales/Create" in r.url) as posted:
         page.locator("#sale-save").click()
     response=posted.value
@@ -149,11 +184,25 @@ with sync_playwright() as pw:
     assert sale_id>0
     open_page(page,f"/Sales/Details/{sale_id}","#main-content")
     expect(page.locator("#main-content")).to_contain_text("Fixture Phone")
-    print("PASS actual barcode scan, price, cash, sale commit and invoice details")
+    for text in ["012345678901234","112345678901234","212345678901234","180 days","365 days"]:
+        expect(page.locator("#main-content")).to_contain_text(text)
+    print("PASS actual two-handset sale commit and saved IMEI/warranty in details")
+    open_page(page,"/Sales/Create","#sales-form")
+    page.locator("#sale-catalog-search").fill("987654321001")
+    page.locator("#sale-catalog-search").press("Enter")
+    units=page.locator('[data-mobile-units]:visible')
+    expect(units).to_be_visible()
+    units.locator('input[name$=".Imei1"]').fill("012345678901234")
+    expect(page.locator("#sale-save")).to_be_enabled()
+    with page.expect_response(lambda r:r.request.method=="POST" and "/Sales/Create" in r.url) as dup:
+        page.locator("#sale-save").click()
+    assert dup.value.status==400,dup.value.status
+    assert "IMEI already sold" in dup.value.text()
+    print("PASS previously issued IMEI rejected atomically")
     open_page(page,"/Inventory?q=Fixture%20Phone","#main-content")
     row=page.locator("tr").filter(has_text="Fixture Phone").first
-    expect(row).to_contain_text("11.000")
-    print("PASS actual quantity reconciliation 10 opening + 2 purchase - 1 sale = 11")
+    expect(row).to_contain_text("10.000")
+    print("PASS actual quantity reconciliation 10 opening + 2 purchase - 2 sale = 10")
     open_page(page,f"/Sales/PartialReturn?id={sale_id}","#main-content")
     print("PASS return screen for actual sale")
     routes=[("/Products","Product list"),("/Products/Edit","Product master"),("/ProductTools/Bulk","Product Excel"),

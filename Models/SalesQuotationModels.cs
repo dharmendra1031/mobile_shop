@@ -89,6 +89,7 @@ public static class SalesQuotationText
 
 public sealed class QuotationConversionInput
 {
+    public List<SaleLineInput> MobileLines { get; set; }=[];
     [Range(1,int.MaxValue)] public int Id { get; set; }
     [BindRequired] public Guid Token { get; set; }
     [Range(1,int.MaxValue)] public int TerminalId { get; set; }

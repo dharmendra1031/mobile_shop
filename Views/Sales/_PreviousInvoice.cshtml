@@ -12,7 +12,7 @@
 <template data-history-lines>
     <div class="pos-history-cart-head"><span>@UiText.Get("Product")</span><span>@UiText.Pick("Qty","الكمية")</span><span>@UiText.Pick("Rate","السعر")</span><span>@UiText.Pick("Discount","الخصم")</span><span>@UiText.Pick("VAT","الضريبة")</span><span>@UiText.Pick("Total","الإجمالي")</span></div>
     @foreach(var item in Model.Lines){
-        <div class="pos-history-cart-row"><div><strong>@item.ProductName</strong><small>@item.ProductCode · @item.UnitCode</small></div><span>@item.Quantity.ToString("N3")</span><span>@item.Rate.ToString("N3")</span><span>@((item.Discount-item.ExchangeCredit).ToString("N3"))</span><span>@item.TaxAmount.ToString("N3")</span><strong>@item.Total.ToString("N3")</strong></div>
+        <div class="pos-history-cart-row"><div><strong>@item.ProductName</strong><small>@item.ProductCode · @item.UnitCode</small>@if(item.MobileUnits!=null){<small dir="ltr" style="white-space:pre-line">@item.MobileSummary()</small>}</div><span>@item.Quantity.ToString("N3")</span><span>@item.Rate.ToString("N3")</span><span>@((item.Discount-item.ExchangeCredit).ToString("N3"))</span><span>@item.TaxAmount.ToString("N3")</span><strong>@item.Total.ToString("N3")</strong></div>
     }
 </template>
 <template data-history-summary>

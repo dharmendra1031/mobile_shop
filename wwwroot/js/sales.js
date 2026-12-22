@@ -120,9 +120,61 @@
         });
         panel.dataset.count=String(count);
     }
+    function syncMobileUnits(row,quantity){
+        const panel=row.querySelector("[data-mobile-units]");
+        if(!panel)return true;
+        if(row.dataset.isMobile!=="true"){
+            panel.hidden=true;
+            panel.querySelectorAll("input").forEach(x=>x.disabled=true);
+            return true;
+        }
+        panel.hidden=false;
+        const validCount=Number.isInteger(quantity)&&quantity>=1&&quantity<=100;
+        const count=validCount?quantity:Math.max(0,Math.min(100,Math.trunc(quantity)||0));
+        const saved=JSON.parse(panel.dataset.saved||"[]");
+        const rows=[...panel.querySelectorAll("[data-mobile-unit]")];
+        while(rows.length<count){
+            const n=rows.length,unit=document.createElement("div");
+            unit.className="pos-mobile-unit";unit.dataset.mobileUnit="";
+            const title=document.createElement("strong");
+            title.textContent=panel.dataset.phoneLabel+" "+(n+1);
+            unit.append(title);
+            for(const [key,label,type] of [["Imei1","IMEI 1 *","text"],["Imei2","IMEI 2","text"],["WarrantyDays",panel.dataset.warrantyLabel,"number"]]){
+                const field=document.createElement("label"),input=document.createElement("input");
+                field.textContent=label;
+                input.name="Lines["+panel.dataset.lineIndex+"].MobileUnits["+n+"]."+key;
+                input.type=type;input.dir="ltr";input.required=key!=="Imei2";
+                if(type==="text"){input.inputMode="numeric";input.maxLength=15;input.pattern="[0-9]{15}";input.autocomplete="off";}
+                else{input.min="0";input.max="36500";input.step="1";}
+                input.value=saved[n]?.[key]??(key==="WarrantyDays"?row.dataset.mobileWarranty||"0":"");
+                field.append(input);unit.append(field);
+            }
+            panel.append(unit);rows.push(unit);
+        }
+        // When quantity is reduced, never carry a removed handset's identity
+        // into a new handset added later.
+        if(validCount){while(rows.length>count)rows.pop().remove();panel.dataset.saved="[]";}
+        return validCount;
+    }
+    function validMobileUnits(row,seen){
+        const panel=row.querySelector("[data-mobile-units]");
+        if(!panel || panel.hidden)return true;
+        for(const field of panel.querySelectorAll("input:not([disabled])")){
+            if(field.name.endsWith(".WarrantyDays")){
+                if(!/^[0-9]+$/.test(field.value)||Number(field.value)>36500)return false;
+            }else{
+                if(!field.value && field.name.endsWith(".Imei2"))continue;
+                if(!/^[0-9]{15}$/.test(field.value)||seen.has(field.value))return false;
+                seen.add(field.value);
+            }
+        }
+        return true;
+    }
     function applyItem(row,found,preserveRate=false){
         const qty=row.querySelector("[data-qty]");
-        row.dataset.wholeQty=String(found.wholePiece===true || String(found.unit||"").trim().toUpperCase()==="PCS");
+        row.dataset.isMobile=String(found.isMobile===true);
+        row.dataset.mobileWarranty=String(found.warrantyDays??0);
+        row.dataset.wholeQty=String(found.isMobile===true || found.wholePiece===true || String(found.unit||"").trim().toUpperCase()==="PCS");
         row.dataset.available=found.available??"";
         qty.step=wholeQty(row)?"1":"0.001";
         qty.min=wholeQty(row)?"1":"0.001";
@@ -205,7 +257,8 @@
     }
     function sync(){
         if(form.dataset.historyBound==="true")return;
-        let ok=true,validLines=false,calculated=false,duplicate=false,invalidWholeQty=false,insufficient=false,missingPrice=false,belowMaster=false,invalidExchange=false;
+        let ok=true,validLines=false,calculated=false,duplicate=false,invalidWholeQty=false,insufficient=false,missingPrice=false,belowMaster=false,invalidExchange=false,invalidImei=false;
+        let mobileCount=0;const imeis=new Set();
         total=0n;paid=0n;
         let subtotal=0n,discountTotal=0n,exchangeTotal=0n,taxable=0n,vat=0n;
         const ids=new Set();
@@ -216,6 +269,10 @@
                 const id=product(row).value;
                 row.hidden=!id||id==="0";
                 const qty=milli(row.querySelector("[data-qty]").value);
+                if(row.dataset.isMobile==="true"){
+                    mobileCount+=Number(qty)/1000;
+                    if(!syncMobileUnits(row,Number(qty)/1000) || !validMobileUnits(row,imeis) || mobileCount>100)invalidImei=true;
+                }else if(row.querySelector("[data-mobile-units]"))syncMobileUnits(row,0);
                 if(row.dataset.batteryEligible==="true")syncUnits(row.querySelector("[data-battery-line]"),Number(qty)/1000);
                 const rate=milli(row.querySelector("[data-rate]").value);
                 const master=row.querySelector("[data-master-rate]");
@@ -303,6 +360,7 @@
             else if((form.dataset.requireCustomer==="true" || (paid<total && form.dataset.credit==="true" && paid>0n))&&!customerId)issue=form.dataset.customerRequired||form.dataset.invalid;
             else if(paid>0n&&paid<total&&form.dataset.credit!=="true")issue=form.dataset.payRequired||form.dataset.invalid;
         }
+        if(invalidImei){ok=false;if(!issue)issue=form.dataset.imeiError||form.dataset.invalid;}
         const hint=document.getElementById("counter-payment-hint");
         if(hint){
             hint.hidden=ok || !issue || issue!==creditIntent?.dataset.method;

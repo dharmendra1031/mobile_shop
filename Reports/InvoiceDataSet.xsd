@@ -23,6 +23,7 @@
   <xs:element name="OldBatteryIdentity" type="xs:string" minOccurs="0" />
   <xs:element name="OldBatteryQuantity" type="xs:int" minOccurs="0" />
   <xs:element name="ExchangeCredit" type="xs:decimal" />
+  <xs:element name="MobileDetails" type="xs:string" minOccurs="0" />
 </xs:sequence></xs:complexType></xs:element>
 <xs:element name="InvoiceHeader"><xs:complexType><xs:sequence>
   <xs:element name="Logo" type="xs:base64Binary" minOccurs="0" />

@@ -73,11 +73,15 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
             FROM dbo.SalesLines l WHERE l.InvoiceId={id} AND l.ProductId IS NOT NULL
             """).ToListAsync(ct);
         if(lines.Count==0)return Conflict();
+        var stored=await db.Database.SqlQuery<MobileCorrectionLine>($"SELECT ProductId,MobileUnits FROM dbo.SalesLines WHERE InvoiceId={id} AND ProductId IS NOT NULL").ToListAsync(ct);
+        foreach(var line in lines){var json=stored.Single(x=>x.ProductId==line.ProductId).MobileUnits;if(json!=null)line.MobileUnits=JsonSerializer.Deserialize<List<MobileUnitInput>>(json)??[];}
         var terminalId=await db.Database.SqlQuery<int>($"SELECT TerminalId AS Value FROM dbo.SalesInvoices WHERE Id={id} AND BranchId={BranchId}").SingleAsync(ct);
         var input=new SaleInput{Token=Guid.NewGuid(),CustomerId=invoice.CustomerId,TerminalId=terminalId,Lines=lines,CorrectsInvoiceId=id,OriginalNetTotal=invoice.NetTotal,OriginalPaid=invoice.Paid,OriginalRefunds=original.Tenders.ToList()};
         ViewData["CorrectionNumber"]=invoice.Number;
         return View("Create",await Editor(input,ct));
     }
+
+    private sealed class MobileCorrectionLine { public int ProductId {get;set;} public string? MobileUnits {get;set;} }
 
     [HttpGet]
     public async Task<IActionResult> Create(CancellationToken ct,int? savedId=null,bool savedPrint=false,string? mode=null,int? draftId=null)
@@ -219,6 +223,11 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
             ModelState.AddModelError("",UiText.Pick("Confirm the actual cash received again.","أكد النقد المستلم فعلياً مرة أخرى."));
         if(input.Lines.Any(x=>x.Rate<=0)) ModelState.AddModelError("",UiText.Pick("Selling price is not configured. Set a positive price in Product Master before selling.","سعر البيع غير محدد. حدد سعراً موجباً للصنف قبل البيع."));
         if(!ModelState.IsValid) return await PosSaveFailure(input,ajax,ct);
+        if(!await MobileSaleDetails.ValidateAsync(db,input.Lines,ct))
+        {
+            ModelState.AddModelError("",MobileSaleDetails.Message);
+            return await PosSaveFailure(input,ajax,ct);
+        }
         var fractionalIds=input.Lines.Where(l=>l.Quantity!=decimal.Truncate(l.Quantity)).Select(l=>l.ProductId).Distinct().ToArray();
         if(fractionalIds.Length>0 && await (from p in db.Products.AsNoTracking()
             join u in db.Lookups.AsNoTracking() on p.UnitId equals u.Id
@@ -312,7 +321,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
             ModelState.AddModelError("",UiText.Pick("Customer could not be saved. Check the mobile and retry.","تعذر حفظ العميل. تحقق من الجوال وأعد المحاولة."));
             return await PosSaveFailure(input,ajax,ct);
         }
-        catch(SqlException ex) when(ex.Number is >=51700 and <=51712 or >=51900 and <=51910 or >=51000 and <=51012 or 1205 or 1222 or 2601 or 2627 or 8115)
+        catch(SqlException ex) when(ex.Number is >=51700 and <=51712 or >=51900 and <=51910 or >=51000 and <=51012 or 51713 or 51714 or 1205 or 1222 or 2601 or 2627 or 8115)
         {
             ModelState.AddModelError("",ex.Number switch {
                 51906 or 51907=>UiText.Pick("Original invoice changed, is delivered, is already returned, or paid correction is disabled. Nothing was posted.","تغيرت الفاتورة الأصلية أو تم تسليمها أو إرجاعها أو التصحيح المدفوع غير مفعل. لم يتم الترحيل."),
@@ -321,6 +330,8 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
                 51707 or 51709=>UiText.Pick("Price or total changed. Refresh the product and verify payment.","تغير السعر أو الإجمالي. حدث الصنف وتحقق من الدفع."),
                 51706=>UiText.Pick("Select an active customer with the required name and eight-digit mobile.","اختر عميلاً نشطاً بالاسم والجوال المطلوب من ٨ أرقام."),
                 51710=>UiText.Pick("Check payment amounts and credit/split settings.","تحقق من مبالغ الدفع وإعدادات الآجل والدفع المجزأ."),
+                51713=>MobileSaleDetails.Message,
+                51714=>UiText.Pick("IMEI already sold on an active invoice. Check previous invoices.","تم بيع IMEI بالفعل في فاتورة نشطة. تحقق من الفواتير السابقة."),
                 51712=>UiText.Pick("Check the battery details, exchange amount or draft status. Nothing was posted.","تحقق من بيانات البطارية ومبلغ الاستبدال أو حالة المسودة. لم يرحل شيء."),
                 51010=>UiText.Pick("Insufficient stock.","المخزون غير كاف."),
                 51704 or 51004=>UiText.Pick("Check sales permission, branch and terminal.","تحقق من صلاحية البيع والفرع والجهاز."),
@@ -453,13 +464,13 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
                   join unit in db.Lookups.AsNoTracking() on p.UnitId equals unit.Id
                   where p.Active && unit.Active && unit.Kind==LookupKind.Unit
                   select new {p.Id,Text=(arabic && p.ArabicName!=null && p.ArabicName!=""?p.ArabicName:p.Name)+" ("+unit.Name+")",
-                    Rate=p.SellingPrice,Unit=unit.Code,UnitName=unit.Name,p.Barcode,p.ImageUrl,term.WarrantyDays};
+                    Rate=p.SellingPrice,Unit=unit.Code,UnitName=unit.Name,p.Barcode,p.ImageUrl,term.WarrantyDays,p.ProductType};
         var rows=await query.Take(batch?100:2).ToListAsync(ct);
         if(!batch && rows.Count!=1)return NotFound();
         var balances=settings?.Inventory==true && rows.Count>0
             ?await AvailableStock(rows.Select(x=>x.Id).ToArray(),ct):null;
         var result=rows.Select(item=>new {
-            item.Id,item.Text,item.Unit,WholePiece=IsWholePiece(item.Unit,item.UnitName),item.Barcode,WarrantyDays=settings?.Warranty==true?item.WarrantyDays:null,
+            item.Id,item.Text,item.Unit,WholePiece=IsWholePiece(item.Unit,item.UnitName),item.Barcode,IsMobile=item.ProductType==RetailProductType.Mobile,WarrantyDays=item.ProductType==RetailProductType.Mobile || settings?.Warranty==true?item.WarrantyDays:null,
             Image=Url.Content(ProductImages.Resolve(env.WebRootPath,item.Id,item.ImageUrl)),
             Rate=item.Rate.ToString("0.000",System.Globalization.CultureInfo.InvariantCulture),
             Available=balances==null?null:QtyText(balances.GetValueOrDefault(item.Id))
@@ -925,7 +936,7 @@ public class SalesController(AppDbContext db,AccessControl access,ILogger<SalesC
         var lines=await db.Database.SqlQuery<SaleLineRow>($"""
             SELECT l.ProductCode,CASE WHEN {UiText.Arabic}=1 THEN COALESCE(NULLIF(l.ArabicName,N''),l.ProductName) ELSE l.ProductName END ProductName,
             l.ProductName EnglishName,l.ArabicName,l.UnitCode,l.ProductDescription,u.Name UnitName,l.Quantity,l.Rate,l.Discount,l.TaxRate,l.NetAmount,l.TaxAmount,
-            b.Name BrandEnglish,b.ArabicName BrandArabic,l.ExtraBatteryUnits,l.BatterySerial,l.InstallationDate,l.WarrantyMonths,l.ExchangeCredit,
+            b.Name BrandEnglish,b.ArabicName BrandArabic,l.ExtraBatteryUnits,l.BatterySerial,l.InstallationDate,l.WarrantyMonths,l.ExchangeCredit,l.MobileUnits,
             core.[Identity] OldBatteryIdentity,core.Quantity OldBatteryQuantity
             FROM dbo.SalesLines l
             JOIN dbo.SalesInvoices i ON i.Id=l.InvoiceId

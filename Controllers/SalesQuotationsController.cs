@@ -182,20 +182,23 @@ public sealed class SalesQuotationsController(AppDbContext db,AccessControl acce
         if(input.Token==Guid.Empty || !Three(input.ConfirmedTotal) || input.ConfirmedTotal!=detail.Lines.Sum(x=>x.Total) ||
            input.Payments.Any(x=>!Three(x.Amount)))
             ModelState.AddModelError("",UiText.Pick("Check the confirmed quotation total and payment amounts.","تحقق من إجمالي العرض ومبالغ الدفع."));
+        var saleLines=detail.Lines.Select(l=>new SaleLineInput{ProductId=l.ProductId,Quantity=l.Quantity,MobileUnits=input.MobileLines.FirstOrDefault(x=>x.ProductId==l.ProductId)?.MobileUnits??[]}).ToList();
+        if(input.MobileLines.GroupBy(l=>l.ProductId).Any(g=>g.Count()>1) || input.MobileLines.Any(l=>!saleLines.Any(x=>x.ProductId==l.ProductId)) || !await MobileSaleDetails.ValidateAsync(db,saleLines,ct))
+            ModelState.AddModelError("",MobileSaleDetails.Message);
         if(!ModelState.IsValid) return View(await ConversionEditor(detail,input,ct));
         try
         {
             var id=await Run("dbo.PostSalesInvoice",ct,
                 Param("@BranchId",SqlDbType.Int,BranchId),Param("@UserId",SqlDbType.Int,access.UserId!.Value),
                 Param("@TerminalId",SqlDbType.Int,input.TerminalId),Param("@Token",SqlDbType.UniqueIdentifier,input.Token),
-                Param("@QuotationId",SqlDbType.Int,input.Id),Param("@Lines",SqlDbType.NVarChar,"[]",-1),
+                Param("@QuotationId",SqlDbType.Int,input.Id),Param("@Lines",SqlDbType.NVarChar,JsonSerializer.Serialize(saleLines),-1),
                 Param("@Payments",SqlDbType.NVarChar,JsonSerializer.Serialize(input.Payments.Where(x=>x.Amount!=0)),-1),
                 Amount("@ConfirmedTotal",input.ConfirmedTotal));
             HttpContext.Session.SetInt32("PosTerminalId",input.TerminalId);
             TempData["NewInvoicePrint"]=id;
             return RedirectToAction("Details","Sales",new{id,print});
         }
-        catch(SqlException ex) when(ex.Number is >=52410 and <=52412 or >=51700 and <=51712 or >=51000 and <=51012 or 1205 or 1222 or 2601 or 2627 or 8115)
+        catch(SqlException ex) when(ex.Number is >=52410 and <=52412 or >=51700 and <=51712 or >=51000 and <=51012 or 51713 or 51714 or 1205 or 1222 or 2601 or 2627 or 8115)
         {
             if(ex.Number==52411)
             {
@@ -208,6 +211,8 @@ public sealed class SalesQuotationsController(AppDbContext db,AccessControl acce
                 51710=>UiText.Pick("Check actual payments and credit/split settings.","تحقق من الدفعات وإعدادات الآجل والتجزئة."),
                 51010=>UiText.Pick("Insufficient stock.","المخزون غير كاف."),
                 51711 or 51011=>UiText.Pick("Configure document numbering.","اضبط ترقيم المستندات."),
+                51713=>MobileSaleDetails.Message,
+                51714=>UiText.Pick("IMEI already sold on an active invoice.","تم بيع IMEI بالفعل في فاتورة نشطة."),
                 51705=>UiText.Pick("Already posted. Check history before retrying.","تم الترحيل. راجع السجل قبل المحاولة."),
                 _=>UiText.Pick("Invoice not posted. Check permissions, terminal, settings and totals.","لم ترحل الفاتورة. تحقق من الصلاحيات والجهاز والإعدادات والمبالغ.")
             });
@@ -218,6 +223,10 @@ public sealed class SalesQuotationsController(AppDbContext db,AccessControl acce
     {
         var terminals=await db.PosTerminals.AsNoTracking().Where(x=>x.BranchId==BranchId && x.Active).OrderBy(x=>x.Code).Take(100).ToListAsync(ct);
         var payments=await db.Lookups.AsNoTracking().Where(x=>x.Active && x.Kind==LookupKind.PaymentType && x.Code!="CREDIT").OrderBy(x=>x.Code).Take(100).ToListAsync(ct);
+        var ids=detail.Lines.Select(x=>x.ProductId).ToArray();
+        var mobile=await db.Products.AsNoTracking().Where(p=>ids.Contains(p.Id)&&p.ProductType==RetailProductType.Mobile).Select(p=>new{p.Id,p.WarrantyDays}).ToListAsync(ct);
+        var prior=input.MobileLines;
+        input.MobileLines=detail.Lines.Where(l=>mobile.Any(p=>p.Id==l.ProductId)).Select(l=>new SaleLineInput{ProductId=l.ProductId,Quantity=l.Quantity,MobileUnits=Enumerable.Range(0,(int)Math.Clamp(l.Quantity,0,MobileSaleDetails.MaxUnits)).Select(i=>prior.FirstOrDefault(x=>x.ProductId==l.ProductId)?.MobileUnits.ElementAtOrDefault(i)??new MobileUnitInput{WarrantyDays=mobile.Single(p=>p.Id==l.ProductId).WarrantyDays??0}).ToList()}).ToList();
         return new(detail,input,terminals,payments,(await access.SettingsAsync())!);
     }
     private Task<int> Execute(int id,int action,Guid? token,byte[]? version,SalesQuotationInput? input,string? note,CancellationToken ct)=>

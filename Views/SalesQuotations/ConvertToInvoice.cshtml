@@ -12,6 +12,21 @@
 <div class="table-scroll"><table class="data-table"><thead><tr><th>@UiText.Get("Product")</th><th>@UiText.Pick("Quantity","الكمية")</th><th>@UiText.Pick("Unit price (KD)","سعر الوحدة (د.ك)")</th><th>@UiText.Pick("Discount (KD)","الخصم (د.ك)")</th><th>@UiText.Pick("VAT (KD)","الضريبة (د.ك)")</th><th>@UiText.Pick("Total (KD)","الإجمالي (د.ك)")</th></tr></thead><tbody>
 @foreach(var l in Model.Quotation.Lines){<tr><td>@l.ProductCode — @(UiText.Arabic&&!string.IsNullOrWhiteSpace(l.ArabicName)?l.ArabicName:l.ProductName)</td><td>@l.Quantity.ToString("N3")</td><td>@l.Rate.ToString("N3")</td><td>@((l.Discount+l.QuoteDiscount).ToString("N3"))</td><td>@l.TaxAmount.ToString("N3")</td><td>@l.Total.ToString("N3")</td></tr>}
 </tbody></table></div>
+@if(input.MobileLines.Count>0){
+<h2>@UiText.Pick("Handset details","بيانات الهواتف")</h2>
+@for(var i=0;i<input.MobileLines.Count;i++){
+var handset=input.MobileLines[i];var product=Model.Quotation.Lines.Single(x=>x.ProductId==handset.ProductId);
+<strong>@product.ProductName</strong><input type="hidden" name="MobileLines[@i].ProductId" value="@handset.ProductId"><input type="hidden" name="MobileLines[@i].Quantity" value="@handset.Quantity.ToString(culture)">
+@for(var j=0;j<handset.MobileUnits.Count;j++){
+var unit=handset.MobileUnits[j];
+<div class="form-grid">
+<div class="field"><label for="quote-imei1-@i-@j">IMEI 1 #@(j+1)</label><input id="quote-imei1-@i-@j" name="MobileLines[@i].MobileUnits[@j].Imei1" value="@unit.Imei1" required pattern="[0-9]{15}" maxlength="15" inputmode="numeric"></div>
+<div class="field"><label for="quote-imei2-@i-@j">IMEI 2 #@(j+1)</label><input id="quote-imei2-@i-@j" name="MobileLines[@i].MobileUnits[@j].Imei2" value="@unit.Imei2" pattern="[0-9]{15}" maxlength="15" inputmode="numeric"></div>
+<div class="field"><label for="quote-warranty-@i-@j">@UiText.Pick("Warranty (days)","الضمان (أيام)") #@(j+1)</label><input id="quote-warranty-@i-@j" name="MobileLines[@i].MobileUnits[@j].WarrantyDays" value="@unit.WarrantyDays" type="number" required min="0" max="36500" step="1"></div>
+</div>
+}
+}
+}
 <div class="field"><label for="confirmed">@UiText.Pick("Confirmed invoice total (KD)","إجمالي الفاتورة المؤكد (د.ك)")</label><input id="confirmed" name="ConfirmedTotal" value="@Model.Quotation.Lines.Sum(x=>x.Total).ToString("0.000",culture)" readonly></div>
 <h2>@UiText.Pick("Actual payments (KD)","الدفعات الفعلية (د.ك)")</h2>
 <div class="form-grid">

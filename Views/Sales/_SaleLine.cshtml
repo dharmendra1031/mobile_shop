@@ -17,4 +17,5 @@
     @if(Model.Taxes.Count>0){<div class="field"><label for="tax-@i">@UiText.Pick("Tax / VAT","الضريبة")</label><select id="tax-@i" name="Lines[@i].TaxId" data-tax><option value="" data-rate="0">@UiText.Pick("None","بدون")</option>@foreach(var t in Model.Taxes){<option value="@t.Id" selected="@(line.TaxId==t.Id)" data-rate="@t.Rate?.ToString(culture)">@(UiText.Arabic && !string.IsNullOrWhiteSpace(t.ArabicName) ? t.ArabicName : t.Name) (@t.Rate%)</option>}</select></div>}
     <div class="pos-line-total"><strong>@UiText.Pick("Total","الإجمالي")</strong><p data-line-total>0.000</p></div>
     <button type="button" class="button secondary" data-sale-remove title="@UiText.Pick("Remove","إزالة")" aria-label="@UiText.Pick("Remove item","إزالة الصنف")">×</button>
+    <div class="pos-mobile-units" data-mobile-units data-line-index="@i" data-saved="@System.Text.Json.JsonSerializer.Serialize(line.MobileUnits)" data-warranty-label="@UiText.Pick("Warranty (days)","الضمان (أيام)")" data-phone-label="@UiText.Pick("Phone","هاتف")" hidden></div>
 </div>

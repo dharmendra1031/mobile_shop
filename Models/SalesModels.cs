@@ -36,6 +36,7 @@ public class SaleInput
 public class SaleLineInput
 {
     public List<BatteryUnitInput> ExtraUnits { get; set; }=[];
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped] public List<MobileUnitInput> MobileUnits { get; set; }=[];
     [Range(1,int.MaxValue)] public int ProductId { get; set; }
     [Range(typeof(decimal),"0.001","999999999")] public decimal Quantity { get; set; }=1;
     [Range(typeof(decimal),"0","999999999")] public decimal Rate { get; set; }
@@ -45,6 +46,12 @@ public class SaleLineInput
     [StringLength(80)] public string? BatterySerial { get; set; }
     public DateOnly? InstallationDate { get; set; }
     [Range(1,1200)] public short? WarrantyMonths { get; set; }
+}
+public sealed class MobileUnitInput
+{
+    [Required,RegularExpression("^[0-9]{15}$")] public string? Imei1 { get; set; }
+    [RegularExpression("^[0-9]{15}$")] public string? Imei2 { get; set; }
+    [Required,Range(0,36500)] public int? WarrantyDays { get; set; }
 }
 public class BatteryUnitInput
 {
@@ -90,6 +97,9 @@ public class SaleInvoiceRow
 public class SaleLineRow
 {
     public string? ExtraBatteryUnits { get; set; }
+    public string? MobileUnits { get; set; }
+    public string MobileSummary() => string.Join("\n",GetMobileUnits().Select((u,i)=>$"#{i+1} IMEI 1: {u.Imei1}"+(string.IsNullOrEmpty(u.Imei2)?"":$"\nIMEI 2: {u.Imei2}")+$"\nWarranty / الضمان: {u.WarrantyDays} days / يوم"));
+    public List<MobileUnitInput> GetMobileUnits() => string.IsNullOrEmpty(MobileUnits)?[]:System.Text.Json.JsonSerializer.Deserialize<List<MobileUnitInput>>(MobileUnits)??[];
     public string BatterySummary()
     {
         var units=new List<BatteryUnitInput>();

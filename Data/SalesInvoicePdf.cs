@@ -33,7 +33,7 @@ public static class SalesInvoicePdf
                 line.EnglishName ?? line.ProductName,line.ArabicName,
                 line.NetAmount,line.TaxRate,line.BrandEnglish,line.BrandArabic,
                 line.BatterySerial,line.InstallationDate?.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture),
-                line.WarrantyMonths,extraDetails,line.OldBatteryIdentity,line.OldBatteryQuantity,line.ExchangeCredit);
+                line.WarrantyMonths,extraDetails,line.OldBatteryIdentity,line.OldBatteryQuantity,line.ExchangeCredit,line.MobileSummary());
         }
         var header = data.Tables["InvoiceHeader"]!.NewRow();
         header["Logo"] = DBNull.Value;

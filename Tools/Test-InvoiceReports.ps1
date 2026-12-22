@@ -107,6 +107,25 @@ foreach(var language in new[]{"en-KW","ar-KW"})
 foreach(var language in new[]{"en-KW","ar-KW"})
 {
     CultureInfo.CurrentUICulture=CultureInfo.GetCultureInfo(language);
+    var phone=new SaleLineRow{
+        ProductCode="MOBILE1",ProductName="Fixture Phone",EnglishName="Fixture Phone",
+        BrandEnglish="Fixture Brand",UnitCode="PCS",Quantity=2,Rate=100,NetAmount=200,
+        MobileUnits=System.Text.Json.JsonSerializer.Serialize(new[]{
+            new MobileUnitInput{Imei1="012345678901234",Imei2="112345678901234",WarrantyDays=180},
+            new MobileUnitInput{Imei1="212345678901234",WarrantyDays=365}})
+    };
+    var accessory=new SaleLineRow{ProductCode="ACC1",ProductName="Cable",EnglishName="Cable",UnitCode="PCS",Quantity=1,Rate=5,NetAmount=5};
+    var invoice=new SaleInvoiceRow{Id=4,Number="SAMPLE-MOBILE",PostedUtc=DateTime.UtcNow,Total=205,Paid=205};
+    var pdf=SalesInvoicePdf.Render(new SaleDetail(invoice,new[]{phone,accessory},Array.Empty<SalePaymentRow>()),branch,"Test");
+    using var document=PdfSharp.Pdf.IO.PdfReader.Open(new MemoryStream(pdf),PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import);
+    if(document.PageCount!=1 || document.Pages.Cast<PdfSharp.Pdf.PdfPage>().Any(p=>Math.Abs(p.Width.Millimeter-210)>0.5 || Math.Abs(p.Height.Millimeter-297)>0.5))
+        throw new Exception("Handset details should fit A4.");
+    File.WriteAllBytes(Path.Combine(output,$"{language}-mobile-A4.pdf"),pdf);
+    Console.WriteLine($"PASS {language} two-phone IMEI/warranty invoice");
+}
+foreach(var language in new[]{"en-KW","ar-KW"})
+{
+    CultureInfo.CurrentUICulture=CultureInfo.GetCultureInfo(language);
     var lines=Enumerable.Range(1,32).Select(i=>new SaleLineRow {
         ProductCode=$"S{i:000}",ProductName=$"PART-{i:000}",EnglishName=$"PART-{i:000}",ArabicName=$"PART-{i:000}",
         BrandEnglish="Sample brand",BrandArabic="علامة تجريبية",ProductDescription="Battery test description with a long part specification — بطارية تجريبية",
