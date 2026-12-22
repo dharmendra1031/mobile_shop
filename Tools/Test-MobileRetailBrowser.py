@@ -128,12 +128,18 @@ with sync_playwright() as pw:
     with page.expect_response(lambda r:r.request.method=="POST" and "/Sales/Create" in r.url) as posted:
         page.locator("#sale-save").click()
     response=posted.value
-    assert response.ok,response.text()[:500]
-    result=response.json()
-    assert result.get("id",0)>0,result
+    assert response.ok, response.status
+    # The POS immediately navigates on commit, so Chromium may release the old response body.
     page.wait_for_url(re.compile(r".*/Sales/Create\?[^#]*savedId="))
-    print("PASS actual barcode scan, price, cash and sale commit")
-    sale_id=result["id"]
+    sale_id=int(parse_qs(urlparse(page.url).query)["savedId"][0])
+    assert sale_id>0
+    open_page(page,f"/Sales/Details/{sale_id}","#main-content")
+    expect(page.locator("#main-content")).to_contain_text("Fixture Phone")
+    print("PASS actual barcode scan, price, cash, sale commit and invoice details")
+    open_page(page,"/Inventory?q=Fixture%20Phone","#main-content")
+    row=page.locator("tr").filter(has_text="Fixture Phone").first
+    expect(row).to_contain_text("11.000")
+    print("PASS actual quantity reconciliation 10 opening + 2 purchase - 1 sale = 11")
     open_page(page,f"/Sales/PartialReturn?id={sale_id}","#main-content")
     print("PASS return screen for actual sale")
     routes=[("/Products","Product list"),("/Products/Edit","Product master"),("/ProductTools/Bulk","Product Excel"),
