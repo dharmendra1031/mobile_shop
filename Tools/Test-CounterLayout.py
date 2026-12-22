@@ -46,8 +46,9 @@ with sync_playwright() as p:
     assert result['position']=='fixed' and result['mainBottom']<=result['footer']+1 and abs(result['footerBottom']-height)<=1,(state,result)
     assert all(x['top']>=result['footer'] and x['bottom']<=height+1 and x['left']>=-1 and x['right']<=width+1 for x in result['footerButtons']),(state,result)
     if width>=768:
-     if height<=688:assert abs(result['summaryTop'])<=1,(state,result)
-     else:assert result['summaryGap']>=-1 and result['summaryGap']<36,(state,result)
+     assert result['summaryGap']>=-1 and result['summaryGap']<36,(state,result)
+     layout=page.evaluate("""()=>{const q=s=>document.querySelector(s).getBoundingClientRect();return {toolbarAligned:Math.abs(q('.pos-customer').top-q('.pos-catalog').top),itemsAligned:Math.abs(q('.pos-items').top-q('.pos-checkout').top),exchangeBottom:q('.pos-exchange').top-q('.pos-cart-scroll').bottom}}""")
+     assert layout['toolbarAligned']<=1 and layout['itemsAligned']<=1 and layout['exchangeBottom']>=-1,(state,layout)
      assert result['checkoutBottom']<=result['mainBottom']+1 and result['mainOverflow']<=1,(state,result)
      assert result['cartHeight']>=45,(state,result)
      if count==5:assert result['cartOverflow'],(state,result)
