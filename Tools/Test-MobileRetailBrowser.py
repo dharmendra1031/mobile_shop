@@ -212,9 +212,17 @@ with sync_playwright() as pw:
     expect(page.locator("[data-mobile-units]:visible")).to_have_count(1)
     expect(page.locator("#sale-total")).to_have_value("205.000")
     expect(page.locator("#sale-save")).to_be_enabled()
-    page.set_viewport_size({"width":1008,"height":561})
-    check_width(page,"two handset cart")
-    expect(page.locator("#sale-save")).to_be_visible()
+    for width,height in [(1366,768),(1008,561),(390,844)]:
+        page.set_viewport_size({"width":width,"height":height})
+        check_width(page,f"two handset cart {width}x{height}")
+        expect(page.locator("#sale-save")).to_be_visible()
+        panel=page.locator("[data-mobile-units]:visible")
+        expect(panel).to_be_visible()
+        geom=panel.evaluate("(p)=>{const r=p.getBoundingClientRect(),parent=p.closest('[data-sale-line]').getBoundingClientRect(),fields=[...p.querySelectorAll('input')].map(i=>({width:i.getBoundingClientRect().width,left:i.getBoundingClientRect().left,right:i.getBoundingClientRect().right,border:getComputedStyle(i).borderTopWidth,radius:getComputedStyle(i).borderRadius}));return {width:r.width,overflow:r.right-parent.right,contained:fields.every(f=>f.left>=r.left-1&&f.right<=r.right+1&&f.width>90&&f.border==='1px'&&f.radius!=='0px'),max:Math.max(...fields.map(f=>f.width))}}")
+        assert geom["overflow"]<=2 and geom["contained"],geom
+        if width>=1008: assert geom["width"]<=610 and geom["max"]<=190,geom
+        page.screenshot(path=os.path.join(folder,f"{width}x{height}-handset-cart.png"))
+    print("PASS compact styled handset input fields fit desktop and mobile cart")
     page.set_viewport_size({"width":1366,"height":768})
     print("PASS mandatory, dual/optional, per-phone default/editable warranty and duplicate/missing IMEI")
     with page.expect_response(lambda r:r.request.method=="POST" and "/Sales/Create" in r.url) as posted:
