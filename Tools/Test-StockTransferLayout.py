@@ -59,7 +59,9 @@ with sync_playwright() as p:
    assert page.locator('#transfer-results tr').count()==2
    assert page.locator('#transfer-results button').count()==0
    assert page.locator('#transfer-results tr').nth(1).get_attribute('aria-disabled')=='true'
-   page.locator('#transfer-results tr').nth(1).click()
+   disabled_row=page.locator('#transfer-results tr').nth(1).bounding_box()
+   assert disabled_row and disabled_row['width']>0 and disabled_row['height']>0
+   page.mouse.click(disabled_row['x']+disabled_row['width']/2,disabled_row['y']+disabled_row['height']/2)
    assert page.locator('#transfer-lines tr').count()==0 and page.locator('#transfer-product-dialog').is_visible()
    if width==1366 and cost:page.screenshot(path=str(out/'transfer_search_admin.png'))
    page.locator('#transfer-results tr').first.click()
