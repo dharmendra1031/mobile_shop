@@ -168,6 +168,10 @@ with sync_playwright() as pw:
         for mode in ("grid","list"):
             dialog.locator(f'[data-catalog-view="{mode}"]').click()
             expect(grid.locator(f'[data-product-id="{accessory}"]')).to_be_visible()
+            if mode == "grid":
+                card=grid.locator(f'[data-product-id="{accessory}"]')
+                for selector in (".pos-product-name",".pos-product-meta",".pos-product-barcode",".pos-product-price",".pos-product-stock",".pos-product-add"):
+                    expect(card.locator(selector)).to_have_css("text-align","center")
             layout=dialog.evaluate("(d)=>{const g=d.querySelector('#sale-catalog-grid'),p=d.querySelector('.pos-catalog-pages'),r=d.getBoundingClientRect(),a=g.getBoundingClientRect(),b=p.getBoundingClientRect();return {scroll:d.scrollHeight-d.clientHeight,grid:a.height,footer:b.bottom,limit:r.bottom,wide:d.scrollWidth-d.clientWidth,gridWide:g.scrollWidth-g.clientWidth}}")
             assert layout["scroll"]<=2 and layout["wide"]<=2 and layout["gridWide"]<=2 and layout["grid"]>60 and layout["footer"]<=layout["limit"]+2,layout
             page.screenshot(path=os.path.join(folder,f"{width}x{height}-{mode}.png"))

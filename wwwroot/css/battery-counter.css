@@ -335,3 +335,16 @@ body:has(#sales-form.pos-simple-counter) .workspace>.footer{display:none}
  #sales-form .pos-product-search-dialog .is-list .pos-product-picture{block-size:3rem}
  #sales-form .pos-product-search-dialog .is-list .pos-product-price{font-size:.78rem}
 }
+
+/* Center all card text without changing the list view's readable columns. */
+#sales-form .pos-product-search-dialog .pos-catalog-grid:not(.is-list) .pos-product-card{
+ text-align:center
+}
+#sales-form .pos-product-search-dialog .pos-catalog-grid:not(.is-list) .pos-product-meta{
+ display:flex;flex-flow:row wrap;justify-content:center;align-items:center;gap:.12rem .43rem;text-align:center
+}
+#sales-form .pos-product-search-dialog .pos-catalog-grid:not(.is-list) .pos-product-code + .pos-product-code::before{
+ content:"·";margin-inline-end:.43rem;color:#8196ae
+}
+#sales-form .pos-product-search-dialog .pos-catalog-grid:not(.is-list) .pos-product-barcode{flex:0 0 100%;text-align:center}
+#sales-form .pos-product-search-dialog .pos-catalog-grid:not(.is-list) :is(.pos-product-name,.pos-product-price,.pos-product-stock,.pos-product-add){text-align:center}
