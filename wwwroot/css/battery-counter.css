@@ -179,15 +179,22 @@ body:has(#sales-form.pos-simple-counter) .workspace>.footer{display:none}
  #sales-form.pos-simple-counter .pos-counter-meta span{font-size:.7rem}
  #sales-form.pos-simple-counter .pos-counter-meta strong{font-size:.84rem}
  #sales-form.pos-simple-counter .pos-catalog-toolbar .button,#sales-form.pos-simple-counter .pos-catalog-toolbar input,#sales-form.pos-simple-counter .field :is(input:not([type=checkbox]):not([type=radio]),select){min-height:28px;padding:.1rem .25rem;font-size:.78rem}
- #sales-form.pos-simple-counter .pos-checkout{gap:.09rem .25rem}
+ #sales-form.pos-simple-counter .pos-customer .pos-panel-heading .button{min-height:20px;padding:.05rem .2rem;font-size:.7rem}
+ #sales-form.pos-simple-counter .pos-customer .pos-panel-heading h2,#sales-form.pos-simple-counter .pos-catalog .pos-panel-heading h2{font-size:.7rem}
+ #sales-form.pos-simple-counter .pos-checkout{gap:.06rem .2rem;padding:.2rem}
+ #sales-form.pos-simple-counter .pos-checkout>.pos-panel-heading{padding:.12rem .25rem}
+ #sales-form.pos-simple-counter .pos-checkout>.pos-panel-heading h2{font-size:.86rem;line-height:1.1}
  #sales-form.pos-simple-counter .pos-summary-primary{grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr))}
  #sales-form.pos-simple-counter .pos-summary-primary .pos-grand-total{grid-column:auto}
  #sales-form.pos-simple-counter .pos-summary-primary>div:not([hidden]){flex-direction:column;justify-content:center;align-items:start;gap:.05rem;padding:.1rem .2rem;border-block-end:0}
  #sales-form.pos-simple-counter .pos-grand-total input{width:100%;font-size:1.16rem;min-height:23px}
- #sales-form.pos-simple-counter .pos-summary-details>div:not([hidden]){padding:.09rem .1rem;font-size:.72rem}
- #sales-form.pos-simple-counter .pos-payment-options{grid-template-columns:repeat(3,minmax(0,1fr));gap:.17rem}
- #sales-form.pos-simple-counter .pos-payment-options .button{min-block-size:1.9rem;padding:.12rem .18rem;font-size:.75rem}
- #sales-form.pos-simple-counter .pos-payment-heading{padding:.15rem .25rem;font-size:.78rem}
+ #sales-form.pos-simple-counter .pos-summary-details>div:not([hidden]){padding:.05rem .1rem;font-size:.7rem;line-height:1.1}
+ #sales-form.pos-simple-counter .pos-summary-details strong{font-size:.68rem}
+ #sales-form.pos-simple-counter .pos-summary-details p{font-size:.79rem}
+ #sales-form.pos-simple-counter #sale-received-summary:not([hidden]),#sales-form.pos-simple-counter #sale-change-summary:not([hidden]){grid-column:auto}
+ #sales-form.pos-simple-counter .pos-payment-options{grid-template-columns:repeat(4,minmax(0,1fr));gap:.15rem}
+ #sales-form.pos-simple-counter .pos-payment-options .button{min-block-size:1.65rem;padding:.1rem .15rem;font-size:.73rem;line-height:1.1}
+ #sales-form.pos-simple-counter .pos-payment-heading{padding:.1rem .2rem;font-size:.75rem;line-height:1.1}
  #sales-form.pos-simple-counter .transaction-actions{padding:.25rem clamp(.45rem,1.5vw,1.5rem)}
 }
 @media(min-width:48rem) and (max-width:56rem){
