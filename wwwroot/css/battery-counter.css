@@ -117,12 +117,15 @@ body:has(#sales-form.pos-simple-counter) .workspace>.footer{display:none}
 #sales-form.pos-simple-counter .stock-line{border-block-end:1px solid #aab8c6}
 #sales-form.pos-simple-counter .stock-line input:is([data-rate],[data-discount],[data-qty]){background:white;border:1px solid #8194a6}
 #sales-form.pos-simple-counter .stock-line [data-sale-remove]{color:#ad2338;border-color:#e5c6cb;background:#fff}
-#sales-form.pos-simple-counter .pos-battery-line{background:#ffffff;border-color:#28796d;padding:.3rem .45rem}
-#sales-form.pos-simple-counter .pos-battery-line summary{color:#075d52}
-#sales-form.pos-simple-counter .pos-exchange{background:#ffffff;border-color:#9a6b2e;margin:0;padding:.3rem .4rem;gap:.2rem .4rem}
-#sales-form.pos-simple-counter .pos-exchange h2{font-size:.85rem;color:#713f12}
+#sales-form.pos-simple-counter .pos-battery-line{background:#075e50;color:#ffffff;border-color:#075e50;padding:.3rem .45rem}
+#sales-form.pos-simple-counter .pos-battery-line summary{color:#ffffff}
+#sales-form.pos-simple-counter .pos-exchange{background:#783b12;color:#ffffff;border-color:#783b12;margin:0;padding:.3rem .4rem;gap:.2rem .4rem}
+#sales-form.pos-simple-counter .pos-exchange h2{font-size:.85rem;color:#ffffff}
 #sales-form.pos-simple-counter .pos-exchange .check-field{min-height:1.65rem;font-size:.82rem;gap:.3rem}
-#sales-form.pos-simple-counter #pos-exchange-enabled{accent-color:#075e50;inline-size:1.1rem;block-size:1.1rem}
+#sales-form.pos-simple-counter :is(.pos-exchange,.pos-battery-line) :is(label,output,.muted){color:#ffffff}
+#sales-form.pos-simple-counter :is(.pos-exchange,.pos-battery-line) :is(.field-validation-error,.validation){color:#ffe0b5}
+#sales-form.pos-simple-counter :is(.pos-exchange,.pos-battery-line) :is(summary,input,select):focus-visible{outline-color:#fbbf24}
+#sales-form.pos-simple-counter #pos-exchange-enabled{accent-color:#fbbf24;inline-size:1.1rem;block-size:1.1rem}
 #sales-form.pos-simple-counter :is(.pos-exchange,.pos-battery-line) .form-grid{gap:.3rem;margin-block-start:.2rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.75rem),1fr))}
 #sales-form.pos-simple-counter .pos-summary{background:#fff;border-color:#aab8c6;font-size:.81rem;line-height:1.2;padding:.12rem .3rem;margin:0}
 #sales-form.pos-simple-counter .pos-summary>div:not([hidden]){padding:.16rem .15rem;gap:.2rem}
